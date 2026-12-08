@@ -22,10 +22,6 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-surface px-6 py-16">
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-20 h-8" aria-hidden />
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="orb orb-a" />
-        <div className="orb orb-b" />
-      </div>
 
       <section className="rise relative z-10 w-full max-w-[400px]">
         <div className="flex items-center gap-3">

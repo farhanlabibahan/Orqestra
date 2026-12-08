@@ -1,6 +1,6 @@
 # Orqestra Design System
 
-Version 3.3 (warm brown palette; typefaces Haffer and Perfectly Nineties, as used by Micro). Applies to every screen. Goal: calm, minimal, professional, and usable as a desktop app (Tauri shell around the Next.js app) as well as in a browser. The product handles people's records, so the interface stays quiet and trustworthy, and AI-written content is always labelled.
+Version 3.4 (brown as the accent on neutral backgrounds; typefaces Haffer and Perfectly Nineties, as used by Micro). Applies to every screen. Goal: calm, minimal, professional, and usable as a desktop app (Tauri shell around the Next.js app) as well as in a browser. The product handles people's records, so the interface stays quiet and trustworthy, and AI-written content is always labelled.
 
 ## 1. Reference and what is taken from it
 
@@ -8,7 +8,7 @@ Reference image: the "Sofa cake / My storehouse" screen. Observed: a large white
 
 | Taken | Left out |
 |---|---|
-| One brown as the brand colour | 3D objects, blur, drop-shadow depth, product imagery |
+| One brown as the brand colour (an accent, never a background wash) | 3D objects, blur, drop-shadow depth, product imagery |
 | Light grey page, white card, very round corners | The organic blob as a general decoration (kept only on sign-in) |
 | Bold geometric sans headings, plenty of white space | Retail wording |
 | Small uppercase table headers, tall rows, a quiet "+" style row action | Row thumbnails |
@@ -34,17 +34,17 @@ Contrast is the WCAG ratio, computed. Body text needs 4.5; large text and compon
 
 | Token | Hex | Use | Contrast |
 |---|---|---|---|
-| `bg` | `#F1E9DF` | App background (warm sand) | n/a |
-| `surface` | `#FFFDF9` | Cards, tables, inputs, pill toolbar | n/a |
-| `tint` | `#F5ECE1` | Selected row, tags | n/a |
-| `rail` | `#FAF5EE` | Sidebar background | n/a |
-| `chip` | `#EBE0D2` | Icon button background | n/a |
-| `line` | `#E6DACB` | Borders and dividers | decorative |
-| `ink` | `#2B1F17` | Headings and body | 15.77 on surface |
-| `muted` | `#76665A` | Secondary text, placeholders | 5.41 on surface; 4.57 on `bg` |
+| `bg` | `#F5F4F2` | App background (light neutral) | n/a |
+| `surface` | `#FFFFFF` | Cards, tables, inputs, pill toolbar | n/a |
+| `tint` | `#F6F2EE` | Selected row, tags | n/a |
+| `rail` | `#FAFAF9` | Sidebar background | n/a |
+| `chip` | `#EEECE9` | Icon button background | n/a |
+| `line` | `#E8E5E1` | Borders and dividers | decorative |
+| `ink` | `#2B1F17` | Headings and body | 16.02 on surface |
+| `muted` | `#6E655D` | Secondary text, placeholders | 5.70 on surface; 5.19 on `bg` |
 | `action` | `#3A2A20` | Primary button fill | white text on it 13.71 |
 | `on-action` | `#FFFFFF` | Text and icon on `action` | |
-| `brand` | `#8B5A36` | Links, current nav item, focus ring, step indicator | 5.72 on surface; 4.83 on `bg` |
+| `brand` | `#8B5A36` | Links, current nav item, focus ring, step indicator | 5.81 on surface; 5.29 on `bg` |
 | `brand-strong` | `#6F4326` | Hover; brand text on tint | 8.25 on surface |
 | `brand-panel` | `#7A4B2B` | Sign-in panel fill only | white text 5.81 |
 | `success` | `#3F7B4B` | Positive status | 4.99 on surface |
@@ -289,8 +289,8 @@ WCAG 2.1 AA target; keyboard only on every page; visible focus; status never by 
 ```ts
 // tailwind.config.ts (theme.extend)
 colors: {
-  bg: '#F1E9DF', surface: '#FFFDF9', tint: '#F5ECE1', chip: '#EBE0D2', line: '#E6DACB',
-  ink: '#2B1F17', muted: '#76665A',
+  bg: '#F5F4F2', surface: '#FFFFFF', tint: '#F6F2EE', chip: '#EEECE9', line: '#E8E5E1',
+  ink: '#2B1F17', muted: '#6E655D',
   action: '#3A2A20', brand: '#8B5A36', 'brand-strong': '#6F4326', 'brand-panel': '#7A4B2B',
   success: '#3F7B4B', warning: '#9A5B08', danger: '#B03A22',
 },

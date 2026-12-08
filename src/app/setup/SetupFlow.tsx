@@ -201,12 +201,6 @@ export function SetupFlow({ demo }: { demo: boolean }) {
       {/* Drag area so the window can be moved by its top edge (Tauri, macOS overlay title bar). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-20 h-8" aria-hidden />
 
-      {/* Quiet backdrop: two slow, very soft washes. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="orb orb-a" />
-        <div className="orb orb-b" />
-      </div>
-
       {/* Progress: a hairline at the top, shown once the questions begin. */}
       <div
         aria-hidden
