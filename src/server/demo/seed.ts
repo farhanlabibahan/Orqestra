@@ -28,7 +28,7 @@ const DEPTS: { name: string; titles: string[]; people: string[] }[] = [
   { name: "Design", titles: ["Design Lead", "Product Designer", "Brand Designer", "UX Researcher"], people: ["Ishrat Karim", "Zahid Hasan", "Lamia Rahman", "Nabil Sarker", "Tahmina Haque"] },
   { name: "Sales", titles: ["Head of Sales", "Account Executive", "Sales Executive", "Business Development"], people: ["Sohel Rana", "Farzana Yeasmin", "Mehedi Hasan", "Anika Tabassum", "Rashed Khan", "Jannat Ara", "Shakib Anwar", "Moumita Das"] },
   { name: "Operations", titles: ["Operations Manager", "Finance Officer", "Office Coordinator", "Procurement Officer"], people: ["Amina Rahman", "Habib Ullah", "Sumaiya Noor", "Redwan Alam", "Nasrin Akhter", "Parvez Mia"] },
-  { name: "People", titles: ["Head of People", "HR Executive", "Talent Partner", "Recruiter"], people: ["Rukhsana Parvin", "Tariq Aziz", "Mitu Kabir", "Sajid Reza", "Dilruba Yasmin"] },
+  { name: "People", titles: ["Head of People", "HR Executive", "Talent Partner", "Recruiter"], people: ["Rukhsana Parvin", "Tariq Aziz", "Mitu Kabir", "Sajid Reza", "Dilruba Yasmin", "Kamrul Islam", "Priya Das", "Jubayer Ahmed", "Nabila Karim"] },
 ];
 
 type Person = { name: string; email: string; dept: string; title: string; start: DateTime; role: "OWNER" | "ADMIN" | "MANAGER" | "RECRUITER" | "EMPLOYEE" };

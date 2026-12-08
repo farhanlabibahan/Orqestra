@@ -1,0 +1,58 @@
+# Orqestra: app + PostgreSQL 18 (+ optional MailHog for local email).
+#   docker compose up -d --build
+#   docker compose --profile mail up -d     # also start MailHog
+# Set AUTH_SECRET and CRON_SECRET in a .env file next to this one (see docs/deploy.md).
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: orqestra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-orqestra-dev-password}
+      POSTGRES_DB: orqestra
+    volumes:
+      - dbdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orqestra -d orqestra"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    # Optional values are passed through only when set: src/env.ts rejects empty strings for URLs.
+    environment:
+      DATABASE_URL: postgresql://orqestra:${POSTGRES_PASSWORD:-orqestra-dev-password}@db:5432/orqestra
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET to at least 32 random characters}
+      CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET to at least 24 random characters}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-20000}
+      STORAGE_DRIVER: local
+      STORAGE_DIR: /data/storage
+      AI_SERVICE_URL:
+      AI_SERVICE_TOKEN:
+      AI_MODEL_COMPILE:
+      AI_MODEL_EVALUATE:
+      AI_MODEL_CRITERIA:
+      SMTP_URL:
+    volumes:
+      - storage:/data/storage
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    profiles: ["mail"]
+    restart: unless-stopped
+    ports:
+      - "8025:8025" # web inbox
+      - "1025:1025" # SMTP: set SMTP_URL=smtp://mailhog:1025
+
+volumes:
+  dbdata:
+  storage:

@@ -66,6 +66,8 @@ export async function completeSetup(input: SetupInput, logo: { bytes: Uint8Array
         timeZone: DEFAULT_POLICY.timezone,
       },
     });
+    // The owner is also a person in the company: they appear in the directory and can check in.
+    await tx.employee.create({ data: { userId: owner.id, title: "Owner", startDate: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate())) } });
     return { orgId: org.id, ownerId: owner.id };
   });
 

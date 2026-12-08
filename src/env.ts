@@ -10,7 +10,7 @@ export const envSchema = z.object({
   CRON_SECRET: z.string().min(24),
   APP_URL: z.string().url(),
   AI_PROVIDER: z.enum(["mock", "http", "anthropic", "ollama"]).default("mock"),
-  AI_SERVICE_URL: z.string().url().optional(),
+  AI_SERVICE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
   AI_SERVICE_TOKEN: z.string().optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(20000),
   AI_MODEL_COMPILE: z.string().optional(),

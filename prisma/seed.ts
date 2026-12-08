@@ -6,10 +6,10 @@ import { seedHr } from "./seed/hr";
 const demo = process.argv.includes("--demo");
 
 async function main() {
-  await seedHr();
+  await seedHr(demo);
   await seedAgents();
   await seedHiring();
-  console.log(`Seed complete (Phase 0: nothing to seed yet). Demo flag: ${demo}`);
+  console.log(`Seed complete. Demo flag: ${demo}`);
 }
 
 main().catch((e) => {

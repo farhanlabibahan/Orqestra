@@ -1,6 +1,7 @@
 "use server";
 // Sign-in, demo entry and sign-out. Owner: Person A (Plan 5.1).
 import { compare, hash } from "bcryptjs";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { RoleName } from "@/lib/roles";
 import { db } from "@/server/db";
@@ -9,6 +10,7 @@ import { DEMO_OWNER_EMAIL } from "@/server/demo/seed";
 import { emit } from "@/server/events";
 import { isSetupComplete } from "@/server/org/setup";
 import { endSession, startSession } from "@/server/session";
+import { emailKey, ipKey, signInThrottle } from "@/server/throttle";
 import { demoEnabled, setWorkspace } from "@/server/workspace";
 
 export type SignInState = { error?: string; email?: string };
@@ -17,27 +19,27 @@ export type SignInState = { error?: string; email?: string };
 // outcomes take about the same time.
 let dummyHash: string | undefined;
 
-const attempts = (globalThis as unknown as { __orqAttempts?: Map<string, number[]> });
-function tooManyAttempts(email: string): boolean {
-  const map = (attempts.__orqAttempts ??= new Map<string, number[]>());
-  const now = Date.now();
-  const recent = (map.get(email) ?? []).filter((t) => now - t < 15 * 60 * 1000);
-  recent.push(now);
-  map.set(email, recent);
-  return recent.length > 8;
-}
-
 export async function signIn(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Enter your email and password.", email };
-  if (tooManyAttempts(email)) return { error: "Too many attempts. Wait a few minutes and try again.", email };
+  const h = await headers();
+  // Without a forwarded address (desktop, local dev) there is no real IP, and a shared "unknown" key would lock everyone out.
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+  if (signInThrottle.blocked(emailKey(email)) || (ip && signInThrottle.blocked(ipKey(ip)))) {
+    return { error: "Too many attempts. Wait a few minutes and try again.", email };
+  }
 
   setWorkspace("real");
   const user = await db.user.findUnique({ where: { email } });
   dummyHash ??= await hash("orqestra-timing-pad", 12);
   const ok = await compare(password, user?.passwordHash ?? dummyHash);
-  if (!user || !user.active || !user.passwordHash || !ok) return { error: "That email and password do not match.", email };
+  if (!user || !user.active || !user.passwordHash || !ok) {
+    signInThrottle.fail(emailKey(email));
+    if (ip) signInThrottle.fail(ipKey(ip));
+    return { error: "That email and password do not match.", email };
+  }
+  signInThrottle.clear(emailKey(email));
 
   await startSession({ id: user.id, role: user.role as RoleName, locale: user.locale });
   await emit(user.id, "user.signed_in", "User", user.id);
