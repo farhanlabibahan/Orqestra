@@ -5,6 +5,7 @@
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ImagePlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { INDUSTRIES, LOGO_MAX_BYTES, SIZE_BANDS } from "@/lib/setup-schema";
+import { BrandPanel, headlineSize } from "@/components/auth/BrandPanel";
 import { DemoButton } from "@/components/auth/DemoButton";
 import { submitSetup } from "./actions";
 
@@ -107,6 +108,8 @@ export function SetupFlow({ demo }: { demo: boolean }) {
   const [showPw, setShowPw] = useState(false);
   const [pending, startTransition] = useTransition();
   const index = STEPS.indexOf(step);
+  const split = step !== "hello" && step !== "intro";
+  const headline = v.name.trim() || "Your company";
 
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
     setV((p) => ({ ...p, [k]: val }));
@@ -197,14 +200,14 @@ export function SetupFlow({ demo }: { demo: boolean }) {
   }, [step]);
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-surface">
+    <div className={`relative flex min-h-dvh overflow-hidden bg-surface ${split ? "flex-col md:flex-row" : "flex-col"}`}>
       {/* Drag area so the window can be moved by its top edge (Tauri, macOS overlay title bar). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-20 h-8" aria-hidden />
 
       {/* Progress: a hairline at the top, shown once the questions begin. */}
       <div
         aria-hidden
-        className={`absolute inset-x-0 top-0 z-10 h-[2px] bg-transparent transition-opacity duration-slow ${index >= 2 ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-x-0 top-0 z-10 h-[2px] bg-transparent transition-opacity duration-slow ${split ? "md:left-[max(360px,42%)]" : ""} ${index >= 2 ? "opacity-100" : "opacity-0"}`}
       >
         <div className="h-full bg-brand transition-[width] duration-slow ease-out-soft" style={{ width: `${progress * 100}%` }} />
       </div>
@@ -214,13 +217,20 @@ export function SetupFlow({ demo }: { demo: boolean }) {
           type="button"
           onClick={back}
           disabled={pending}
-          className="absolute left-6 top-12 z-30 inline-flex h-9 items-center gap-1.5 rounded-control px-2 text-[14px] text-muted transition-colors duration-fast hover:text-ink"
+          className="absolute left-6 top-12 z-30 inline-flex h-9 items-center gap-1.5 rounded-control px-2 text-[14px] text-muted transition-colors duration-fast hover:text-ink max-md:top-[212px] md:left-[calc(max(360px,42%)+2.5rem)]"
         >
           <ArrowLeft size={16} aria-hidden /> Back
         </button>
       ) : null}
 
-      <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-16">
+      {split ? (
+        <BrandPanel brand={{ name: v.name.trim() || "Orqestra", logoUrl: preview ?? undefined }} className="md:w-[42%] md:min-w-[360px] md:shrink-0">
+          <p className="mb-4 text-[14px] font-medium text-white/80">{step === "owner" ? "Last step" : `Step ${index - 1} of ${STEPS.length - 2}`}</p>
+          <h2 className={`break-words font-sans font-bold tracking-[-0.03em] ${headlineSize(headline)}`}>{headline}</h2>
+        </BrandPanel>
+      ) : null}
+
+      <main className={`relative z-10 flex flex-1 items-center py-16 ${split ? "justify-start px-6 md:px-16" : "justify-center px-6"}`}>
         <div key={step} className={`w-full ${step === "hello" || step === "intro" ? "max-w-[640px] text-center" : "max-w-[520px]"} step-${dir}`}>
           {step === "hello" ? (
             <h1 className="hello font-display text-[88px] font-normal leading-none tracking-[-0.02em] text-ink max-md:text-[64px]">Hello</h1>

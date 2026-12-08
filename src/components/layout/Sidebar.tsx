@@ -150,7 +150,7 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
         ))}
       </div>
 
-      <div className="flex shrink-0 flex-col gap-1 border-t border-line p-[12px]">
+      <div className="flex shrink-0 flex-col gap-1 p-[12px]">
         {/* Always visible: signs out (and leaves the demo company, if that is where you are). */}
         <form action={signOut}>
           <button
@@ -205,7 +205,7 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
       {/* Medium and wider windows. */}
       <aside
         data-collapsed={storedCollapsed}
-        className={`hidden shrink-0 border-r border-line bg-rail transition-[width] duration-slow ease-out-soft md:block ${storedCollapsed ? "w-[72px]" : "w-[256px]"}`}
+        className={`hidden shrink-0 bg-rail transition-[width] duration-slow ease-out-soft md:block ${storedCollapsed ? "w-[72px]" : "w-[256px]"}`}
       >
         {render(storedCollapsed, true)}
       </aside>

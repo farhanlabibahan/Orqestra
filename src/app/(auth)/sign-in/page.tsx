@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { BrandPanel, headlineSize } from "@/components/auth/BrandPanel";
 import { DemoButton } from "@/components/auth/DemoButton";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { auth } from "@/server/auth";
@@ -18,45 +19,45 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   setWorkspace("real");
   if (!(await isSetupComplete())) redirect("/setup");
   const org = await getOrganisation();
+  const name = org?.name ?? "Orqestra";
+  const brand = { name, logoUrl: org?.logoPath ? "/api/branding/logo" : undefined };
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-surface px-6 py-16">
-      <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-20 h-8" aria-hidden />
+    <main className="relative flex min-h-dvh flex-col bg-surface md:grid md:grid-cols-[minmax(360px,46%)_1fr]">
+      <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-8" aria-hidden />
 
-      <section className="rise relative z-10 w-full max-w-[400px]">
-        <div className="flex items-center gap-3">
-          {org?.logoPath ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src="/api/branding/logo" alt="" className="size-10 rounded-full object-cover" />
-          ) : (
-            <span aria-hidden className="inline-flex size-10 items-center justify-center rounded-full bg-tint text-[16px] font-semibold text-brand-strong">
-              {(org?.name ?? "O").charAt(0).toUpperCase()}
-            </span>
-          )}
-          <span className="text-[16px] font-semibold text-ink">{org?.name ?? "Orqestra"}</span>
+      <BrandPanel brand={brand}>
+        <h2 className={`font-sans font-bold tracking-[-0.03em] ${headlineSize("Welcome back")}`}>
+          Welcome
+          <br />
+          back
+        </h2>
+      </BrandPanel>
+
+      <section className="flex flex-1 items-center justify-center px-6 py-14 md:px-16">
+        <div className="rise w-full max-w-[400px]">
+          <h1 className="font-display text-[40px] font-normal leading-[48px] tracking-[-0.01em] text-ink">Sign in</h1>
+
+          <div className="mt-8">
+            <SignInForm />
+          </div>
+
+          {demoEnabled() ? (
+            <>
+              <div className="my-6 flex items-center gap-4 text-[13px] text-muted">
+                <span className="h-px flex-1 bg-line" />
+                or
+                <span className="h-px flex-1 bg-line" />
+              </div>
+              <DemoButton />
+              {demo === "unavailable" ? (
+                <p role="alert" className="mt-3 text-[13px] text-danger">
+                  The demo company is not set up on this computer. Run <code className="font-mono">npm run demo:setup</code> once, then try again.
+                </p>
+              ) : null}
+            </>
+          ) : null}
         </div>
-
-        <h1 className="mt-10 font-display text-[44px] font-normal leading-[52px] tracking-[-0.01em] text-ink">Welcome back</h1>
-
-        <div className="mt-8">
-          <SignInForm />
-        </div>
-
-        {demoEnabled() ? (
-          <>
-            <div className="my-6 flex items-center gap-4 text-[13px] text-muted">
-              <span className="h-px flex-1 bg-line" />
-              or
-              <span className="h-px flex-1 bg-line" />
-            </div>
-            <DemoButton />
-            {demo === "unavailable" ? (
-              <p role="alert" className="mt-3 text-[13px] text-danger">
-                The demo company is not set up on this computer. Run <code className="font-mono">npm run demo:setup</code> once, then try again.
-              </p>
-            ) : null}
-          </>
-        ) : null}
       </section>
     </main>
   );

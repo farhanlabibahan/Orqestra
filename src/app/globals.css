@@ -39,11 +39,11 @@
 }
 
 @theme {
-  --color-bg: #f5f4f2;
+  --color-bg: #efefee;
   --color-surface: #ffffff;
   --color-tint: #f6f2ee;
-  --color-chip: #eeece9;
-  --color-rail: #fafaf9;
+  --color-chip: #e7e5e2;
+  --color-rail: #efefee;
   --color-line: #e8e5e1;
   --color-ink: #2b1f17;
   --color-muted: #6e655d;
@@ -51,7 +51,8 @@
   --color-on-action: #ffffff;
   --color-brand: #8b5a36;
   --color-brand-strong: #6f4326;
-  --color-brand-panel: #7a4b2b;
+  --color-brand-panel: #8b5a36;
+  --color-accent-soft: #d6a57a;
   --color-success: #3f7b4b;
   --color-warning: #9a5b08;
   --color-danger: #b03a22;
@@ -169,3 +170,12 @@
 .chart-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw 1400ms var(--ease-out-soft) 350ms both; }
 .chart-area { animation: fade-in 900ms var(--ease-standard) 900ms both; }
 .grow-x { transform-origin: left; animation: grow-x 900ms var(--ease-out-soft) both; }
+
+/* Brand panel and floating pill (design.md 6). */
+@keyframes panel-in { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@keyframes pill-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes float-a { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+.panel-in { animation: panel-in 700ms var(--ease-out-soft) both; }
+.pill-in { animation: pill-in 700ms var(--ease-out-soft) 500ms both; }
+.float-slow { animation: float-a 7s ease-in-out infinite; }
+.float-slower { animation: float-a 9s ease-in-out 1s infinite; }

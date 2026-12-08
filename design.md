@@ -1,6 +1,6 @@
 # Orqestra Design System
 
-Version 3.4 (brown as the accent on neutral backgrounds; typefaces Haffer and Perfectly Nineties, as used by Micro). Applies to every screen. Goal: calm, minimal, professional, and usable as a desktop app (Tauri shell around the Next.js app) as well as in a browser. The product handles people's records, so the interface stays quiet and trustworthy, and AI-written content is always labelled.
+Version 3.5 (grey page with one large rounded white content card, a caramel brand panel on welcome and sign-in, a floating quick-action pill; brown as the accent on neutral backgrounds; typefaces Haffer and Perfectly Nineties, as used by Micro). Applies to every screen. Goal: calm, minimal, professional, and usable as a desktop app (Tauri shell around the Next.js app) as well as in a browser. The product handles people's records, so the interface stays quiet and trustworthy, and AI-written content is always labelled.
 
 ## 1. Reference and what is taken from it
 
