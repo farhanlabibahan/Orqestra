@@ -8,19 +8,19 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
 import { can } from "@/lib/roles";
 import { auth } from "@/server/auth";
-import { listEmployees } from "@/server/hr/employees";
+import { listDepartments, searchEmployees } from "@/server/hr/employees";
 
 export const instant = false;
 
-export default async function EmployeesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function EmployeesPage({ searchParams }: { searchParams: Promise<{ q?: string; dept?: string; page?: string }> }) {
   await connection();
   if (!(await allowed("employees.list_reports"))) return <NoAccess />;
-  const { q = "" } = await searchParams;
+  const { q = "", dept = "", page: pageParam } = await searchParams;
   const session = await auth();
   const canManage = can("employees.manage", session?.user.role as never);
-  const all = await listEmployees();
-  const needle = q.trim().toLowerCase();
-  const rows = needle ? all.filter((e) => [e.name, e.email, e.title, e.department ?? ""].some((v) => v.toLowerCase().includes(needle))) : all;
+  const [data, departments] = await Promise.all([searchEmployees({ q, departmentId: dept || undefined, page: Number(pageParam) || 1 }), listDepartments()]);
+  const rows = data.rows;
+  const qs = (p: number) => new URLSearchParams({ ...(q ? { q } : {}), ...(dept ? { dept } : {}), page: String(p) }).toString();
 
   return (
     <div className="flex flex-col gap-6">
@@ -34,10 +34,17 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
       </div>
       <Card>
         <form className="mb-4">
-          <input name="q" defaultValue={q} placeholder="Search by name, title or department" aria-label="Search employees" className="h-11 w-full max-w-[420px] rounded-control border border-line bg-surface px-3 text-[15px] outline-none focus:border-brand" />
+          <div className="flex flex-wrap gap-3">
+            <input name="q" defaultValue={q} placeholder="Search by name, title or email" aria-label="Search employees" className="h-11 w-full max-w-[360px] rounded-control border border-line bg-surface px-3 text-[15px] outline-none focus:border-brand" />
+            <select name="dept" defaultValue={dept} aria-label="Department" className="h-11 rounded-control border border-line bg-surface px-3 text-[15px] outline-none focus:border-brand">
+              <option value="">All departments</option>
+              {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            <button type="submit" className="inline-flex h-11 items-center rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint">Filter</button>
+          </div>
         </form>
         {rows.length === 0 ? (
-          <p className="text-muted">{all.length === 0 ? "No employees yet." : "No one matches that search."}</p>
+          <p className="text-muted">{data.total === 0 ? "No employees yet." : "No one matches that search."}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[15px]">
@@ -58,7 +65,13 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
             </table>
           </div>
         )}
-        <p className="mt-4 text-[13px] text-muted tabular-nums">{rows.length} of {all.length}</p>
+        <div className="mt-4 flex items-center justify-between text-[13px] text-muted">
+          <span className="tabular-nums">{data.matched} of {data.total} · page {data.page} of {data.pages}</span>
+          <span className="flex gap-4">
+            {data.page > 1 ? <Link href={`/employees?${qs(data.page - 1)}`} className="text-brand-strong">Previous</Link> : null}
+            {data.page < data.pages ? <Link href={`/employees?${qs(data.page + 1)}`} className="text-brand-strong">Next</Link> : null}
+          </span>
+        </div>
       </Card>
     </div>
   );

@@ -108,32 +108,50 @@ export async function resendInvite(userId: string): Promise<{ link: string; emai
 
 export type EmployeeRow = { id: string; userId: string; name: string; email: string; title: string; department: string | null; manager: string | null; role: RoleName; active: boolean; status: string; invited: boolean };
 
-/** Owner/Admin see everyone; a Manager sees their reporting tree. */
+export const EMPLOYEE_PAGE_SIZE = 25;
+
+const rowSelect = {
+  id: true, userId: true, title: true, status: true, departmentId: true, managerId: true,
+  user: { select: { name: true, email: true, role: true, active: true, passwordHash: true } },
+  department: { select: { name: true } },
+  manager: { select: { user: { select: { name: true } } } },
+} as const;
+
+type Raw = Awaited<ReturnType<typeof loadAll>>[number];
+const loadAll = () => db.employee.findMany({ select: rowSelect, orderBy: { user: { name: "asc" } } });
+
+function toRow(e: Raw): EmployeeRow {
+  return {
+    id: e.id, userId: e.userId, name: e.user.name, email: e.user.email, title: e.title,
+    department: e.department?.name ?? null, manager: e.manager?.user.name ?? null,
+    role: e.user.role as RoleName, active: e.user.active, status: e.status, invited: !e.user.passwordHash,
+  };
+}
+
+/** Everyone the viewer may see: all staff for Owner/Admin, the reporting tree for a Manager. Columns are chosen explicitly, so no password data leaves this file. */
 export async function listEmployees(): Promise<EmployeeRow[]> {
   const actor = await requireRole(...rolesFor("employees.list_reports"));
-  const all = await db.employee.findMany({
-    include: { user: true, department: true, manager: { include: { user: { select: { name: true } } } } },
-    orderBy: { user: { name: "asc" } },
-  });
+  const all = await loadAll();
   let visible = all;
   if (actor.role === "MANAGER") {
     const me = all.find((e) => e.userId === actor.id);
     const ids = me ? descendants(me.id, all) : new Set<string>();
     visible = all.filter((e) => ids.has(e.id));
   }
-  return visible.map((e) => ({
-    id: e.id,
-    userId: e.userId,
-    name: e.user.name,
-    email: e.user.email,
-    title: e.title,
-    department: e.department?.name ?? null,
-    manager: e.manager?.user.name ?? null,
-    role: e.user.role as RoleName,
-    active: e.user.active,
-    status: e.status,
-    invited: !e.user.passwordHash,
-  }));
+  return visible.map(toRow);
+}
+
+/** Search, department filter and paging over the rows the viewer may see (FR-M2-04, -05). */
+export async function searchEmployees(f: { q?: string; departmentId?: string; page?: number }) {
+  const all = await listEmployees();
+  const deptName = f.departmentId ? (await db.department.findUnique({ where: { id: f.departmentId }, select: { name: true } }))?.name : undefined;
+  const needle = (f.q ?? "").trim().toLowerCase();
+  const rows = all.filter(
+    (e) => (!deptName || e.department === deptName) && (!needle || [e.name, e.email, e.title, e.department ?? ""].some((v) => v.toLowerCase().includes(needle))),
+  );
+  const pages = Math.max(1, Math.ceil(rows.length / EMPLOYEE_PAGE_SIZE));
+  const page = Math.min(Math.max(1, f.page ?? 1), pages);
+  return { total: all.length, matched: rows.length, page, pages, rows: rows.slice((page - 1) * EMPLOYEE_PAGE_SIZE, page * EMPLOYEE_PAGE_SIZE) };
 }
 
 export async function getEmployee(id: string) {

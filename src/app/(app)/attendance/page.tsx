@@ -3,22 +3,27 @@ import { CheckInPanel } from "@/components/attendance/CheckInPanel";
 import { DayStatusChip } from "@/components/attendance/StatusChip";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { fmtDate, fmtTime } from "@/lib/format";
+import { MonthView } from "@/components/attendance/MonthView";
+import { isMonth } from "@/lib/attendance-summary";
+import { fmtTime } from "@/lib/format";
+import { localDate } from "@/lib/hr-policy";
 import { can } from "@/lib/roles";
 import { auth } from "@/server/auth";
-import { getHistory, getMyToday, getTeamToday } from "@/server/hr/attendance";
+import { getMonth, getMyToday, getTeamToday } from "@/server/hr/attendance";
 import { getPolicy } from "@/server/hr/policy";
 import { db } from "@/server/db";
 
 export const instant = false;
 
-export default async function AttendancePage() {
+export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   await connection();
+  const sp = await searchParams;
   const session = await auth();
   const role = session?.user.role as Parameters<typeof can>[1];
   const [today, policy] = await Promise.all([getMyToday(), getPolicy()]);
   const hasRecord = Boolean(await db.employee.findUnique({ where: { userId: session!.user.id }, select: { id: true } }));
-  const history = hasRecord ? await getHistory("me", 14) : [];
+  const ym = isMonth(sp.month) ? sp.month : localDate(new Date(), policy).slice(0, 7);
+  const month = hasRecord ? await getMonth("me", ym) : null;
   const team = can("attendance.view_team", role) ? await getTeamToday() : [];
   const counts = team.reduce<Record<string, number>>((m, t) => ((m[t.status] = (m[t.status] ?? 0) + 1), m), {});
 
@@ -54,24 +59,7 @@ export default async function AttendancePage() {
         </Card>
       ) : null}
 
-      <Card>
-        <h2 className="mb-4 text-[17px] font-semibold text-ink">My last 14 days</h2>
-        {history.length === 0 ? (
-          <p className="text-muted">No attendance yet.</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {history.map((d) => (
-              <li key={d.date} className="grid grid-cols-[1fr_auto] items-center gap-3 py-2.5 sm:grid-cols-[160px_1fr_auto]">
-                <span className="text-ink">{fmtDate(d.date, policy.timezone)}</span>
-                <span className="hidden text-[13px] tabular-nums text-muted sm:block">
-                  {d.checkIn ? `${fmtTime(d.checkIn, policy.timezone)} – ${fmtTime(d.checkOut, policy.timezone)}${d.hours ? ` · ${d.hours} h` : ""}` : ""}
-                </span>
-                <DayStatusChip status={d.status} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      {month ? <MonthView ym={ym} base="/attendance" lines={month.lines} summary={month.summary} tz={policy.timezone} /> : null}
     </div>
   );
 }

@@ -1,8 +1,23 @@
 import { connection } from "next/server";
+import { providerName } from "@/server/ai/providers";
+import { db } from "@/server/db";
 
-// Liveness probe (Plan 10.8). Phase 0: process only. Phase 1 adds the database
-// and AI provider status. connection() keeps the response per-request, not cached.
+// Liveness and readiness probe (Plan 10.8, FR-M1-09). Reports the database and the configured
+// AI provider. The AI provider is only named, never called, so the probe stays fast and free.
+// connection() keeps the response per-request, not cached.
 export async function GET() {
   await connection();
-  return Response.json({ status: "ok" });
+  let database: "ok" | "down" = "ok";
+  try {
+    await db.$queryRaw`select 1`;
+  } catch {
+    database = "down";
+  }
+  let ai: string;
+  try {
+    ai = providerName();
+  } catch {
+    ai = "not configured";
+  }
+  return Response.json({ status: database === "ok" ? "ok" : "degraded", database, ai }, { status: database === "ok" ? 200 : 503 });
 }

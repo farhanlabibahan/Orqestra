@@ -2,6 +2,7 @@
 // The rules are in attendance-core.ts; this file connects them to the database.
 import { DateTime } from "luxon";
 import { dayStatus, hoursWorked, localDate, type DayStatus } from "@/lib/hr-policy";
+import { summariseMonth } from "@/lib/attendance-summary";
 import { descendants } from "@/lib/org-tree";
 import { rolesFor } from "@/lib/roles";
 import { db } from "@/server/db";
@@ -96,34 +97,50 @@ export async function getMyToday(): Promise<TodayState> {
 
 export type DayLine = { date: string; status: DayStatus; checkIn: string | null; checkOut: string | null; hours: number };
 
-/** The last `days` calendar days for one employee, newest first. Own history, or a manager's or admin's view of someone. */
-export async function getHistory(employeeId: string | "me", days = 30): Promise<DayLine[]> {
-  const actor = await requireRole();
-  const id = employeeId === "me" ? await myEmployeeId(actor.id) : employeeId;
-  await assertCanView(actor, id);
+async function linesFor(employeeId: string, dates: string[]): Promise<DayLine[]> {
   const [policy, holidays] = await Promise.all([getPolicy(), getHolidaySet()]);
   const now = new Date();
-  const today = DateTime.fromJSDate(now, { zone: policy.timezone }).startOf("day");
-  const from = today.minus({ days: days - 1 });
+  if (dates.length === 0) return [];
+  const sorted = [...dates].sort();
   const [rows, leaves] = await Promise.all([
-    db.attendance.findMany({ where: { employeeId: id, workDate: { gte: asDate(from.toISODate()!) } } }),
-    db.leaveRequest.findMany({ where: { employeeId: id, state: "APPROVED" } }),
+    db.attendance.findMany({ where: { employeeId, workDate: { gte: asDate(sorted[0]), lte: asDate(sorted[sorted.length - 1]) } } }),
+    db.leaveRequest.findMany({ where: { employeeId, state: "APPROVED" } }),
   ]);
   const byDate = new Map(rows.map((r) => [r.workDate.toISOString().slice(0, 10), r]));
-  const out: DayLine[] = [];
-  for (let i = 0; i < days; i++) {
-    const date = today.minus({ days: i }).toISODate()!;
+  return dates.map((date) => {
     const r = byDate.get(date) ?? null;
     const onLeave = leaves.some((l) => l.startDate.toISOString().slice(0, 10) <= date && l.endDate.toISOString().slice(0, 10) >= date);
-    out.push({
+    return {
       date,
       status: dayStatus({ date, now, policy, holidays, row: r ? { checkInAt: r.checkInAt, late: r.late } : null, onLeave }),
       checkIn: r?.checkInAt?.toISOString() ?? null,
       checkOut: r?.checkOutAt?.toISOString() ?? null,
       hours: r?.checkInAt ? hoursWorked(r.checkInAt, r.checkOutAt) : 0,
-    });
-  }
-  return out;
+    };
+  });
+}
+
+/** The last `days` calendar days for one employee, newest first. Own history, or a manager's or admin's view of someone. */
+export async function getHistory(employeeId: string | "me", days = 30): Promise<DayLine[]> {
+  const actor = await requireRole();
+  const id = employeeId === "me" ? await myEmployeeId(actor.id) : employeeId;
+  await assertCanView(actor, id);
+  const policy = await getPolicy();
+  const today = DateTime.fromJSDate(new Date(), { zone: policy.timezone }).startOf("day");
+  return linesFor(id, Array.from({ length: days }, (_, i) => today.minus({ days: i }).toISODate()!));
+}
+
+/** Every day of one month ("YYYY-MM", newest first) with its totals (FR-M3-06). */
+export async function getMonth(employeeId: string | "me", ym: string) {
+  const actor = await requireRole();
+  const id = employeeId === "me" ? await myEmployeeId(actor.id) : employeeId;
+  await assertCanView(actor, id);
+  const first = DateTime.fromISO(`${ym}-01`);
+  // Days after today are left out: nothing has happened on them yet.
+  const today = localDate(new Date(), await getPolicy());
+  const dates = Array.from({ length: first.daysInMonth! }, (_, i) => first.plus({ days: i }).toISODate()!).filter((d) => d <= today).reverse();
+  const lines = await linesFor(id, dates);
+  return { lines, summary: summariseMonth(lines) };
 }
 
 async function assertCanView(actor: { id: string; role: string }, employeeId: string) {

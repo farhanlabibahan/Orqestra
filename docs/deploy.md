@@ -43,3 +43,7 @@ CI fails when a variable in `.env.example` is missing from this table.
 
 - The per-IP limit on applications (5 per hour) is held in memory, per server process. With more than one app instance each keeps its own count.
 - Resume files are stored on local disk. Use one app instance, or a shared volume, until the S3 driver exists.
+
+## Sign-in throttle
+
+Five failed sign-ins per email and per IP address inside 15 minutes lock further attempts for the rest of the window (FR-M1-05). The counter lives in memory in the app process, which is enough for one deployment. If you run more than one instance, each keeps its own count, so a person could try five times on each. Behind a reverse proxy, pass the client address in `X-Forwarded-For`; without it only the per-email limit applies.
