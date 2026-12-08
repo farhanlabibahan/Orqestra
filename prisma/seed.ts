@@ -1,9 +1,15 @@
-// Seed index (Plan section 13). Owner: Person A. It imports the three seed files
-// once they exist (Phase 1). Phase 0: prints what it would seed and exits.
+// Seed index (Plan section 13). Owner: Person A. Imports one file per person.
+import { seedAgents } from "./seed/agents";
+import { seedHiring } from "./seed/hiring";
+import { seedHr } from "./seed/hr";
+
 const demo = process.argv.includes("--demo");
 
 async function main() {
-  console.log(`Seed not yet populated (Phase 0). Demo flag: ${demo}`);
+  await seedHr();
+  await seedAgents();
+  await seedHiring();
+  console.log(`Seed complete (Phase 0: nothing to seed yet). Demo flag: ${demo}`);
 }
 
 main().catch((e) => {
