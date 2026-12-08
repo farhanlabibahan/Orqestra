@@ -1,4 +1,75 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Orqestra</title></head>
-<body style="font-family:system-ui;background:#EEF0F2;color:#14121F;display:grid;place-items:center;height:100vh;margin:0">
-<p>Starting Orqestra…</p></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orqestra</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center; background: #FFFDF9; color: #2B1F17;
+    font-family: "Haffer", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+  .wrap { text-align: center; max-width: 420px; padding: 24px; }
+  .mark { width: 44px; height: 44px; border-radius: 50%; background: #8B5A36; margin: 0 auto 28px;
+          animation: breathe 1.8s ease-in-out infinite; }
+  h1 { font-family: "Perfectly Nineties", "Iowan Old Style", Georgia, serif; font-weight: 400;
+       font-size: 32px; letter-spacing: -0.01em; margin: 0; }
+  p { color: #76665A; font-size: 14px; line-height: 22px; margin: 12px 0 0; }
+  code { font-family: ui-monospace, Menlo, monospace; background: #F5ECE1; padding: 2px 6px; border-radius: 6px; color: #2B1F17; }
+  button { margin-top: 22px; height: 40px; padding: 0 20px; border: 0; border-radius: 8px; background: #3A2A20;
+           color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+  button:hover { background: #4D392C; }
+  [hidden] { display: none !important; }
+  @keyframes breathe { 0%,100% { transform: scale(.92); opacity: .7 } 50% { transform: scale(1); opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .mark { animation: none } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="mark" aria-hidden="true"></div>
+    <section id="wait">
+      <h1>Starting Orqestra</h1>
+      <p>Waiting for the app to come up.</p>
+    </section>
+    <section id="fail" hidden>
+      <h1>Can&rsquo;t reach the app</h1>
+      <p>Nothing is answering at <code id="addr"></code>.<br>Start it with <code>npm run dev</code>, then try again.</p>
+      <button id="retry" type="button">Try again</button>
+    </section>
+  </div>
+<script>
+  // The window opens on this page, then moves to the app as soon as the server answers.
+  // The address is set by the desktop shell (window.__ORQESTRA_URL__).
+  var target = window.__ORQESTRA_URL__ || "http://localhost:3000";
+  var started = Date.now();
+  var GIVE_UP_MS = 25000;
+  var timer = null;
+  document.getElementById("addr").textContent = target;
+
+  function probe() {
+    // no-cors: success means "something answered"; a refused connection rejects.
+    fetch(target, { mode: "no-cors", cache: "no-store" })
+      .then(function () { window.location.replace(target); })
+      .catch(function () {
+        if (Date.now() - started > GIVE_UP_MS) {
+          document.getElementById("wait").hidden = true;
+          document.getElementById("fail").hidden = false;
+        } else {
+          timer = setTimeout(probe, 600);
+        }
+      });
+  }
+
+  document.getElementById("retry").addEventListener("click", function () {
+    started = Date.now();
+    document.getElementById("fail").hidden = true;
+    document.getElementById("wait").hidden = false;
+    clearTimeout(timer);
+    probe();
+  });
+  probe();
+</script>
+</body>
+</html>
