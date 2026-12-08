@@ -1,6 +1,6 @@
 # Orqestra Design System
 
-Version 3. Applies to every screen. Goal: calm, minimal, professional, and usable as a desktop app (Tauri shell around the Next.js app) as well as in a browser. The product handles people's records, so the interface stays quiet and trustworthy, and AI-written content is always labelled.
+Version 3.1 (micro1 added as the primary font family in section 4). Applies to every screen. Goal: calm, minimal, professional, and usable as a desktop app (Tauri shell around the Next.js app) as well as in a browser. The product handles people's records, so the interface stays quiet and trustworthy, and AI-written content is always labelled.
 
 ## 1. Reference and what is taken from it
 
@@ -65,7 +65,9 @@ Rules: no other hues; never `ink` on `brand` (2.75, fails); placeholders use `mu
 | Caption | 12 px, 400 | 16 px |
 | Mono | 13 px | 20 px |
 
-Font stack: a geometric sans (Inter as the default choice made here; the source documents name no font), then Noto Sans Bengali, then the system font. Bangla text gets 4 px more line height (PRD NFR-20). The font is bundled with the app, not fetched from a font service, so the desktop app works offline and looks the same on all three systems. Tabular figures in tables.
+**Primary family: micro1.** Every role in this table uses micro1 (weights 400, 500, 600 and 700 as listed). Font stack: `micro1`, then Noto Sans Bengali (Bangla text), then the system font. Bangla text gets 4 px more line height (PRD NFR-20). The font files are bundled with the app (`public/fonts/micro1.woff2`, licensed and supplied by the team), not fetched from a font service, so the desktop app works offline and looks the same on all three systems. Tabular figures in tables.
+
+Note on the source documents: they name no font. The choice of micro1 is the team's decision and replaces the earlier default of Inter.
 
 ## 5. Shape, spacing, elevation
 
@@ -298,7 +300,7 @@ transitionTimingFunction: {
   out: 'cubic-bezier(0.22, 1, 0.36, 1)',
   standard: 'cubic-bezier(0.4, 0, 0.2, 1)',
 },
-fontFamily: { sans: ['Inter', 'Noto Sans Bengali', 'system-ui', 'sans-serif'] },
+fontFamily: { sans: ['micro1', 'Noto Sans Bengali', 'system-ui', 'sans-serif'] },
 ```
 
 Ownership in the three-person build: Person A owns the tokens (including the motion tokens in section 7 and the sidebar component), `src/components/ui/*`, the layout, sidebar, pill toolbar and the desktop shell; they are created in Phase 0 and frozen after the `skeleton-v1` tag. B and C build in their own component folders from these primitives and add no colours, sizes or shadows. A change to this file goes through A.

@@ -1,0 +1,42 @@
+// Plan 5.3. One Event per change (Plan 3.4 rule 4). Owner: Person A.
+import { db } from "@/server/db";
+import { deliverWebhooks } from "@/server/webhooks";
+
+export const EVENT_VERBS = [
+  "user.invited",
+  "attendance.checked_in",
+  "leave.requested",
+  "leave.decided",
+  "exit.opened",
+  "exit.task.updated",
+  "exit.closed",
+  "agent.compiled",
+  "agent.published",
+  "agent.run",
+  "agent.proposal.created",
+  "agent.proposal.decided",
+  "application.created",
+  "application.stage_changed",
+  "evaluation.created",
+  "evaluation.criterion.verified",
+  "consent.granted",
+  "consent.withdrawn",
+  "briefing.sent",
+] as const;
+
+export type EventVerb = (typeof EVENT_VERBS)[number];
+
+export async function emit(
+  actorId: string | null,
+  verb: EventVerb,
+  subjectType: string,
+  subjectId: string,
+  meta?: Record<string, unknown>,
+) {
+  const event = await db.event.create({
+    data: { actorId, verb, subjectType, subjectId, meta: meta as never },
+  });
+  // Never blocks or fails the request. A no-op until M18.
+  void deliverWebhooks(event).catch(() => {});
+  return event;
+}

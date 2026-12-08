@@ -1,0 +1,16 @@
+{
+  "nav.dashboard": "Dashboard",
+  "nav.employees": "Employees",
+  "nav.attendance": "Attendance",
+  "nav.leave": "Leave",
+  "nav.exit": "Exit",
+  "nav.hiring": "Hiring",
+  "nav.agents": "Agents",
+  "nav.inbox": "Inbox",
+  "nav.reports": "Reports",
+  "nav.settings": "Settings",
+  "sidebar.collapse": "Collapse sidebar",
+  "sidebar.expand": "Expand sidebar",
+  "sidebar.menu": "Open menu",
+  "sidebar.close": "Close menu"
+}

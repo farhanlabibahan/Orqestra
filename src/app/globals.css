@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+/* Design tokens from design.md sections 3, 4, 5, 7 and 13.
+   Tailwind v4 reads them from @theme (CSS), not tailwind.config.ts.
+   Owner: Person A. Frozen after skeleton-v1: other owners add no colours,
+   sizes or shadows of their own. */
+
+/* micro1 is the primary family (design.md section 4). The file is bundled in
+   /public/fonts (see public/fonts/README.md); until it is added, the browser
+   falls back to the next family in the stack. */
+@font-face {
+  font-family: "micro1";
+  src: url("/fonts/micro1.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-bg: #eef0f2;
+  --color-surface: #ffffff;
+  --color-tint: #f1eefc;
+  --color-chip: #e6eaee;
+  --color-line: #e3e0ef;
+  --color-ink: #14121f;
+  --color-muted: #5e5a70;
+  --color-action: #23282b;
+  --color-on-action: #ffffff;
+  --color-brand: #5b3fd6;
+  --color-brand-strong: #4c32b8;
+  --color-brand-panel: #6b47dc;
+  --color-success: #1e7a4f;
+  --color-warning: #a15c00;
+  --color-danger: #b42318;
+
+  --radius-control: 8px;
+  --radius-icon: 12px;
+  --radius-card: 20px;
+  --radius-frame: 28px;
+
+  --breakpoint-md: 720px;
+  --breakpoint-xl: 1100px;
+
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 300ms;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --shadow-float: 0 8px 24px rgba(20, 18, 31, 0.1);
+
+  --font-sans: "micro1", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Bangla gets 4 px more line height (PRD NFR-20), set by lang="bn" on <html>. */
+  :lang(bn) {
+    line-height: 28px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  /* Thin, low-contrast scrollbars (design.md 9.2). */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
+}
+
+/* Motion: respect the system setting (design.md 7.2 rule 4). Transitions are
+   shortened to near-instant; the sidebar jumps between widths. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "nav.dashboard": "ড্যাশবোর্ড",
+  "nav.employees": "কর্মী",
+  "nav.attendance": "উপস্থিতি",
+  "nav.leave": "ছুটি",
+  "nav.exit": "প্রস্থান",
+  "nav.hiring": "নিয়োগ",
+  "nav.agents": "এজেন্ট",
+  "nav.inbox": "ইনবক্স",
+  "nav.reports": "প্রতিবেদন",
+  "nav.settings": "সেটিংস",
+  "sidebar.collapse": "সাইডবার ছোট করুন",
+  "sidebar.expand": "সাইডবার বড় করুন",
+  "sidebar.menu": "মেনু খুলুন",
+  "sidebar.close": "মেনু বন্ধ করুন"
+}

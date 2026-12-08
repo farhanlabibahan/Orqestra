@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-remote",
+  "description": "The Orqestra window may load the local app only, with the default core permissions. No file, shell or network plugins are granted.",
+  "windows": [
+    "main"
+  ],
+  "remote": {
+    "urls": [
+      "http://localhost:3000/*"
+    ]
+  },
+  "permissions": [
+    "core:default"
+  ]
+}

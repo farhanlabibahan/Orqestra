@@ -1,0 +1,37 @@
+import { z } from "zod";
+
+// Plan 5.3 and Appendix A. Owner: Person A.
+// The app refuses to start when a required value is missing (call getEnv()
+// from server code; it is not evaluated at import time so tests and the
+// static build do not need secrets).
+export const envSchema = z.object({
+  DATABASE_URL: z.string().url(),
+  AUTH_SECRET: z.string().min(32),
+  CRON_SECRET: z.string().min(24),
+  APP_URL: z.string().url(),
+  AI_PROVIDER: z.enum(["mock", "http", "anthropic", "ollama"]).default("mock"),
+  AI_SERVICE_URL: z.string().url().optional(),
+  AI_SERVICE_TOKEN: z.string().optional(),
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(20000),
+  AI_MODEL_COMPILE: z.string().optional(),
+  AI_MODEL_EVALUATE: z.string().optional(),
+  AI_MODEL_CRITERIA: z.string().optional(),
+  SMTP_URL: z.string().optional(),
+  STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+let cached: Env | undefined;
+
+export function getEnv(): Env {
+  if (!cached) {
+    const parsed = envSchema.safeParse(process.env);
+    if (!parsed.success) {
+      const names = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
+      throw new Error(`Missing or invalid environment: ${names}`);
+    }
+    cached = parsed.data;
+  }
+  return cached;
+}
