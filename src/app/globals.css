@@ -43,6 +43,7 @@
   --color-surface: #ffffff;
   --color-tint: #f1eefc;
   --color-chip: #e6eaee;
+  --color-rail: #f8f7fc;
   --color-line: #e3e0ef;
   --color-ink: #14121f;
   --color-muted: #5e5a70;
@@ -165,3 +166,17 @@
   border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff;
   animation: spin 700ms linear infinite;
 }
+
+.spinner-dark {
+  width: 15px; height: 15px; border-radius: 9999px;
+  border: 2px solid rgba(20, 18, 31, 0.2); border-top-color: var(--color-ink);
+  animation: spin 700ms linear infinite;
+}
+
+/* Dashboard: the line draws itself, bars grow in. */
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.chart-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw 1400ms var(--ease-out-soft) 350ms both; }
+.chart-area { animation: fade-in 900ms var(--ease-standard) 900ms both; }
+.grow-x { transform-origin: left; animation: grow-x 900ms var(--ease-out-soft) both; }

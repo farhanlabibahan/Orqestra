@@ -5,6 +5,7 @@
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ImagePlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { INDUSTRIES, LOGO_MAX_BYTES, SIZE_BANDS } from "@/lib/setup-schema";
+import { DemoButton } from "@/components/auth/DemoButton";
 import { submitSetup } from "./actions";
 
 type Values = {
@@ -95,7 +96,7 @@ function Err({ children }: { children?: React.ReactNode }) {
   );
 }
 
-export function SetupFlow() {
+export function SetupFlow({ demo }: { demo: boolean }) {
   const [step, setStep] = useState<StepId>("hello");
   const [dir, setDir] = useState<"forward" | "back">("forward");
   const [v, setV] = useState<Values>(EMPTY);
@@ -240,6 +241,11 @@ export function SetupFlow() {
                 Get started
                 <ArrowRight size={18} aria-hidden className="transition-transform duration-fast group-hover:translate-x-0.5" />
               </button>
+              {demo ? (
+                <div className="rise mt-3" style={{ animationDelay: "500ms" }}>
+                  <DemoButton variant="link" />
+                </div>
+              ) : null}
             </div>
           ) : null}
 

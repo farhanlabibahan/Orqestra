@@ -4,6 +4,7 @@ import { deliverWebhooks } from "@/server/webhooks";
 
 export const EVENT_VERBS = [
   "user.invited",
+  "user.signed_in",
   "organisation.setup",
   "attendance.checked_in",
   "leave.requested",

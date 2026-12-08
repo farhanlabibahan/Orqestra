@@ -1,20 +1,28 @@
-// Single Prisma client (Plan 3.3 server/db.ts). Owner: Person A.
-// Uses the pg driver adapter required by Prisma 7. Created lazily so that
-// importing this module does not open a connection.
+// Prisma client (Plan 3.3 server/db.ts). Owner: Person A. Frozen interface: `db`.
+// Uses the pg driver adapter required by Prisma 7. Clients are created lazily, one per
+// workspace (real or demo), so importing this module opens no connection.
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
+import { demoDatabaseUrl, getWorkspace, type Workspace } from "@/server/workspace";
 
-const globalForDb = globalThis as unknown as { __orqDb?: PrismaClient };
+const globalForDb = globalThis as unknown as { __orqDbs?: Partial<Record<Workspace, PrismaClient>> };
 
-function create(): PrismaClient {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set");
+export function createClient(url: string): PrismaClient {
   return new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+}
+
+function clientFor(ws: Workspace): PrismaClient {
+  const clients = (globalForDb.__orqDbs ??= {});
+  if (!clients[ws]) {
+    const real = process.env.DATABASE_URL;
+    if (!real) throw new Error("DATABASE_URL is not set");
+    clients[ws] = createClient(ws === "demo" ? demoDatabaseUrl(real) : real);
+  }
+  return clients[ws]!;
 }
 
 export const db: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, prop) {
-    globalForDb.__orqDb ??= create();
-    return Reflect.get(globalForDb.__orqDb, prop);
+    return Reflect.get(clientFor(getWorkspace()), prop);
   },
 });

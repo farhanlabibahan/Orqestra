@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { SetupSchema } from "@/lib/setup-schema";
 import { completeSetup, isSetupComplete, SetupError } from "@/server/org/setup";
+import { startSession } from "@/server/session";
+import { setWorkspace } from "@/server/workspace";
 
 export type SetupState = { error?: string; fieldErrors?: Record<string, string> };
 
@@ -28,11 +30,14 @@ export async function submitSetup(_prev: SetupState, formData: FormData): Promis
     logo = { bytes: new Uint8Array(await file.arrayBuffer()) };
   }
 
+  let ownerId: string;
   try {
-    await completeSetup(parsed.data, logo);
+    ({ ownerId } = await completeSetup(parsed.data, logo));
   } catch (e) {
     if (e instanceof SetupError) return { error: e.message };
     throw e;
   }
+  setWorkspace("real");
+  await startSession({ id: ownerId, role: "OWNER", locale: "en" });
   redirect("/dashboard");
 }

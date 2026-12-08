@@ -1,17 +1,18 @@
 "use client";
 // App sidebar (design.md 6.1 and 7.3). Owner: Person A.
-// Expanded 240 px, collapsed 64 px, state saved in localStorage, Cmd/Ctrl+B
-// toggles, compact windows (under 720 px) become a drawer closed by Esc,
-// scrim click or selection. Group labels hide when collapsed.
-import { Bot, BarChart3, Briefcase, CalendarDays, ChevronLeft, DoorOpen, Inbox, LayoutDashboard, LogIn, Settings, Clock, Users } from "lucide-react";
+// Expanded 256 px, collapsed 72 px, state saved in localStorage, Cmd/Ctrl+B toggles.
+// Compact windows (under 720 px) use a drawer closed by Esc, scrim click or selection.
+// Alignment: the logo, every icon and the collapse arrow share one vertical axis
+// (centre at 36 px), so nothing jumps sideways when the rail collapses.
+import { Bot, BarChart3, Briefcase, CalendarDays, ChevronsLeft, DoorOpen, Inbox, LayoutDashboard, Menu, Settings, Clock, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
 import { t } from "@/lib/i18n";
 import { canSee, type RoleName } from "@/lib/roles";
-import { IconButton } from "@/components/ui/IconButton";
 
-type Item = { key: string; href: string; section: Parameters<typeof canSee>[0]; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> };
+type IconType = ComponentType<{ size?: number; strokeWidth?: number; className?: string; "aria-hidden"?: boolean }>;
+type Item = { key: string; href: string; section: Parameters<typeof canSee>[0]; icon: IconType };
 type Group = { label: string; items: Item[] };
 
 const GROUPS: Group[] = [
@@ -64,7 +65,7 @@ function writeCollapsed(value: boolean) {
 
 export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: string; logoUrl?: string } }) {
   const pathname = usePathname();
-  const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, readCollapsedOnServer);
+  const storedCollapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, readCollapsedOnServer);
   const toggle = () => writeCollapsed(!readCollapsed());
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -72,7 +73,7 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
-        toggle();
+        writeCollapsed(!readCollapsed());
       }
       if (e.key === "Escape") setDrawerOpen(false);
     }
@@ -85,37 +86,39 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
     items: g.items.filter((i) => role === undefined || canSee(i.section, role)),
   })).filter((g) => g.items.length > 0);
 
-  const body = (
+  // The drawer is always full width; only the docked rail can be collapsed.
+  const render = (collapsed: boolean, docked: boolean) => (
     <nav aria-label="Main" className="flex h-full flex-col">
-      <div className="flex h-16 items-center gap-3 px-4 pt-7">
+      {/* Room for the window controls on macOS (overlay title bar). */}
+      <div className="h-11 shrink-0" aria-hidden />
+
+      <div className="flex shrink-0 items-center gap-2.5 px-[20px] pb-6">
         {brand.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={brand.logoUrl} alt="" className="size-8 shrink-0 rounded-full object-cover" />
+          <img src={brand.logoUrl} alt="" className="size-[32px] shrink-0 rounded-full object-cover" />
         ) : (
-          <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-tint text-[14px] font-semibold text-brand-strong">
+          <span aria-hidden className="inline-flex size-[32px] shrink-0 items-center justify-center rounded-full bg-brand text-[14px] font-semibold text-on-action">
             {brand.name.charAt(0).toUpperCase()}
           </span>
         )}
-        {collapsed ? (
-          <span className="sr-only">{brand.name}</span>
-        ) : (
-          <span className="truncate text-[16px] font-semibold text-ink" title={brand.name}>
-            {brand.name}
-          </span>
-        )}
+        <span
+          className={`truncate text-[15px] font-semibold text-ink transition-opacity duration-base ease-standard ${collapsed ? "pointer-events-none opacity-0" : "opacity-100"}`}
+          title={brand.name}
+          aria-hidden={collapsed}
+        >
+          {brand.name}
+        </span>
       </div>
 
-
-      <div className="flex-1 overflow-y-auto px-2 pb-2">
-        {visibleGroups.map((group) => (
-          <div key={group.label} className="mb-3">
-            <p
-              className={`px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted transition-opacity duration-base ease-standard ${collapsed ? "opacity-0" : "opacity-100"}`}
-              aria-hidden={collapsed}
-            >
-              {group.label}
-            </p>
-            <ul className="flex flex-col gap-0.5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-[12px] pb-4">
+        {visibleGroups.map((group, gi) => (
+          <div key={group.label} className={gi === 0 ? "" : "mt-7"}>
+            {collapsed ? (
+              gi === 0 ? null : <div className="mx-[14px] mb-3 -mt-3.5 h-px bg-line" aria-hidden />
+            ) : (
+              <p className="px-[14px] pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{group.label}</p>
+            )}
+            <ul className="flex flex-col gap-1">
               {group.items.map((item) => {
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 const Icon = item.icon;
@@ -127,13 +130,16 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
                       onClick={() => setDrawerOpen(false)}
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? label : undefined}
-                      className={`group relative flex h-10 items-center gap-3 rounded-control px-3 text-[15px] transition-colors duration-fast ease-standard ${
-                        active ? "bg-tint font-medium text-brand-strong" : "text-ink hover:bg-tint"
-                      } ${collapsed ? "justify-center px-0" : ""}`}
+                      className={`flex h-10 items-center gap-[16px] rounded-[10px] px-[14px] text-[14.5px] transition-[background-color,color,box-shadow] duration-fast ease-standard ${
+                        active
+                          ? "bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(20,18,31,0.08),0_0_0_1px_var(--color-line)]"
+                          : "text-ink/75 hover:bg-ink/[0.04] hover:text-ink"
+                      }`}
                     >
-                      {active ? <span className="absolute left-0 top-1.5 h-[calc(100%-12px)] w-[3px] rounded-full bg-brand" aria-hidden /> : null}
-                      <Icon size={20} aria-hidden />
-                      <span className={collapsed ? "sr-only" : ""}>{label}</span>
+                      <Icon size={20} strokeWidth={1.75} aria-hidden className={`shrink-0 ${active ? "text-brand" : ""}`} />
+                      <span className={`truncate whitespace-nowrap transition-opacity duration-base ease-standard ${collapsed ? "sr-only opacity-0" : "opacity-100"}`}>
+                        {label}
+                      </span>
                     </Link>
                   </li>
                 );
@@ -141,28 +147,28 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
             </ul>
           </div>
         ))}
-        {role === undefined ? (
-          <p className={`px-3 pt-2 text-[12px] text-muted ${collapsed ? "sr-only" : ""}`}>
-            <LogIn size={14} aria-hidden className="mr-1 inline" />
-            Sign-in arrives in Phase 1; all items show for now.
-          </p>
-        ) : null}
       </div>
 
-      <div className="flex items-center justify-between border-t border-line p-2">
-        <IconButton
-          label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
-          aria-expanded={!collapsed}
-          onClick={toggle}
-          icon={
-            <ChevronLeft
+      {docked ? (
+        <div className="shrink-0 border-t border-line p-[12px]">
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+            title={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+            className="flex h-10 w-full items-center gap-[16px] rounded-[10px] px-[14px] text-[14px] text-muted transition-colors duration-fast ease-standard hover:bg-ink/[0.04] hover:text-ink"
+          >
+            <ChevronsLeft
               size={20}
+              strokeWidth={1.75}
               aria-hidden
-              className={`transition-transform duration-slow ease-out-soft motion-reduce:transition-none ${collapsed ? "rotate-180" : ""}`}
+              className={`shrink-0 transition-transform duration-slow ease-out-soft motion-reduce:transition-none ${collapsed ? "rotate-180" : ""}`}
             />
-          }
-        />
-      </div>
+            <span className={`whitespace-nowrap transition-opacity duration-base ease-standard ${collapsed ? "sr-only opacity-0" : "opacity-100"}`}>Collapse</span>
+          </button>
+        </div>
+      ) : null}
     </nav>
   );
 
@@ -173,23 +179,23 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
         type="button"
         aria-label={t("sidebar.menu")}
         onClick={() => setDrawerOpen(true)}
-        className="fixed left-3 top-3 z-30 inline-flex size-10 items-center justify-center rounded-icon bg-surface text-ink shadow-float md:hidden"
+        className="fixed left-3 top-9 z-30 inline-flex size-10 items-center justify-center rounded-icon bg-surface text-ink shadow-float md:hidden"
       >
-        <span aria-hidden className="text-lg leading-none">≡</span>
+        <Menu size={20} aria-hidden />
       </button>
       {drawerOpen ? (
         <div className="fixed inset-0 z-40 md:hidden">
           <button type="button" aria-label={t("sidebar.close")} className="absolute inset-0 bg-ink/30" onClick={() => setDrawerOpen(false)} />
-          <aside className="relative h-full w-60 bg-surface shadow-float">{body}</aside>
+          <aside className="pop relative h-full w-[256px] bg-rail shadow-float">{render(false, false)}</aside>
         </div>
       ) : null}
 
       {/* Medium and wider windows. */}
       <aside
-        data-collapsed={collapsed}
-        className={`hidden shrink-0 border-r border-line bg-surface transition-[width] duration-slow ease-out-soft md:block ${collapsed ? "w-16" : "w-60"}`}
+        data-collapsed={storedCollapsed}
+        className={`hidden shrink-0 border-r border-line bg-rail transition-[width] duration-slow ease-out-soft md:block ${storedCollapsed ? "w-[72px]" : "w-[256px]"}`}
       >
-        {body}
+        {render(storedCollapsed, true)}
       </aside>
     </>
   );
