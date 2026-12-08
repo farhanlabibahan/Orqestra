@@ -31,13 +31,15 @@ export async function submitSetup(_prev: SetupState, formData: FormData): Promis
   }
 
   let ownerId: string;
+  let adminEmployeeId: string | null;
   try {
-    ({ ownerId } = await completeSetup(parsed.data, logo));
+    ({ ownerId, adminEmployeeId } = await completeSetup(parsed.data, logo));
   } catch (e) {
     if (e instanceof SetupError) return { error: e.message };
     throw e;
   }
   setWorkspace("real");
   await startSession({ id: ownerId, role: "OWNER", locale: "en" });
-  redirect("/dashboard");
+  // With a second admin, land on their page: that is where the Owner gets their invite link.
+  redirect(adminEmployeeId ? `/employees/${adminEmployeeId}?invite=1` : "/dashboard");
 }

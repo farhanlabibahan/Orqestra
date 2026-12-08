@@ -68,3 +68,29 @@ describe("sniffLogo", () => {
     expect(sniffLogo(new TextEncoder().encode("<script>alert(1)</script>"))).toBeNull();
   });
 });
+
+describe("SetupSchema second admin (FR-M1-02)", () => {
+  it("is optional: blank admin fields are treated as absent", () => {
+    const r = SetupSchema.safeParse({ ...good, adminName: "", adminEmail: "" });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.adminEmail).toBeUndefined();
+  });
+
+  it("accepts a name and email together and lowercases the email", () => {
+    const r = SetupSchema.safeParse({ ...good, adminName: "Raima Hridika", adminEmail: "Raima@Example.com" });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.adminEmail).toBe("raima@example.com");
+  });
+
+  it("needs both or neither", () => {
+    const onlyEmail = SetupSchema.safeParse({ ...good, adminEmail: "a@b.co" });
+    const onlyName = SetupSchema.safeParse({ ...good, adminName: "Raima Hridika" });
+    expect(onlyEmail.success).toBe(false);
+    expect(onlyName.success).toBe(false);
+  });
+
+  it("refuses the owner's own email", () => {
+    const r = SetupSchema.safeParse({ ...good, adminName: "Someone", adminEmail: "owner@example.com" });
+    expect(r.success).toBe(false);
+  });
+});

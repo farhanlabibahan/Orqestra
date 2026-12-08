@@ -30,10 +30,25 @@ export const SetupSchema = z
     ownerEmail: z.string().trim().toLowerCase().email("Enter a valid email address").max(200),
     password: z.string().min(12, "Use at least 12 characters"),
     confirmPassword: z.string(),
+    // Optional second administrator (FR-M1-02). Both fields or neither; they get an invite, not a password.
+    adminName: optionalText(120),
+    adminEmail: z.preprocess(blankToUndefined, z.string().trim().toLowerCase().email("Enter a valid email address").max(200).optional()),
   })
   .refine((d) => d.password === d.confirmPassword, {
     path: ["confirmPassword"],
     message: "The two passwords do not match",
+  })
+  .refine((d) => !d.adminEmail || Boolean(d.adminName && d.adminName.length >= 2), {
+    path: ["adminName"],
+    message: "Enter the admin's name",
+  })
+  .refine((d) => !d.adminName || Boolean(d.adminEmail), {
+    path: ["adminEmail"],
+    message: "Enter the admin's email address",
+  })
+  .refine((d) => !d.adminEmail || d.adminEmail !== d.ownerEmail, {
+    path: ["adminEmail"],
+    message: "Use a different email from your own",
   });
 
 export type SetupInput = z.infer<typeof SetupSchema>;

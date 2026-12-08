@@ -18,7 +18,7 @@ import { getPolicy } from "@/server/hr/policy";
 
 export const instant = false;
 
-export default async function EmployeePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ month?: string }> }) {
+export default async function EmployeePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ month?: string; invite?: string }> }) {
   await connection();
   if (!(await allowed("employees.list_reports"))) return <NoAccess />;
   const { id } = await params;
@@ -38,6 +38,11 @@ export default async function EmployeePage({ params, searchParams }: { params: P
 
   return (
     <div className="flex flex-col gap-6">
+      {sp.invite && emp.invited ? (
+        <div role="status" className="rounded-card border border-line bg-tint p-4 text-ink">
+          {emp.name} is set up as an administrator. Use <span className="font-medium">Send invite again</span> under Account to get their link to choose a password.
+        </div>
+      ) : null}
       <PageHeader title={emp.name} description={`${emp.title}${emp.department ? ` · ${emp.department}` : ""}`} />
       <Card>
         <dl className="grid gap-4 text-[15px] sm:grid-cols-[minmax(0,1.8fr)_repeat(3,minmax(0,1fr))]">
