@@ -4,10 +4,11 @@
 // Compact windows (under 720 px) use a drawer closed by Esc, scrim click or selection.
 // Alignment: the logo, every icon and the collapse arrow share one vertical axis
 // (centre at 36 px), so nothing jumps sideways when the rail collapses.
-import { Bot, BarChart3, Briefcase, CalendarDays, ChevronsLeft, DoorOpen, Inbox, LayoutDashboard, Menu, Settings, Clock, Users } from "lucide-react";
+import { Bot, BarChart3, Briefcase, CalendarDays, ChevronsLeft, DoorOpen, Inbox, LayoutDashboard, LogOut, Menu, Settings, Clock, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
+import { signOut } from "@/app/session-actions";
 import { t } from "@/lib/i18n";
 import { canSee, type RoleName } from "@/lib/roles";
 
@@ -149,8 +150,19 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
         ))}
       </div>
 
-      {docked ? (
-        <div className="shrink-0 border-t border-line p-[12px]">
+      <div className="flex shrink-0 flex-col gap-1 border-t border-line p-[12px]">
+        {/* Always visible: signs out (and leaves the demo company, if that is where you are). */}
+        <form action={signOut}>
+          <button
+            type="submit"
+            title="Log out"
+            className="flex h-10 w-full items-center gap-[16px] rounded-[10px] px-[14px] text-[14.5px] text-ink/75 transition-colors duration-fast ease-standard hover:bg-danger/10 hover:text-danger"
+          >
+            <LogOut size={20} strokeWidth={1.75} aria-hidden className="shrink-0" />
+            <span className={`whitespace-nowrap transition-opacity duration-base ease-standard ${collapsed ? "sr-only opacity-0" : "opacity-100"}`}>Log out</span>
+          </button>
+        </form>
+        {docked ? (
           <button
             type="button"
             onClick={toggle}
@@ -167,8 +179,8 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
             />
             <span className={`whitespace-nowrap transition-opacity duration-base ease-standard ${collapsed ? "sr-only opacity-0" : "opacity-100"}`}>Collapse</span>
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </nav>
   );
 
