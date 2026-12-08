@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   // Keep the dev-only badge away from the sidebar's collapse control.
   devIndicators: { position: "bottom-right" },
   /* config options here */
+  // Branding logos may be up to 2 MB (setup-schema LOGO_MAX_BYTES); the default 1 MB would reject them.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

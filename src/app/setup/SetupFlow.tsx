@@ -175,7 +175,16 @@ export function SetupFlow({ demo }: { demo: boolean }) {
     if (logo) fd.append("logo", logo);
 
     startTransition(async () => {
-      const res = await submitSetup({}, fd); // redirects to /dashboard on success
+      let res: Awaited<ReturnType<typeof submitSetup>> | undefined;
+      try {
+        res = await submitSetup({}, fd); // redirects to /dashboard on success
+      } catch (e) {
+        // A redirect to /dashboard is how Next reports success: let it through.
+        if (typeof (e as { digest?: unknown })?.digest === "string" && (e as { digest: string }).digest.startsWith("NEXT_REDIRECT")) throw e;
+        // Anything else means the request itself failed (for example a file over the size limit): say so.
+        setFormError("We couldn't save your company. Check your connection and try again, or choose a smaller logo.");
+        return;
+      }
       if (res?.fieldErrors) {
         setErrors(res.fieldErrors);
         const first = Object.keys(res.fieldErrors)[0];
