@@ -40,7 +40,7 @@ export function EmployeeForm({ departments, managers, roles }: { departments: Op
       </div>
       {state.error ? <p role="alert" className="text-[13px] text-danger sm:col-span-2">{state.error}</p> : null}
       <div className="sm:col-span-2">
-        <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-control bg-action px-5 text-[15px] font-medium text-on-action hover:bg-[#4d392c] disabled:bg-chip disabled:text-muted">
+        <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-control bg-action px-5 text-[15px] font-medium text-on-action hover:bg-action-hover disabled:bg-chip disabled:text-muted">
           <UserPlus size={16} aria-hidden />{pending ? "Creating" : "Create and invite"}
         </button>
       </div>

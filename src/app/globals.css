@@ -39,20 +39,21 @@
 }
 
 @theme {
-  --color-bg: #efefee;
+  --color-bg: #edf3f5;
   --color-surface: #ffffff;
-  --color-tint: #f6f2ee;
-  --color-chip: #e7e5e2;
-  --color-rail: #efefee;
-  --color-line: #e8e5e1;
-  --color-ink: #2b1f17;
-  --color-muted: #6e655d;
-  --color-action: #3a2a20;
+  --color-tint: #e8f5f8;
+  --color-chip: #dce8ec;
+  --color-rail: #edf3f5;
+  --color-line: #dbe6ea;
+  --color-ink: #0e2a33;
+  --color-muted: #52707a;
+  --color-action: #0b5566;
+  --color-action-hover: #094657;
   --color-on-action: #ffffff;
-  --color-brand: #8b5a36;
-  --color-brand-strong: #6f4326;
-  --color-brand-panel: #8b5a36;
-  --color-accent-soft: #d6a57a;
+  --color-brand: #0a7f98;
+  --color-brand-strong: #086378;
+  --color-brand-panel: #0a7f98;
+  --color-accent-soft: #8fd6e2;
   --color-success: #3f7b4b;
   --color-warning: #9a5b08;
   --color-danger: #b03a22;
@@ -71,7 +72,7 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 
-  --shadow-float: 0 8px 24px rgba(43, 31, 23, 0.12);
+  --shadow-float: 0 8px 24px rgba(14, 42, 51, 0.12);
 
   --font-sans: "Haffer", "Noto Sans Bengali", system-ui, sans-serif;
   --font-display: "Perfectly Nineties", "Iowan Old Style", Georgia, "Noto Serif Bengali", serif;
@@ -159,7 +160,7 @@
 
 .spinner-dark {
   width: 15px; height: 15px; border-radius: 9999px;
-  border: 2px solid rgba(43, 31, 23, 0.22); border-top-color: var(--color-ink);
+  border: 2px solid rgba(14, 42, 51, 0.22); border-top-color: var(--color-ink);
   animation: spin 700ms linear infinite;
 }
 

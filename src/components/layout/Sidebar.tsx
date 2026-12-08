@@ -133,7 +133,7 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
                       title={collapsed ? label : undefined}
                       className={`flex h-10 items-center gap-[16px] rounded-[10px] px-[14px] text-[14.5px] transition-[background-color,color,box-shadow] duration-fast ease-standard ${
                         active
-                          ? "bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(43,31,23,0.10),0_0_0_1px_var(--color-line)]"
+                          ? "bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(14,42,51,0.10),0_0_0_1px_var(--color-line)]"
                           : "text-ink/75 hover:bg-ink/[0.04] hover:text-ink"
                       }`}
                     >

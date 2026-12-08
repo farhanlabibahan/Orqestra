@@ -41,7 +41,7 @@ export function SignInForm() {
       <button
         type="submit"
         disabled={pending}
-        className="mt-1 inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action text-[15px] font-medium text-on-action transition-all duration-fast ease-standard hover:bg-[#4d392c] active:scale-[0.98] disabled:bg-chip disabled:text-muted"
+        className="mt-1 inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action text-[15px] font-medium text-on-action transition-all duration-fast ease-standard hover:bg-action-hover active:scale-[0.98] disabled:bg-chip disabled:text-muted"
       >
         {pending ? <span className="spinner" aria-hidden /> : <LockKeyhole size={16} aria-hidden />}
         {pending ? "Signing in" : "Sign in"}

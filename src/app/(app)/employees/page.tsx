@@ -27,7 +27,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader title="Employees" />
         {canManage ? (
-          <Link href="/employees/new" className="inline-flex h-10 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-[#4d392c]">
+          <Link href="/employees/new" className="inline-flex h-10 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover">
             <UserPlus size={16} aria-hidden /> Add employee
           </Link>
         ) : null}

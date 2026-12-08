@@ -19,7 +19,7 @@ export function SetPasswordForm({ token }: { token: string }) {
         <input id="confirm" name="confirm" type="password" autoComplete="new-password" required className={field} />
       </div>
       {state.error ? <p role="alert" className="text-[13px] text-danger">{state.error}</p> : null}
-      <button type="submit" disabled={pending} className="inline-flex h-12 items-center justify-center rounded-control bg-action text-[15px] font-medium text-on-action hover:bg-[#4d392c] disabled:bg-chip disabled:text-muted">
+      <button type="submit" disabled={pending} className="inline-flex h-12 items-center justify-center rounded-control bg-action text-[15px] font-medium text-on-action hover:bg-action-hover disabled:bg-chip disabled:text-muted">
         {pending ? "Saving" : "Save password"}
       </button>
     </form>

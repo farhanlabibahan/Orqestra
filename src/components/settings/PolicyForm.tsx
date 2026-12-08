@@ -26,7 +26,7 @@ export function PolicyForm({ policy }: { policy: PolicyInput }) {
         <div className="flex flex-wrap gap-2">
           {WEEKDAYS.map((d, i) => (
             <label key={d} className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-control border border-line px-3 text-[14px] text-ink has-[:checked]:border-brand has-[:checked]:bg-tint">
-              <input type="checkbox" name="weekendDays" value={i} defaultChecked={policy.weekendDays.includes(i)} className="accent-[#5c4333]" />{d}
+              <input type="checkbox" name="weekendDays" value={i} defaultChecked={policy.weekendDays.includes(i)} className="accent-action" />{d}
             </label>
           ))}
         </div>

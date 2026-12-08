@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
       <Sidebar brand={brand} role={session.user.role as RoleName} />
       {/* The content card: one large white surface on the grey page. */}
-      <div className="relative my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] bg-surface shadow-[0_1px_2px_rgba(43,31,23,0.04),0_12px_40px_rgba(43,31,23,0.06)] max-md:m-0 max-md:rounded-none">
+      <div className="relative my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] bg-surface shadow-[0_1px_2px_rgba(14,42,51,0.04),0_12px_40px_rgba(14,42,51,0.06)] max-md:m-0 max-md:rounded-none">
         <header data-tauri-drag-region className="flex h-12 shrink-0 items-center justify-end gap-3 px-6 pt-5">
           <AccountMenu name={user.name} email={user.email} role={session.user.role} demo={getWorkspace() === "demo"} />
         </header>

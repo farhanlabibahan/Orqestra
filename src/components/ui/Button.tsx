@@ -11,7 +11,7 @@ const base =
   "inline-flex h-10 items-center justify-center gap-2 rounded-control px-4 text-[15px] font-medium transition-colors duration-fast ease-standard disabled:cursor-not-allowed disabled:bg-chip disabled:text-muted";
 
 const variants = {
-  primary: "bg-action text-on-action hover:bg-[#4d392c]",
+  primary: "bg-action text-on-action hover:bg-action-hover",
   secondary: "border border-line bg-surface text-ink hover:bg-tint",
   destructive: "border border-danger bg-surface text-danger hover:bg-[#fbeee9]",
 } as const;
