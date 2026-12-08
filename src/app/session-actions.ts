@@ -11,7 +11,7 @@ import { isSetupComplete } from "@/server/org/setup";
 import { endSession, startSession } from "@/server/session";
 import { demoEnabled, setWorkspace } from "@/server/workspace";
 
-export type SignInState = { error?: string };
+export type SignInState = { error?: string; email?: string };
 
 // A real hash, computed once, compared when the email is unknown so that both
 // outcomes take about the same time.
@@ -30,14 +30,14 @@ function tooManyAttempts(email: string): boolean {
 export async function signIn(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
-  if (!email || !password) return { error: "Enter your email and password." };
-  if (tooManyAttempts(email)) return { error: "Too many attempts. Wait a few minutes and try again." };
+  if (!email || !password) return { error: "Enter your email and password.", email };
+  if (tooManyAttempts(email)) return { error: "Too many attempts. Wait a few minutes and try again.", email };
 
   setWorkspace("real");
   const user = await db.user.findUnique({ where: { email } });
   dummyHash ??= await hash("orqestra-timing-pad", 12);
   const ok = await compare(password, user?.passwordHash ?? dummyHash);
-  if (!user || !user.active || !user.passwordHash || !ok) return { error: "That email and password do not match." };
+  if (!user || !user.active || !user.passwordHash || !ok) return { error: "That email and password do not match.", email };
 
   await startSession({ id: user.id, role: user.role as RoleName, locale: user.locale });
   await emit(user.id, "user.signed_in", "User", user.id);

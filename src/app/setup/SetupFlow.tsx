@@ -62,7 +62,7 @@ const field =
   "h-12 w-full rounded-control border border-line bg-surface px-4 text-[16px] text-ink outline-none transition-colors duration-fast ease-standard placeholder:text-muted/70 hover:border-muted/40 focus:border-brand aria-[invalid=true]:border-danger";
 
 const primary =
-  "group inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 text-[15px] font-medium text-on-action transition-all duration-fast ease-standard hover:bg-[#2e3437] active:scale-[0.98] disabled:bg-chip disabled:text-muted";
+  "group inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 text-[15px] font-medium text-on-action transition-all duration-fast ease-standard hover:bg-[#4d392c] active:scale-[0.98] disabled:bg-chip disabled:text-muted";
 
 function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
