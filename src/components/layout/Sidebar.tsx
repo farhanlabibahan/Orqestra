@@ -96,9 +96,9 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
       <div className="flex shrink-0 items-center gap-2.5 px-[20px] pb-6">
         {brand.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={brand.logoUrl} alt="" className="size-[32px] shrink-0 rounded-full object-cover" />
+          <img src={brand.logoUrl} alt="" className="size-[32px] shrink-0 rounded-full object-cover ring-2 ring-white" />
         ) : (
-          <span aria-hidden className="inline-flex size-[32px] shrink-0 items-center justify-center rounded-full bg-brand text-[14px] font-semibold text-on-action">
+          <span aria-hidden className="inline-flex size-[32px] shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#17b3cc,var(--color-brand-strong))] text-[14px] font-semibold text-on-action ring-2 ring-white">
             {brand.name.charAt(0).toUpperCase()}
           </span>
         )}
@@ -111,13 +111,13 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-[12px] pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4">
         {visibleGroups.map((group, gi) => (
           <div key={group.label} className={gi === 0 ? "" : "mt-7"}>
             {collapsed ? (
-              gi === 0 ? null : <div className="mx-[14px] mb-3 -mt-3.5 h-px bg-line" aria-hidden />
+              gi === 0 ? null : <div className="mx-[26px] mb-3 -mt-3.5 h-px bg-ink/10" aria-hidden />
             ) : (
-              <p className="px-[14px] pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{group.label}</p>
+              <p className="px-[26px] pb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted/80">{group.label}</p>
             )}
             <ul className="flex flex-col gap-1">
               {group.items.map((item) => {
@@ -131,13 +131,27 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
                       onClick={() => setDrawerOpen(false)}
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? label : undefined}
-                      className={`flex h-10 items-center gap-[16px] rounded-[10px] px-[14px] text-[14.5px] transition-[background-color,color,box-shadow] duration-fast ease-standard ${
-                        active
-                          ? "bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(14,42,51,0.10),0_0_0_1px_var(--color-line)]"
-                          : "text-ink/75 hover:bg-ink/[0.04] hover:text-ink"
+                      className={`group relative flex h-11 items-center gap-[16px] pl-[26px] pr-4 text-[14.5px] transition-[background-color,color] duration-fast ease-standard ${
+                        active ? "z-10 bg-surface font-medium text-ink" : "text-ink/70 hover:bg-white/70 hover:text-ink"
                       }`}
                     >
-                      <Icon size={20} strokeWidth={1.75} aria-hidden className={`shrink-0 ${active ? "text-brand" : ""}`} />
+                      {active ? (
+                        <>
+                          <span aria-hidden className="sb-bar absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-brand" />
+                          {docked ? (
+                            <>
+                              <span aria-hidden className="sb-notch sb-notch-top" />
+                              <span aria-hidden className="sb-notch sb-notch-bottom" />
+                            </>
+                          ) : null}
+                        </>
+                      ) : null}
+                      <Icon
+                        size={20}
+                        strokeWidth={1.75}
+                        aria-hidden
+                        className={`shrink-0 transition-transform duration-base ease-out-soft ${active ? "text-brand" : "group-hover:translate-x-0.5"}`}
+                      />
                       <span className={`truncate whitespace-nowrap transition-opacity duration-base ease-standard ${collapsed ? "sr-only opacity-0" : "opacity-100"}`}>
                         {label}
                       </span>
@@ -150,13 +164,13 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
         ))}
       </div>
 
-      <div className="flex shrink-0 flex-col gap-1 p-[12px]">
+      <div className="flex shrink-0 flex-col gap-1 border-t border-ink/10 py-3">
         {/* Always visible: signs out (and leaves the demo company, if that is where you are). */}
         <form action={signOut}>
           <button
             type="submit"
             title="Log out"
-            className="flex h-10 w-full items-center gap-[16px] rounded-[10px] px-[14px] text-[14.5px] text-ink/75 transition-colors duration-fast ease-standard hover:bg-danger/10 hover:text-danger"
+            className="flex h-11 w-full items-center gap-[16px] pl-[26px] pr-4 text-[14.5px] text-ink/70 transition-colors duration-fast ease-standard hover:bg-danger/10 hover:text-danger"
           >
             <LogOut size={20} strokeWidth={1.75} aria-hidden className="shrink-0" />
             <span className={`whitespace-nowrap transition-opacity duration-base ease-standard ${collapsed ? "sr-only opacity-0" : "opacity-100"}`}>Log out</span>
@@ -169,7 +183,7 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
             aria-expanded={!collapsed}
             aria-label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
             title={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
-            className="flex h-10 w-full items-center gap-[16px] rounded-[10px] px-[14px] text-[14px] text-muted transition-colors duration-fast ease-standard hover:bg-ink/[0.04] hover:text-ink"
+            className="flex h-11 w-full items-center gap-[16px] pl-[26px] pr-4 text-[14px] text-muted transition-colors duration-fast ease-standard hover:bg-white/70 hover:text-ink"
           >
             <ChevronsLeft
               size={20}
@@ -198,14 +212,14 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
       {drawerOpen ? (
         <div className="fixed inset-0 z-40 md:hidden">
           <button type="button" aria-label={t("sidebar.close")} className="absolute inset-0 bg-ink/30" onClick={() => setDrawerOpen(false)} />
-          <aside className="pop relative h-full w-[256px] bg-rail shadow-float">{render(false, false)}</aside>
+          <aside className="pop relative h-full w-[256px] bg-[linear-gradient(180deg,#dcedf1_0%,var(--color-rail)_42%)] shadow-float">{render(false, false)}</aside>
         </div>
       ) : null}
 
       {/* Medium and wider windows. */}
       <aside
         data-collapsed={storedCollapsed}
-        className={`hidden shrink-0 bg-rail transition-[width] duration-slow ease-out-soft md:block ${storedCollapsed ? "w-[72px]" : "w-[256px]"}`}
+        className={`relative z-10 hidden shrink-0 bg-[linear-gradient(180deg,#dcedf1_0%,var(--color-rail)_42%)] transition-[width] duration-slow ease-out-soft md:block ${storedCollapsed ? "w-[72px]" : "w-[256px]"}`}
       >
         {render(storedCollapsed, true)}
       </aside>
