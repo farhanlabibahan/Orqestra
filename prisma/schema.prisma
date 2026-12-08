@@ -90,11 +90,18 @@ enum ProposalState {
 // ---------- organisation, policy, people ----------
 
 model Organisation {
-  id        String     @id @default(cuid())
-  name      String
-  country   String     @default("BD")
-  createdAt DateTime   @default(now())
-  policy    OrgPolicy?
+  id         String     @id @default(cuid())
+  name       String
+  legalName  String?
+  industry   String?
+  sizeBand   String?    // "1-10" | "11-50" | "51-200" | "201-300" | "300+"
+  address    String?
+  phone      String?
+  website    String?
+  logoPath   String?    // relative to the storage folder, e.g. branding/logo.png
+  country    String     @default("BD")
+  createdAt  DateTime   @default(now())
+  policy     OrgPolicy?
 }
 
 model OrgPolicy {

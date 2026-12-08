@@ -5,13 +5,35 @@
    Owner: Person A. Frozen after skeleton-v1: other owners add no colours,
    sizes or shadows of their own. */
 
-/* micro1 is the primary family (design.md section 4). The file is bundled in
-   /public/fonts (see public/fonts/README.md); until it is added, the browser
-   falls back to the next family in the stack. */
+/* Typefaces as used by Micro (micro.so and the Micro AI product): Haffer for
+   interface and body text, Perfectly Nineties for display headings. The font
+   files are licensed and bundled from /public/fonts (see public/fonts/README.md).
+   Until they are added, the browser uses the fallbacks in the stacks below. */
 @font-face {
-  font-family: "micro1";
-  src: url("/fonts/micro1.woff2") format("woff2");
-  font-weight: 400 700;
+  font-family: "Haffer";
+  src: url("/fonts/haffer-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Haffer";
+  src: url("/fonts/haffer-semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Haffer";
+  src: url("/fonts/haffer-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Perfectly Nineties";
+  src: url("/fonts/perfectly-nineties-regular.woff2") format("woff2");
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
@@ -49,7 +71,8 @@
 
   --shadow-float: 0 8px 24px rgba(20, 18, 31, 0.1);
 
-  --font-sans: "micro1", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-sans: "Haffer", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-display: "Perfectly Nineties", "Haffer", "Noto Sans Bengali", system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 

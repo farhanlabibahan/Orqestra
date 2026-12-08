@@ -62,7 +62,7 @@ function writeCollapsed(value: boolean) {
   storeListeners.forEach((l) => l());
 }
 
-export function Sidebar({ role }: { role?: RoleName }) {
+export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: string; logoUrl?: string } }) {
   const pathname = usePathname();
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, readCollapsedOnServer);
   const toggle = () => writeCollapsed(!readCollapsed());
@@ -87,13 +87,24 @@ export function Sidebar({ role }: { role?: RoleName }) {
 
   const body = (
     <nav aria-label="Main" className="flex h-full flex-col">
-      <div className="flex h-14 items-center px-4">
-        {collapsed ? (
-          <span className="mx-auto text-[18px] font-semibold text-brand" aria-label="Orqestra">O</span>
+      <div className="flex h-16 items-center gap-3 px-4 pt-7">
+        {brand.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={brand.logoUrl} alt="" className="size-8 shrink-0 rounded-full object-cover" />
         ) : (
-          <span className="text-[18px] font-semibold text-ink">Orqestra</span>
+          <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-tint text-[14px] font-semibold text-brand-strong">
+            {brand.name.charAt(0).toUpperCase()}
+          </span>
+        )}
+        {collapsed ? (
+          <span className="sr-only">{brand.name}</span>
+        ) : (
+          <span className="truncate text-[16px] font-semibold text-ink" title={brand.name}>
+            {brand.name}
+          </span>
         )}
       </div>
+
 
       <div className="flex-1 overflow-y-auto px-2 pb-2">
         {visibleGroups.map((group) => (

@@ -46,3 +46,6 @@ next-env.d.ts
 
 # scratch
 /.orq-*.mjs
+
+# local branding files and uploads
+/storage

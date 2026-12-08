@@ -9,6 +9,6 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env.DATABASE_URL ?? "postgresql://orq:orq@localhost:5432/orqestra",
+    url: process.env.DATABASE_URL ?? "postgresql://farhanlabibahan@localhost:5432/orqestra",
   },
 });

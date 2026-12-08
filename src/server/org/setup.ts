@@ -1,0 +1,74 @@
+// Organisation profile and first-run setup (Plan 5.1). Owner: Person A.
+import { hash } from "bcryptjs";
+import { db } from "@/server/db";
+import { emit } from "@/server/events";
+import { saveLogo } from "@/server/storage";
+import { DEFAULT_POLICY } from "@/lib/hr-policy";
+import { sniffLogo, LOGO_MAX_BYTES, type LogoKind, type SetupInput } from "@/lib/setup-schema";
+
+/** True once the Organisation row exists. /setup then returns 404 (Plan 5.1). */
+export async function isSetupComplete(): Promise<boolean> {
+  return (await db.organisation.count()) > 0;
+}
+
+export async function getOrganisation() {
+  return db.organisation.findFirst({ select: { name: true, logoPath: true, legalName: true } });
+}
+
+export class SetupError extends Error {}
+
+/**
+ * Creates the organisation, its policy row and the Owner account in one transaction.
+ * Refuses when setup is already complete. The password is stored only as a bcrypt hash.
+ */
+export async function completeSetup(input: SetupInput, logo: { bytes: Uint8Array } | null) {
+  if (await isSetupComplete()) throw new SetupError("Setup is already complete.");
+
+  let logoKind: LogoKind | null = null;
+  if (logo) {
+    if (logo.bytes.length > LOGO_MAX_BYTES) throw new SetupError("The logo must be 2 MB or smaller.");
+    logoKind = sniffLogo(logo.bytes);
+    if (!logoKind) throw new SetupError("The logo must be a PNG, JPEG or WebP image.");
+  }
+
+  const logoPath = logo && logoKind ? await saveLogo(logo.bytes, logoKind) : null;
+  const passwordHash = await hash(input.password, 12);
+
+  const result = await db.$transaction(async (tx) => {
+    const org = await tx.organisation.create({
+      data: {
+        name: input.name,
+        legalName: input.legalName,
+        industry: input.industry,
+        sizeBand: input.sizeBand,
+        address: input.address,
+        phone: input.phone,
+        website: input.website,
+        logoPath,
+      },
+    });
+    await tx.orgPolicy.create({
+      data: {
+        orgId: org.id,
+        timezone: DEFAULT_POLICY.timezone,
+        workStart: input.workStart,
+        graceMinutes: DEFAULT_POLICY.graceMinutes,
+        standardHours: DEFAULT_POLICY.standardHours,
+        weekendDays: DEFAULT_POLICY.weekendDays,
+      },
+    });
+    const owner = await tx.user.create({
+      data: {
+        email: input.ownerEmail,
+        name: input.ownerName,
+        passwordHash,
+        role: "OWNER",
+        timeZone: DEFAULT_POLICY.timezone,
+      },
+    });
+    return { orgId: org.id, ownerId: owner.id };
+  });
+
+  await emit(result.ownerId, "organisation.setup", "Organisation", result.orgId, { hasLogo: Boolean(logoPath) });
+  return result;
+}
