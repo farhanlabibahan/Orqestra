@@ -25,6 +25,7 @@
     "bcryptjs": "^3.0.3",
     "lucide-react": "^1.89.0",
     "luxon": "^3.7.2",
+    "mammoth": "^1.13.1",
     "next": "16.5.1",
     "next-auth": "^5.0.0-beta.32",
     "nodemailer": "^8.0.11",
