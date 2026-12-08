@@ -49,3 +49,4 @@ next-env.d.ts
 
 # local branding files and uploads
 /storage
+/.next-check

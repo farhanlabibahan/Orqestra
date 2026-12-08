@@ -1,0 +1,480 @@
+"use client";
+// Welcome and first-run setup (Plan 5.1, M1). Owner: Person A.
+// One question per screen, large type, soft motion. All answers are held in
+// state and sent in a single server action at the end.
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ImagePlus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { INDUSTRIES, LOGO_MAX_BYTES, SIZE_BANDS } from "@/lib/setup-schema";
+import { submitSetup } from "./actions";
+
+type Values = {
+  name: string;
+  legalName: string;
+  industry: string;
+  sizeBand: string;
+  website: string;
+  phone: string;
+  address: string;
+  workStart: string;
+  ownerName: string;
+  ownerEmail: string;
+  password: string;
+  confirmPassword: string;
+};
+
+const EMPTY: Values = {
+  name: "",
+  legalName: "",
+  industry: "",
+  sizeBand: "",
+  website: "",
+  phone: "",
+  address: "",
+  workStart: "09:30",
+  ownerName: "",
+  ownerEmail: "",
+  password: "",
+  confirmPassword: "",
+};
+
+type StepId = "hello" | "intro" | "name" | "about" | "contact" | "logo" | "owner";
+const STEPS: StepId[] = ["hello", "intro", "name", "about", "contact", "logo", "owner"];
+
+// Which step holds each server-validated field, so an error returns the person to it.
+const FIELD_STEP: Record<string, StepId> = {
+  name: "name",
+  legalName: "contact",
+  industry: "about",
+  sizeBand: "about",
+  website: "contact",
+  phone: "contact",
+  address: "contact",
+  workStart: "about",
+  logo: "logo",
+  ownerName: "owner",
+  ownerEmail: "owner",
+  password: "owner",
+  confirmPassword: "owner",
+};
+
+const field =
+  "h-12 w-full rounded-control border border-line bg-surface px-4 text-[16px] text-ink outline-none transition-colors duration-fast ease-standard placeholder:text-muted/70 hover:border-muted/40 focus:border-brand aria-[invalid=true]:border-danger";
+
+const primary =
+  "group inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 text-[15px] font-medium text-on-action transition-all duration-fast ease-standard hover:bg-[#2e3437] active:scale-[0.98] disabled:bg-chip disabled:text-muted";
+
+function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={`h-10 rounded-full border px-4 text-[14px] transition-all duration-fast ease-standard active:scale-[0.97] ${
+        selected ? "border-action bg-action text-on-action" : "border-line bg-surface text-ink hover:border-muted/50 hover:bg-tint"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
+  return (
+    <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-ink">
+      {children}
+    </label>
+  );
+}
+
+function Err({ children }: { children?: React.ReactNode }) {
+  if (!children) return null;
+  return (
+    <p role="alert" className="mt-1.5 text-[13px] text-danger">
+      {children}
+    </p>
+  );
+}
+
+export function SetupFlow() {
+  const [step, setStep] = useState<StepId>("hello");
+  const [dir, setDir] = useState<"forward" | "back">("forward");
+  const [v, setV] = useState<Values>(EMPTY);
+  const [logo, setLogo] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [showPw, setShowPw] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const index = STEPS.indexOf(step);
+
+  const set = <K extends keyof Values>(k: K, val: Values[K]) => {
+    setV((p) => ({ ...p, [k]: val }));
+    if (errors[k]) setErrors((p) => ({ ...p, [k]: "" }));
+  };
+
+  // "Hello" holds for a moment, then the welcome line takes over by itself.
+  useEffect(() => {
+    if (step !== "hello") return;
+    const t = setTimeout(() => go("intro"), 2600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  function go(next: StepId) {
+    setDir(STEPS.indexOf(next) >= index ? "forward" : "back");
+    setStep(next);
+  }
+  const back = () => go(STEPS[Math.max(0, index - 1)] === "hello" ? "intro" : STEPS[index - 1]);
+
+  function next() {
+    const e: Record<string, string> = {};
+    if (step === "name" && v.name.trim().length < 2) e.name = "Enter the company name";
+    if (step === "about" && !/^\d{2}:\d{2}$/.test(v.workStart)) e.workStart = "Choose a start time";
+    if (step === "contact" && v.website.trim()) {
+      try {
+        new URL(v.website.trim());
+      } catch {
+        e.website = "Enter a full address, starting with https://";
+      }
+    }
+    if (Object.keys(e).length) return setErrors(e);
+    setErrors({});
+    go(STEPS[index + 1]);
+  }
+
+  function pickLogo(file: File | undefined) {
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      return setErrors({ logo: "Use a PNG, JPEG or WebP image" });
+    }
+    if (file.size > LOGO_MAX_BYTES) return setErrors({ logo: "The logo must be 2 MB or smaller" });
+    setErrors({});
+    setLogo(file);
+    setPreview((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return URL.createObjectURL(file);
+    });
+  }
+
+  function finish() {
+    const e: Record<string, string> = {};
+    if (v.ownerName.trim().length < 2) e.ownerName = "Enter your name";
+    if (!/^\S+@\S+\.\S+$/.test(v.ownerEmail.trim())) e.ownerEmail = "Enter a valid email address";
+    if (v.password.length < 12) e.password = "Use at least 12 characters";
+    if (v.confirmPassword !== v.password) e.confirmPassword = "The two passwords do not match";
+    if (Object.keys(e).length) return setErrors(e);
+    setErrors({});
+    setFormError(null);
+
+    const fd = new FormData();
+    (Object.keys(v) as (keyof Values)[]).forEach((k) => fd.append(k, v[k]));
+    if (logo) fd.append("logo", logo);
+
+    startTransition(async () => {
+      const res = await submitSetup({}, fd); // redirects to /dashboard on success
+      if (res?.fieldErrors) {
+        setErrors(res.fieldErrors);
+        const first = Object.keys(res.fieldErrors)[0];
+        go(FIELD_STEP[first] ?? "owner");
+      }
+      if (res?.error) setFormError(res.error);
+      if (res?.error && !res.fieldErrors) go(res.error.toLowerCase().includes("logo") ? "logo" : "owner");
+    });
+  }
+
+  const progress = useMemo(() => Math.max(0, (index - 1) / (STEPS.length - 2)), [index]);
+  const onEnter = (action: () => void) => (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      action();
+    }
+  };
+
+  const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (step === "name") nameRef.current?.focus();
+  }, [step]);
+
+  return (
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-surface">
+      {/* Drag area so the window can be moved by its top edge (Tauri, macOS overlay title bar). */}
+      <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-20 h-8" aria-hidden />
+
+      {/* Quiet backdrop: two slow, very soft washes. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="orb orb-a" />
+        <div className="orb orb-b" />
+      </div>
+
+      {/* Progress: a hairline at the top, shown once the questions begin. */}
+      <div
+        aria-hidden
+        className={`absolute inset-x-0 top-0 z-10 h-[2px] bg-transparent transition-opacity duration-slow ${index >= 2 ? "opacity-100" : "opacity-0"}`}
+      >
+        <div className="h-full bg-brand transition-[width] duration-slow ease-out-soft" style={{ width: `${progress * 100}%` }} />
+      </div>
+
+      {index >= 3 ? (
+        <button
+          type="button"
+          onClick={back}
+          disabled={pending}
+          className="absolute left-6 top-12 z-30 inline-flex h-9 items-center gap-1.5 rounded-control px-2 text-[14px] text-muted transition-colors duration-fast hover:text-ink"
+        >
+          <ArrowLeft size={16} aria-hidden /> Back
+        </button>
+      ) : null}
+
+      <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-16">
+        <div key={step} className={`w-full ${step === "hello" || step === "intro" ? "max-w-[640px] text-center" : "max-w-[520px]"} step-${dir}`}>
+          {step === "hello" ? (
+            <h1 className="hello font-display text-[88px] font-normal leading-none tracking-[-0.02em] text-ink max-md:text-[64px]">Hello</h1>
+          ) : null}
+
+          {step === "intro" ? (
+            <div className="flex flex-col items-center">
+              <h1 className="rise font-display text-[52px] font-normal leading-[60px] tracking-[-0.01em] text-ink max-md:text-[38px] max-md:leading-[46px]">
+                Let&rsquo;s set up your company
+              </h1>
+              <button type="button" onClick={() => go("name")} autoFocus className={`${primary} rise mt-10`} style={{ animationDelay: "350ms" }}>
+                Get started
+                <ArrowRight size={18} aria-hidden className="transition-transform duration-fast group-hover:translate-x-0.5" />
+              </button>
+            </div>
+          ) : null}
+
+          {step === "name" ? (
+            <div>
+              <h2 className="rise font-display text-[40px] font-normal leading-[48px] tracking-[-0.01em] text-ink max-md:text-[32px] max-md:leading-[40px]">
+                What&rsquo;s your company called?
+              </h2>
+              <div className="rise mt-8" style={{ animationDelay: "120ms" }}>
+                <input
+                  ref={nameRef}
+                  aria-label="Company name"
+                  value={v.name}
+                  onChange={(e) => set("name", e.target.value)}
+                  onKeyDown={onEnter(next)}
+                  autoComplete="organization"
+                  placeholder="Company name"
+                  aria-invalid={Boolean(errors.name)}
+                  className="h-14 w-full border-0 border-b border-line bg-transparent px-0 font-display text-[28px] text-ink outline-none transition-colors duration-base placeholder:text-muted/50 focus:border-brand aria-[invalid=true]:border-danger"
+                />
+                <Err>{errors.name}</Err>
+              </div>
+              <div className="rise mt-10" style={{ animationDelay: "220ms" }}>
+                <button type="button" onClick={next} className={primary}>
+                  Continue <ArrowRight size={18} aria-hidden className="transition-transform duration-fast group-hover:translate-x-0.5" />
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {step === "about" ? (
+            <div>
+              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-[-0.01em] text-ink max-md:text-[30px]">
+                Tell us about {v.name.trim() || "your company"}
+              </h2>
+
+              <div className="mt-9 flex flex-col gap-7">
+                <div className="rise" style={{ animationDelay: "80ms" }}>
+                  <p className="mb-2.5 text-[13px] font-medium text-ink">Industry</p>
+                  <div className="flex flex-wrap gap-2">
+                    {INDUSTRIES.map((i) => (
+                      <Chip key={i} selected={v.industry === i} onClick={() => set("industry", v.industry === i ? "" : i)}>
+                        {i}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rise" style={{ animationDelay: "140ms" }}>
+                  <p className="mb-2.5 text-[13px] font-medium text-ink">Team size</p>
+                  <div className="flex flex-wrap gap-2">
+                    {SIZE_BANDS.map((s) => (
+                      <Chip key={s} selected={v.sizeBand === s} onClick={() => set("sizeBand", v.sizeBand === s ? "" : s)}>
+                        {s}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rise" style={{ animationDelay: "200ms" }}>
+                  <Label htmlFor="workStart">Work day starts at</Label>
+                  <input id="workStart" type="time" value={v.workStart} onChange={(e) => set("workStart", e.target.value)} className={`${field} w-44`} />
+                  <Err>{errors.workStart}</Err>
+                </div>
+              </div>
+
+              <div className="rise mt-10 flex items-center gap-4" style={{ animationDelay: "260ms" }}>
+                <button type="button" onClick={next} className={primary}>
+                  Continue <ArrowRight size={18} aria-hidden className="transition-transform duration-fast group-hover:translate-x-0.5" />
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {step === "contact" ? (
+            <div>
+              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-[-0.01em] text-ink max-md:text-[30px]">
+                How can people reach you?
+              </h2>
+
+              <div className="rise mt-9 grid gap-4" style={{ animationDelay: "100ms" }}>
+                <div>
+                  <Label htmlFor="phone">Phone</Label>
+                  <input id="phone" type="tel" value={v.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" className={field} autoFocus />
+                </div>
+                <div>
+                  <Label htmlFor="website">Website</Label>
+                  <input
+                    id="website"
+                    value={v.website}
+                    onChange={(e) => set("website", e.target.value)}
+                    onKeyDown={onEnter(next)}
+                    placeholder="https://"
+                    aria-invalid={Boolean(errors.website)}
+                    className={field}
+                  />
+                  <Err>{errors.website}</Err>
+                </div>
+                <div>
+                  <Label htmlFor="address">Address</Label>
+                  <input id="address" value={v.address} onChange={(e) => set("address", e.target.value)} onKeyDown={onEnter(next)} autoComplete="street-address" className={field} />
+                </div>
+              </div>
+
+              <div className="rise mt-10 flex items-center gap-4" style={{ animationDelay: "180ms" }}>
+                <button type="button" onClick={next} className={primary}>
+                  Continue <ArrowRight size={18} aria-hidden className="transition-transform duration-fast group-hover:translate-x-0.5" />
+                </button>
+                <button type="button" onClick={next} className="text-[14px] text-muted transition-colors duration-fast hover:text-ink">
+                  Skip
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {step === "logo" ? (
+            <div>
+              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-[-0.01em] text-ink">Add your logo</h2>
+
+              <label
+                className="rise group relative mt-9 flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-muted/50 bg-tint/60 transition-all duration-base ease-out-soft hover:scale-[1.03] hover:border-brand hover:bg-tint focus-within:border-brand"
+                style={{ animationDelay: "100ms" }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  pickLogo(e.dataTransfer.files?.[0]);
+                }}
+              >
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => pickLogo(e.target.files?.[0])} aria-label="Company logo" />
+                {preview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={preview} alt="Your logo" className="pop size-full object-cover" />
+                ) : (
+                  <span className="flex flex-col items-center gap-2 text-muted transition-colors duration-fast group-hover:text-brand">
+                    <ImagePlus size={28} aria-hidden />
+                    <span className="text-[13px]">Choose a file</span>
+                  </span>
+                )}
+              </label>
+              <Err>{errors.logo}</Err>
+              <p className="rise mt-4 text-[13px] text-muted" style={{ animationDelay: "160ms" }}>
+                PNG, JPEG or WebP, up to 2 MB
+              </p>
+
+              <div className="rise mt-10 flex items-center gap-4" style={{ animationDelay: "220ms" }}>
+                <button type="button" onClick={next} className={primary}>
+                  Continue <ArrowRight size={18} aria-hidden className="transition-transform duration-fast group-hover:translate-x-0.5" />
+                </button>
+                {!logo ? (
+                  <button type="button" onClick={next} className="text-[14px] text-muted transition-colors duration-fast hover:text-ink">
+                    Skip
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {step === "owner" ? (
+            <div>
+              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-[-0.01em] text-ink">Create your account</h2>
+
+              {formError && !Object.keys(errors).some(Boolean) ? (
+                <p role="alert" className="mt-4 text-[14px] text-danger">
+                  {formError}
+                </p>
+              ) : null}
+
+              <div className="rise mt-8 grid gap-4" style={{ animationDelay: "100ms" }}>
+                <div>
+                  <Label htmlFor="ownerName">Your name</Label>
+                  <input id="ownerName" value={v.ownerName} onChange={(e) => set("ownerName", e.target.value)} autoComplete="name" aria-invalid={Boolean(errors.ownerName)} className={field} autoFocus />
+                  <Err>{errors.ownerName}</Err>
+                </div>
+                <div>
+                  <Label htmlFor="ownerEmail">Work email</Label>
+                  <input id="ownerEmail" type="email" value={v.ownerEmail} onChange={(e) => set("ownerEmail", e.target.value)} autoComplete="email" aria-invalid={Boolean(errors.ownerEmail)} className={field} />
+                  <Err>{errors.ownerEmail}</Err>
+                </div>
+                <div>
+                  <Label htmlFor="password">Password</Label>
+                  <div className="relative">
+                    <input
+                      id="password"
+                      type={showPw ? "text" : "password"}
+                      value={v.password}
+                      onChange={(e) => set("password", e.target.value)}
+                      autoComplete="new-password"
+                      placeholder="At least 12 characters"
+                      aria-invalid={Boolean(errors.password)}
+                      className={`${field} pr-11`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPw((s) => !s)}
+                      aria-label={showPw ? "Hide password" : "Show password"}
+                      className="absolute right-1 top-1 inline-flex size-10 items-center justify-center rounded-control text-muted transition-colors duration-fast hover:text-ink"
+                    >
+                      {showPw ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+                    </button>
+                  </div>
+                  <Err>{errors.password}</Err>
+                </div>
+                <div>
+                  <Label htmlFor="confirmPassword">Confirm password</Label>
+                  <input
+                    id="confirmPassword"
+                    type={showPw ? "text" : "password"}
+                    value={v.confirmPassword}
+                    onChange={(e) => set("confirmPassword", e.target.value)}
+                    onKeyDown={onEnter(finish)}
+                    autoComplete="new-password"
+                    aria-invalid={Boolean(errors.confirmPassword)}
+                    className={field}
+                  />
+                  <Err>{errors.confirmPassword}</Err>
+                </div>
+              </div>
+
+              <div className="rise mt-10" style={{ animationDelay: "180ms" }}>
+                <button type="button" onClick={finish} disabled={pending} className={primary}>
+                  {pending ? (
+                    <>
+                      <span className="spinner" aria-hidden /> Setting up {v.name.trim() || "your company"}
+                    </>
+                  ) : (
+                    <>
+                      Create company <Check size={18} aria-hidden />
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </main>
+    </div>
+  );
+}
