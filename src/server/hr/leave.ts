@@ -109,6 +109,24 @@ export async function leaveBalances(year = new Date().getUTCFullYear()): Promise
   });
 }
 
+/** Balances for another person (FR-M2-05): their manager, an admin or owner, or the person themselves. */
+export async function leaveBalancesFor(employeeId: string, year = new Date().getUTCFullYear()): Promise<TypeBalance[]> {
+  const actor = await requireRole();
+  const target = await db.employee.findUnique({ where: { id: employeeId }, select: { id: true, userId: true, manager: { select: { userId: true } } } });
+  if (!target) throw new LeaveError("That person was not found.");
+  if (!canSeeReason({ viewerUserId: actor.id, viewerRole: actor.role, requesterUserId: target.userId, requesterManagerUserId: target.manager?.userId ?? null })) throw new Forbidden("not allowed");
+  const [types, approved, policy, holidays] = await Promise.all([
+    db.leaveType.findMany({ orderBy: { name: "asc" } }),
+    db.leaveRequest.findMany({ where: { employeeId, state: "APPROVED" } }),
+    getPolicy(),
+    getHolidaySet(),
+  ]);
+  return types.map((t) => {
+    const b = balance(t.annualDays, approved.filter((r) => r.typeId === t.id).map((r) => ({ start: iso(r.startDate), end: iso(r.endDate) })), year, policy, holidays);
+    return { typeId: t.id, name: t.name, paid: t.paid, limited: isLimited(t.annualDays), ...b };
+  });
+}
+
 export type LeaveLine = { id: string; type: string; start: string; end: string; days: number; state: LeaveState; reason: string | null; note: string | null; createdAt: string };
 
 export async function listMyLeave(): Promise<LeaveLine[]> {

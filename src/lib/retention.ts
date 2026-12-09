@@ -24,6 +24,12 @@ export type RetentionApplication = {
 
 export type DueReason = "consent_withdrawn" | "retention_expired";
 
+/** Closed exit cases whose last working day is older than the retention period (FR-M5-07). Open cases are never due. */
+export function exitCasesDue(cases: { id: string; state: string; lastWorkingDay: Date }[], now: Date, months: number = RETENTION_MONTHS): string[] {
+  const cutoff = retentionCutoff(now, months);
+  return cases.filter((c) => c.state === "DONE" && c.lastWorkingDay < cutoff).map((c) => c.id);
+}
+
 export function retentionCutoff(now: Date, months: number = RETENTION_MONTHS): Date {
   const d = new Date(now.getTime());
   const day = d.getUTCDate();

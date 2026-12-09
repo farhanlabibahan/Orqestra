@@ -1,4 +1,3 @@
-// Data-rights API: export and anonymise (M17). Owner: Person A. Phase 0 stub.
-export function GET() {
-  return Response.json({ error: "not implemented until Phase 4 (M17)" }, { status: 501 });
-}
+// Data-rights API (FR-M17-01): GET /api/rights?applicationId=... returns the JSON bundle.
+// Same handler as /api/data/export (the Data rights page links there); both are Owner/Admin only.
+export { GET } from "@/app/api/data/export/route";

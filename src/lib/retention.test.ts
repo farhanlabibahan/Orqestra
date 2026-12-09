@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anonEmail, decideRetention, isAnonymisedEmail, retentionCutoff, RETENTION_MONTHS, type RetentionApplication } from "./retention";
+import { anonEmail, decideRetention, exitCasesDue, isAnonymisedEmail, retentionCutoff, RETENTION_MONTHS, type RetentionApplication } from "./retention";
 
 const now = new Date("2026-12-09T00:00:00Z");
 const app = (o: Partial<RetentionApplication> & { applicationId: string }): RetentionApplication => ({
@@ -48,5 +48,19 @@ describe("retention", () => {
   });
   it("respects a custom period", () => {
     expect(decideRetention([app({ applicationId: "a", stageChangedAt: new Date("2026-10-01T00:00:00Z") })], now, 2).due).toHaveLength(1);
+  });
+});
+
+describe("exit case retention (FR-M5-07)", () => {
+  const now = new Date("2026-12-09T00:00:00Z");
+  const c = (id: string, state: string, day: string) => ({ id, state, lastWorkingDay: new Date(`${day}T00:00:00Z`) });
+
+  it("selects only closed cases older than 12 months", () => {
+    const due = exitCasesDue([c("old-done", "DONE", "2025-11-30"), c("recent-done", "DONE", "2026-03-01"), c("old-open", "OPEN", "2025-01-01"), c("edge", "DONE", "2025-12-09")], now);
+    expect(due).toEqual(["old-done"]);
+  });
+
+  it("honours another period", () => {
+    expect(exitCasesDue([c("a", "DONE", "2026-03-01")], now, 6)).toEqual(["a"]);
   });
 });

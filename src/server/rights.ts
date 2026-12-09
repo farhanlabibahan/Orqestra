@@ -5,7 +5,7 @@
 import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { rolesFor } from "@/lib/roles";
-import { RETENTION_MONTHS, type DueReason } from "@/lib/retention";
+import { exitCasesDue, RETENTION_MONTHS, type DueReason } from "@/lib/retention";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
@@ -215,7 +215,13 @@ async function runRetentionInternal(actorId: string | null): Promise<RetentionSu
     anonymiseCandidate: (candidateId: string, reason: DueReason) => anonymiseCandidateInternal(candidateId, actorId, reason),
   };
   const summary = await runRetentionWithStore(store, new Date());
-  await emit(actorId, "retention.run", "Retention", "daily", { ...summary, months: RETENTION_MONTHS });
+  // Exit cases (FR-M5-07): the case and its tasks go 12 months after the last working day; the person's record stays.
+  const exitRows = await db.exitCase.findMany({ select: { id: true, state: true, lastWorkingDay: true } });
+  const dueExit = exitCasesDue(exitRows, new Date());
+  if (dueExit.length > 0) {
+    await db.$transaction([db.exitTask.deleteMany({ where: { caseId: { in: dueExit } } }), db.exitCase.deleteMany({ where: { id: { in: dueExit } } })]);
+  }
+  await emit(actorId, "retention.run", "Retention", "daily", { ...summary, exitCasesPurged: dueExit.length, months: RETENTION_MONTHS });
   return summary;
 }
 

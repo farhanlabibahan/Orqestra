@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MonthView } from "@/components/attendance/MonthView";
 import { isMonth } from "@/lib/attendance-summary";
-import { fmtTime } from "@/lib/format";
+import { fmtDate, fmtTime } from "@/lib/format";
 import { localDate } from "@/lib/hr-policy";
 import { can } from "@/lib/roles";
 import { auth } from "@/server/auth";
@@ -16,7 +16,7 @@ import { db } from "@/server/db";
 
 export const instant = false;
 
-export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ month?: string; date?: string }> }) {
   await connection();
   const t = await getT();
   const locale = await getLocale();
@@ -27,7 +27,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const hasRecord = Boolean(await db.employee.findUnique({ where: { userId: session!.user.id }, select: { id: true } }));
   const ym = isMonth(sp.month) ? sp.month : localDate(new Date(), policy).slice(0, 7);
   const month = hasRecord ? await getMonth("me", ym) : null;
-  const team = can("attendance.view_team", role) ? await getTeamToday() : [];
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : localDate(new Date(), policy);
+  const team = can("attendance.view_team", role) ? await getTeamToday(day) : [];
   const counts = team.reduce<Record<string, number>>((m, p) => ((m[p.status] = (m[p.status] ?? 0) + 1), m), {});
 
   return (
@@ -40,7 +41,11 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       {team.length > 0 ? (
         <Card>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[17px] font-semibold text-ink">{t("attendance.today")}</h2>
+            <form className="flex items-center gap-2">
+              <h2 className="text-[17px] font-semibold text-ink">{day === localDate(new Date(), policy) ? t("attendance.today") : fmtDate(day, policy.timezone, locale)}</h2>
+              <input type="date" name="date" defaultValue={day} aria-label={t("attendance.pick_day")} className="h-9 rounded-control border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-brand" />
+              <button type="submit" className="h-9 rounded-control border border-line px-3 text-[13px] text-ink hover:bg-tint">{t("attendance.show")}</button>
+            </form>
             <p className="text-[13px] text-muted tabular-nums">
               {t("attendance.team_counts", { onTime: counts.on_time ?? 0, late: counts.late ?? 0, absent: counts.absent ?? 0, leave: counts.on_leave ?? 0 })}
             </p>

@@ -37,6 +37,30 @@ describe.skipIf(!enabled)("roles matrix in the browser", () => {
     await ctx.close();
   });
 
+  it("the employee page shows leave balances and the exit case; the day view takes a date; the rights route is guarded (FR-M2-05, FR-M3-05, FR-M17-01)", async () => {
+    const base = process.env.E2E_BASE_URL;
+    const { ctx, page } = await signedIn(browser, USERS.admin);
+    await page.goto(`${base}/employees?q=Tasnim`);
+    await page.getByRole("link", { name: "Tasnim Akter" }).click();
+    await page.waitForURL(/\/employees\/c/, { timeout: 30_000 });
+    const body = await page.locator("body").innerText();
+    expect(body).toContain("Leave this year");
+    expect(body).toContain("Open the exit case");
+
+    await page.goto(`${base}/attendance?date=2026-12-01`);
+    expect(await page.locator("input[type=date][name=date]").inputValue()).toBe("2026-12-01");
+    expect(await page.locator("body").innerText()).not.toContain("This page couldn’t load");
+
+    const res = await page.request.get(`${base}/api/rights?applicationId=does-not-exist`);
+    expect([403, 404]).toContain(res.status());
+    await ctx.close();
+
+    const anon = await browser.newContext();
+    const r2 = await anon.request.get(`${base}/api/rights?applicationId=x`);
+    expect(r2.status()).toBe(403);
+    await anon.close();
+  });
+
   it("signed out, every app page sends the person to sign-in", async () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();

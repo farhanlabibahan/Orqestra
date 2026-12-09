@@ -140,5 +140,7 @@
   "exit.set_successor": "উত্তরসূরি ঠিক করুন",
   "exit.accept_handover": "হস্তান্তর গ্রহণ করুন",
   "exit.mark_done": "সম্পন্ন চিহ্নিত করুন",
-  "exit.reopen": "আবার খুলুন"
+  "exit.reopen": "আবার খুলুন",
+  "attendance.pick_day": "দিন বেছে নিন",
+  "attendance.show": "দেখান"
 }

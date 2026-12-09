@@ -140,5 +140,7 @@
   "exit.set_successor": "Set successor",
   "exit.accept_handover": "Accept handover",
   "exit.mark_done": "Mark done",
-  "exit.reopen": "Reopen"
+  "exit.reopen": "Reopen",
+  "attendance.pick_day": "Choose a day",
+  "attendance.show": "Show"
 }
