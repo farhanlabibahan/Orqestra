@@ -17,6 +17,11 @@ export const envSchema = z.object({
   AI_MODEL_EVALUATE: z.string().optional(),
   AI_MODEL_CRITERIA: z.string().optional(),
   SMTP_URL: z.string().optional(),
+  // Optional single sign-on through any OpenID Connect provider (FR-M22-01). All three set means the sign-in page offers it.
+  OIDC_ISSUER: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  OIDC_CLIENT_ID: z.string().optional(),
+  OIDC_CLIENT_SECRET: z.string().optional(),
+  OIDC_NAME: z.string().optional(),
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
 });
 

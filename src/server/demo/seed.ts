@@ -189,7 +189,7 @@ export async function seedDemo(client: PrismaClient): Promise<void> {
   const leaver = emp[7];
   await client.employee.update({ where: { id: leaver.id }, data: { status: "ON_NOTICE" } });
   const exitCase = await client.exitCase.create({
-    data: { employeeId: leaver.id, lastWorkingDay: dateOnly(today.plus({ days: 12 })), reasonCode: "resignation" },
+    data: { employeeId: leaver.id, lastWorkingDay: dateOnly(today.plus({ days: 4 })), reasonCode: "resignation" },
   });
   const successor = emp[3];
   const tasks: { kind: "HANDOVER" | "ACCESS" | "ASSET" | "KNOWLEDGE"; title: string; done: boolean; accepted: boolean }[] = [

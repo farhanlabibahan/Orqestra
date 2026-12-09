@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { saveLogo } from "@/server/storage";
 import { DEFAULT_POLICY } from "@/lib/hr-policy";
+import { DEFAULT_LEAVE_TYPES } from "@/lib/leave-rules";
 import { sniffLogo, LOGO_MAX_BYTES, type LogoKind, type SetupInput } from "@/lib/setup-schema";
 
 /** True once the Organisation row exists. /setup then returns 404 (Plan 5.1). */
@@ -68,6 +69,8 @@ export async function completeSetup(input: SetupInput, logo: { bytes: Uint8Array
     });
     // The owner is also a person in the company: they appear in the directory and can check in.
     await tx.employee.create({ data: { userId: owner.id, title: "Owner", startDate: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate())) } });
+    // Editable defaults (FR-M4-01); the employer confirms them against the Labour Act and contracts.
+    await tx.leaveType.createMany({ data: DEFAULT_LEAVE_TYPES.map((t) => ({ ...t })) });
     let adminEmployeeId: string | null = null;
     let adminUserId: string | null = null;
     if (input.adminName && input.adminEmail) {

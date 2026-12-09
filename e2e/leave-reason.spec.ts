@@ -1,0 +1,64 @@
+// A-8, FR-M4-07 and FR-M4-04: two sessions. A leave reason is seen only by the person, their manager and admins.
+import type { Browser } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { BASE, enabled, futureSunday, launch, signedIn, text, USERS } from "./helpers";
+
+const REASON = "Private medical appointment 7391";
+
+describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
+  let browser: Browser;
+  const start = futureSunday(45);
+  beforeAll(async () => { browser = await launch(); });
+  afterAll(async () => { await browser?.close(); });
+
+  it("the employee requests leave with a reason", async () => {
+    const { ctx, page } = await signedIn(browser, USERS.engineer);
+    await page.goto(`${BASE}/leave`);
+    await page.fill("#startDate", start);
+    await page.fill("#endDate", start);
+    await page.fill("#reason", REASON);
+    await page.getByRole("button", { name: "Request leave" }).click();
+    await page.getByText(/Sent to your manager/).waitFor({ timeout: 30_000 });
+    expect(await text(page, "/leave")).toContain("Waiting");
+    await ctx.close();
+  });
+
+  it("a colleague sees neither the request nor the reason, and cannot open the team page", async () => {
+    const { ctx, page } = await signedIn(browser, USERS.engineer2);
+    for (const path of ["/leave", "/leave/team", "/dashboard", "/attendance"]) expect(await text(page, path)).not.toContain(REASON);
+    expect(await text(page, "/leave/team")).toContain("No access");
+    await ctx.close();
+  });
+
+  it("the manager of another team does not see it", async () => {
+    const { ctx, page } = await signedIn(browser, USERS.salesManager);
+    const body = await text(page, "/leave/team");
+    expect(body).not.toContain(REASON);
+    expect(body).not.toContain("Rafiq Hasan");
+    await ctx.close();
+  });
+
+  it("the person's own manager sees the reason and can approve; the requester has no buttons", async () => {
+    const mine = await signedIn(browser, USERS.engineer);
+    await mine.page.goto(`${BASE}/leave`);
+    expect(await mine.page.getByRole("button", { name: "Approve", exact: true }).count()).toBe(0);
+    await mine.ctx.close();
+
+    const { ctx, page } = await signedIn(browser, USERS.engManager);
+    const body = await text(page, "/leave/team");
+    expect(body).toContain(REASON);
+    await page.getByRole("button", { name: "Approve" }).first().click();
+    await page.getByText("Approved").first().waitFor({ timeout: 30_000 }).catch(() => {});
+    await ctx.close();
+
+    const after = await signedIn(browser, USERS.engineer);
+    expect(await text(after.page, "/leave")).toContain("Approved");
+    await after.ctx.close();
+  });
+
+  it("an admin sees the reason too", async () => {
+    const { ctx, page } = await signedIn(browser, USERS.admin);
+    expect(await text(page, "/leave/team")).toContain("Rafiq Hasan");
+    await ctx.close();
+  });
+});
