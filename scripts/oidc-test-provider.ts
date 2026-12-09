@@ -130,11 +130,10 @@ export async function startTestProvider(init: Partial<TestProviderOptions> = {})
 }
 
 if (process.argv[1] && /oidc-test-provider\.ts$/.test(process.argv[1])) {
-  const p = await startTestProvider({
+  void startTestProvider({
     port: Number(process.env.PORT ?? 4010),
     email: process.env.OIDC_TEST_EMAIL ?? "ada@example.com",
     clientId: process.env.OIDC_TEST_CLIENT_ID ?? "orqestra",
     clientSecret: process.env.OIDC_TEST_CLIENT_SECRET ?? "test-secret",
-  });
-  console.log(`OIDC test provider on ${p.issuer} (signs in as ${p.opts.email})`);
+  }).then((p) => console.log(`OIDC test provider on ${p.issuer} (signs in as ${p.opts.email})`));
 }

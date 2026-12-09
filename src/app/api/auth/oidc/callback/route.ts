@@ -31,7 +31,9 @@ export async function GET(request: NextRequest) {
     if (!linked) await emit(r.user.id, "user.oidc_linked", "User", r.user.id, { issuer: cfg.issuer, sub: r.sub });
     await emit(r.user.id, "user.signed_in", "User", r.user.id, { method: "oidc" });
     return NextResponse.redirect(new URL("/dashboard", base));
-  } catch {
+  } catch (e) {
+    // The person only sees a plain message; the reason goes to the server log for the administrator.
+    console.error("OIDC sign-in failed:", e instanceof Error ? `${e.name} ${(e as { code?: string }).code ?? e.message}` : "unknown");
     return NextResponse.redirect(new URL("/sign-in?error=sso", base));
   }
 }

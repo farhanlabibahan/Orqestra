@@ -27,5 +27,7 @@ Tests: `npx vitest run src/server/oidc`.
 ## Deviation
 This is a direct OIDC implementation, **not Auth.js**. The app uses its own signed-cookie sessions (`src/server/session.ts`), so the Auth.js adapter tables were not added and the Prisma schema is unchanged.
 
-## Not verified
-The route handlers were not run in a browser or dev server, nor called directly. The tests exercise the core flow end to end against the in-process provider.
+## Verified
+`npm run e2e` starts the test provider next to the app and runs the whole browser round trip (button, provider, callback, session, dashboard) plus a tampered callback. Failures are logged on the server as `OIDC sign-in failed: <reason>`; the person sees only the plain message.
+
+Not tried: a real provider (Google, Microsoft, Keycloak).

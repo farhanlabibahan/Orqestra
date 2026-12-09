@@ -2,11 +2,12 @@
 // runs the browser tests in e2e/, then stops the app and drops the database. Your own data is never touched.
 // Needs a PostgreSQL server (DATABASE_URL in .env) and a Chromium for Playwright (npx playwright install chromium).
 import { execSync, spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { openSync, readFileSync } from "node:fs";
 import { hash } from "bcryptjs";
 import pg from "pg";
 import { createClient } from "../src/server/db";
 import { seedDemo } from "../src/server/demo/seed";
+import { startTestProvider, type TestProvider } from "./oidc-test-provider";
 
 const PORT = Number(process.env.E2E_PORT ?? 3199);
 
@@ -32,16 +33,19 @@ async function main() {
   await c.connect();
   await c.query(`create database "${name}"`);
   let server: ReturnType<typeof spawn> | undefined;
+  let provider: TestProvider | undefined;
   let code = 1;
   try {
-    const env = { ...process.env, DATABASE_URL: url.toString(), NEXT_DIST_DIR: ".next-e2e", STORAGE_DIR: `/tmp/${name}` };
+    // A local OpenID Connect provider that signs in farzana.yeasmin, so the single sign-on button can be tested.
+    provider = await startTestProvider({ email: "farzana.yeasmin@brightwave.example", clientId: "orqestra", clientSecret: "test-secret", port: 4010 });
+    const env = { ...process.env, OIDC_ISSUER: provider.issuer, OIDC_CLIENT_ID: "orqestra", OIDC_CLIENT_SECRET: "test-secret", OIDC_NAME: "Test SSO", APP_URL: `http://localhost:${PORT}`, DATABASE_URL: url.toString(), NEXT_DIST_DIR: ".next-e2e", STORAGE_DIR: `/tmp/${name}` };
     execSync("npx prisma migrate deploy", { stdio: "inherit", env });
     const client = createClient(url.toString());
     await seedDemo(client);
     await client.user.updateMany({ data: { passwordHash: await hash("Correct-horse-12", 4) } });
     await client.$disconnect();
 
-    server = spawn("npx", ["next", "dev", "-p", String(PORT)], { env, stdio: "ignore" });
+    server = spawn("npx", ["next", "dev", "-p", String(PORT)], { env, stdio: ["ignore", openSync("/tmp/e2e-server.log", "w"), openSync("/tmp/e2e-server.log", "a")] });
     const base = `http://localhost:${PORT}`;
     for (let i = 0; i < 120; i++) {
       try {
@@ -50,13 +54,17 @@ async function main() {
       await new Promise((r) => setTimeout(r, 1000));
     }
     try {
-      execSync("npx vitest run --config vitest.e2e.config.mts", { stdio: "inherit", env: { ...env, E2E_BASE_URL: base } });
-      code = 0;
+      // Asynchronous on purpose: the test OpenID provider lives in this process and must keep answering requests.
+      code = await new Promise<number>((resolve) => {
+        const child = spawn("npx", ["vitest", "run", "--config", "vitest.e2e.config.mts"], { stdio: "inherit", env: { ...env, E2E_BASE_URL: base } });
+        child.on("exit", (c) => resolve(c ?? 1));
+      });
     } catch {
       code = 1;
     }
   } finally {
     server?.kill("SIGTERM");
+    await provider?.close();
     execSync("pkill -f 'next dev -p " + PORT + "' || true");
     await c.query(`drop database if exists "${name}" with (force)`);
     await c.end();
