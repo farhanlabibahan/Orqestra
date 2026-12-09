@@ -1,11 +1,13 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { AccountMenu } from "@/components/dashboard/AccountMenu";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { Sidebar } from "@/components/layout/Sidebar";
 import type { RoleName } from "@/lib/roles";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
+import { asLocale } from "@/lib/i18n";
 import { getOrganisation, isSetupComplete } from "@/server/org/setup";
 import { getWorkspace } from "@/server/workspace";
 
@@ -32,8 +34,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     logoUrl: org?.logoPath ? "/api/branding/logo" : undefined,
   };
 
+  const locale = asLocale(session.user.locale);
+
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-bg">
+    <I18nProvider locale={locale}>
+    <div lang={locale} className="flex h-dvh w-full overflow-hidden bg-bg">
       {/* Drag strip for the window title bar area (Tauri, macOS overlay). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
       <Sidebar brand={brand} role={session.user.role as RoleName} />
@@ -48,5 +53,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <QuickActions />
       </div>
     </div>
+    </I18nProvider>
   );
 }

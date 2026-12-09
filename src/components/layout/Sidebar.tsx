@@ -9,7 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
 import { signOut } from "@/app/session-actions";
-import { t } from "@/lib/i18n";
+import { useT } from "@/components/i18n/I18nProvider";
 import { canSee, type RoleName } from "@/lib/roles";
 
 type IconType = ComponentType<{ size?: number; strokeWidth?: number; className?: string; "aria-hidden"?: boolean }>;
@@ -65,6 +65,7 @@ function writeCollapsed(value: boolean) {
 }
 
 export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: string; logoUrl?: string } }) {
+  const t = useT();
   const pathname = usePathname();
   const storedCollapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, readCollapsedOnServer);
   const toggle = () => writeCollapsed(!readCollapsed());
@@ -117,7 +118,7 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
             {collapsed ? (
               gi === 0 ? null : <div className="mx-[26px] mb-3 -mt-3.5 h-px bg-ink/10" aria-hidden />
             ) : (
-              <p className="px-[26px] pb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted/80">{group.label}</p>
+              <p className="px-[26px] pb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted/80">{t(`nav.group.${group.label.toLowerCase()}`)}</p>
             )}
             <ul className="flex flex-col gap-1">
               {group.items.map((item) => {
@@ -169,11 +170,11 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
         <form action={signOut}>
           <button
             type="submit"
-            title="Log out"
+            title={t("log.out")}
             className="flex h-11 w-full items-center gap-[16px] pl-[26px] pr-4 text-[14.5px] text-ink/70 transition-colors duration-fast ease-standard hover:bg-danger/10 hover:text-danger"
           >
             <LogOut size={20} strokeWidth={1.75} aria-hidden className="shrink-0" />
-            <span className={`whitespace-nowrap transition-opacity duration-base ease-standard ${collapsed ? "sr-only opacity-0" : "opacity-100"}`}>Log out</span>
+            <span className={`whitespace-nowrap transition-opacity duration-base ease-standard ${collapsed ? "sr-only opacity-0" : "opacity-100"}`}>{t("log.out")}</span>
           </button>
         </form>
         {docked ? (
@@ -191,7 +192,7 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
               aria-hidden
               className={`shrink-0 transition-transform duration-slow ease-out-soft motion-reduce:transition-none ${collapsed ? "rotate-180" : ""}`}
             />
-            <span className={`whitespace-nowrap transition-opacity duration-base ease-standard ${collapsed ? "sr-only opacity-0" : "opacity-100"}`}>Collapse</span>
+            <span className={`whitespace-nowrap transition-opacity duration-base ease-standard ${collapsed ? "sr-only opacity-0" : "opacity-100"}`}>{t("log.collapse")}</span>
           </button>
         ) : null}
       </div>

@@ -6,7 +6,7 @@ import { enabled, launch, signedIn, text, USERS } from "./helpers";
 const DENIED = "No access";
 
 const MATRIX: { who: keyof typeof USERS; open: string[]; denied: string[] }[] = [
-  { who: "owner", open: ["/employees", "/settings", "/audit", "/leave/team", "/settings/data"], denied: [] },
+  { who: "owner", open: ["/employees", "/settings", "/audit", "/leave/team", "/settings/data", "/exit", "/exit/new"], denied: [] },
   { who: "admin", open: ["/employees", "/settings", "/audit", "/leave/team"], denied: [] },
   { who: "engManager", open: ["/employees", "/leave/team", "/attendance"], denied: ["/settings", "/audit", "/settings/data"] },
   { who: "engineer", open: ["/leave", "/attendance", "/dashboard"], denied: ["/employees", "/settings", "/audit", "/leave/team", "/settings/data"] },
@@ -25,6 +25,17 @@ describe.skipIf(!enabled)("roles matrix in the browser", () => {
       await ctx.close();
     });
   }
+
+  it("the seeded exit case opens and shows its tasks (A-7)", async () => {
+    const { ctx, page } = await signedIn(browser, USERS.admin);
+    await page.goto(`${process.env.E2E_BASE_URL}/exit`);
+    await page.locator('a[href^="/exit/c"]').first().click();
+    await page.waitForURL(/\/exit\/c/, { timeout: 30_000 });
+    const body = await page.locator("body").innerText();
+    expect(body).not.toContain("This page couldn’t load");
+    expect(body.toLowerCase()).toContain("handover");
+    await ctx.close();
+  });
 
   it("signed out, every app page sends the person to sign-in", async () => {
     const ctx = await browser.newContext();
