@@ -32,7 +32,10 @@ Date: 2026-12-08. Status of each item says what was run and what was not.
 - `npx tsc --noEmit` and `npx eslint` on the files above.
 - Fixture generation, and text extraction from the generated PDF and DOCX files (in tests).
 
-## Not verified
+## Verified on 2026-12-11 (Step 1 of docs/c-tasks)
+- Pages render for a Recruiter; the multipart route was called over HTTP for every rejection case; the database integration test passed with `TEST_DATABASE_URL`. Details in `docs/c-tasks/C-DONE.md`.
+
+## Not verified (as of 2026-12-08)
 - No page was rendered (dev server not run). The multipart route was not called over HTTP.
 - No Docker build or compose run; CI workflow not run on GitHub; the database integration test is skipped without `TEST_DATABASE_URL`.
 - Mock compile eval step is a placeholder until `evals/compile/run.ts` exists.

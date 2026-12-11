@@ -45,6 +45,20 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
 
 ---
 
+### Step 0. Bring the c branch up to date
+- Date: 2026-12-11
+- Commit: `7913b78` (merge of `main` into `dev/c-hiring-evidence`)
+- Checked: `npm ci`, `prisma generate`, `typecheck` clean, `lint` 0 errors (1 warning in B's `compile.test.ts`), `npm test` 265 passed, 1 skipped.
+
+### Step 1. Phase 1 gaps verified
+- Date: 2026-12-11
+- Checked against a local Postgres 16 with the demo workspace and the hiring seed:
+  - 1a. `/hiring`, `/hiring/jobs/new`, `/hiring/jobs/[id]`, `/hiring/applications/[id]` all return 200 for a Recruiter and render the job, candidate and consent record.
+  - 1b. `POST /api/applications` over HTTP: good PDF 201; same email again 200 with `duplicate: true` (one application); 10 MB file 413 "larger than 5 MB"; `.exe` 400 "Only PDF and DOCX"; no consent 400; honeypot filled 400; 6th application from one IP in an hour 429; signed out 403. No stack traces.
+  - 1c. Database integration test with `TEST_DATABASE_URL`: 266 of 266 passed (seed is idempotent).
+  - 1f. Scan fixture `08-arif-khan-scan.pdf` (29 characters of text) shows "Very little text was found. This may be a scanned PDF" with the paste form.
+- Left over: 1d (Docker run) and 1e (A's config) stay in `C-TODO.md`.
+
 ## Phase 2
 
 (nothing yet)

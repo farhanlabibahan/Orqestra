@@ -16,29 +16,10 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 
 ---
 
-## Step 0. Bring the branch up to date (do this first)
+## Step 1 leftovers (blocked, not on C)
 
-The c branch is **15 commits behind `main`**. `main` already has C-1 to C-4 (committed by Farhan Labib on 8 Dec, see `C-DONE.md`), B's AI layer (`runTask`, schemas, mock, `redact`, prompts) and `mammoth`.
-
-1. `git checkout dev/c-hiring-evidence && git merge main` (or rebase; nothing to conflict, the branch has no own commits).
-2. `npm ci && npx prisma generate`.
-3. `npm run typecheck && npm run lint && npm test`. Note the test count.
-4. Start Postgres, `npx prisma migrate deploy`, `npm run seed`, `npm run dev`. Sign in as the Recruiter and click through `/hiring`, a job and an application.
-
-**Done when:** the branch contains `main`, tests pass, and the hiring pages render.
-
-## Step 1. Close the Phase 1 gaps (from `docs/results/c-phase1.md`)
-
-These items were left "not verified" or "needs another owner" when C-1 to C-4 were written.
-
-- [ ] **1a. Verify the pages.** Render `/hiring`, `/hiring/jobs/new`, `/hiring/jobs/[id]`, `/hiring/applications/[id]`. Fix anything broken.
-- [ ] **1b. Call `POST /api/applications` over HTTP.** Try a good PDF, a 10 MB file, a `.exe`, no consent, the same email twice, a filled honeypot, and a 6th application from one IP within an hour. Each must give a plain message and no stack trace.
-- [ ] **1c. Run the database integration test** with `TEST_DATABASE_URL` set (`npx vitest run src/server/hiring`).
-- [ ] **1d. Build and start Docker** (`docker compose up -d --build`, migrate, seed). Record the time taken.
-- [ ] **1e. Ask A** for `output: "standalone"` in `next.config.ts` (smaller image) and for a fix to `.env.example` so an empty `AI_SERVICE_URL` does not fail `getEnv()`. Then switch the Dockerfile to the standalone output.
-- [ ] **1f. Scanned-PDF path.** Upload fixture `08-arif-khan-scan.pdf` and check that the "text could not be read, add it by hand" notice and paste form appear (FR-M9-08, -09).
-
-**Done when:** all six are checked, and `docs/results/c-phase1.md` is updated to say what was verified.
+- [ ] **1d. Docker build and compose run.** Could not run from Claude's environment (Docker Hub rate limit, mirror blocked). Run `docker compose up -d --build` on your machine and record the time in `docs/deploy.md`.
+- [ ] **1e. Ask A** for `output: "standalone"` in `next.config.ts` and for a committed `.env.example` (it is missing from the repo, so the CI env-doc check passes on nothing). Then switch the Dockerfile to the standalone output.
 
 ---
 
