@@ -74,23 +74,12 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 - **Bangla review:** the Bangla page text in `src/messages/bn.hiring.json` was written by Claude. A native speaker should read it once.
 - **No-JavaScript fallback:** the form needs JavaScript to send. The pages themselves are server-rendered.
 
-### C-14. Pipeline (M14, FR-M14-01 to -05) — 5 days
+### C-14 leftovers (the code part is done, see C-DONE)
 
-Files: `src/server/hiring/pipeline.ts`, `scorecards.ts`, `interviews.ts` (+ tests), `src/app/(app)/hiring/jobs/[id]/page.tsx` (kanban), `src/components/hiring/Kanban*.tsx`, `ScorecardForm.tsx`, `InterviewForm.tsx`.
-
-Ask A first: new event verbs (`interview.scheduled`, `scorecard.added`) in `events.ts`.
-
-1. **`moveStage(applicationId, stage, reason?)`** (Recruiter, Admin): forward one step, back one step, or to REJECTED from any step with a reason required. Skipping a step is refused. Sets `stageChangedAt` and emits `application.stage_changed`.
-2. **`addScorecard`** (interviewer, Recruiter): ratings per criterion from 1 to 4, one scorecard per interviewer per application, author stored. A second scorecard by the same interviewer is refused. Notes are sensitive and never reach the API or portal.
-3. **`scheduleInterview`:** stores UTC and gives an `.ics` link per interviewer (with A's M22).
-4. **`interviewerLoad()`:** interviews per interviewer in the next 14 days.
-5. **Kanban `/hiring/jobs/[id]`:**
-   - One column per stage.
-   - Cards show the name, days in stage and "4 of 6 sourced". **Never a percentage.**
-   - A stage dropdown on each card (drag and drop is optional).
-   - The sort order is chosen by the recruiter (date applied, name, days in stage) and never by AI output.
-   - Small uppercase column headers. Clickable cards get the hover rise described in design 7.4.
-6. Tests: a skipped step is refused, rejection without a reason is refused, a duplicate scorecard is refused, load counts are correct, and the cards have no percentage.
+- **For A, in `events.ts`:** add the verbs `interview.scheduled` and `scorecard.added`. The code already calls them through `emitHiring`, which skips verbs that `events.ts` does not list yet, so they start working as soon as A adds them. No C change is needed.
+- **For A, optional, in the schema:** a unique index on `Scorecard(applicationId, interviewerId)`. One scorecard per interviewer is enforced now in a serializable transaction; the index would make it a database rule too.
+- **With A's M22:** if A builds a shared calendar helper, switch `icsFor` in `interviews.ts` to it. The current file is standard iCalendar in UTC.
+- **Drag and drop** on the board was optional and is not built; the stage dropdown does the job.
 
 ### C-15. Offers (M15, FR-M15-01 to -05) — 3 days
 

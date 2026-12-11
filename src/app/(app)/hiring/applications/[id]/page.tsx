@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AlertTriangle, FileText } from "lucide-react";
 import { EvidencePanel } from "@/components/hiring/EvidencePanel";
+import { InterviewForm } from "@/components/hiring/InterviewForm";
+import { KanbanStageMove } from "@/components/hiring/KanbanStageMove";
+import { ScorecardForm } from "@/components/hiring/ScorecardForm";
 import { PasteTextForm } from "@/components/hiring/PasteTextForm";
 import { StageChip } from "@/components/hiring/StageChip";
 import { Card } from "@/components/ui/Card";
@@ -14,6 +17,10 @@ import { orRedirect } from "@/server/hiring/access";
 import { getApplication } from "@/server/hiring/documents";
 import { formatDhaka } from "@/server/hiring/format";
 import { MSG, textStateOf } from "@/server/hiring/intake";
+import { interviewerLoad, listInterviews, MODE_LABEL } from "@/server/hiring/interviews";
+import { allowedMoves } from "@/server/hiring/pipeline";
+import { listScorecards, RATING_LABEL, RECOMMENDATION_LABEL } from "@/server/hiring/scorecards";
+import { STAGE_LABEL, type Stage } from "@/server/hiring/stages";
 
 export const instant = false;
 
@@ -25,7 +32,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const session = await auth();
   const role = session?.user?.role;
   const canEdit = role === "RECRUITER" || role === "ADMIN" || role === "OWNER";
-  const evaluation = await getLatestEvaluation(id);
+  const [evaluation, interviews, scorecards, people] = await Promise.all([
+    getLatestEvaluation(id),
+    listInterviews(id),
+    listScorecards(id),
+    canEdit ? interviewerLoad() : Promise.resolve([]),
+  ]);
+  const moves = canEdit ? allowedMoves(app.stage as Stage).map((s) => ({ value: s, label: STAGE_LABEL[s] })) : [];
+  const critLabel = Object.fromEntries(scorecards.criteria.map((c) => [c.id, c.label]));
+  const open = app.stage !== "REJECTED" && app.stage !== "HIRED";
   const hasText = app.documents.some((d) => d.text && d.text.trim().length > 0);
   const canRun = !hasActiveConsent(app.consents)
     ? { ok: false as const, reason: EVIDENCE_MSG.noConsent }
@@ -47,7 +62,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <div><dt className="text-[13px] text-muted">Email</dt><dd className="text-ink">{app.candidate.email}</dd></div>
           <div><dt className="text-[13px] text-muted">Phone</dt><dd className="text-ink">{app.candidate.phone ?? "Not given"}</dd></div>
           <div><dt className="text-[13px] text-muted">Source</dt><dd className="text-ink">{app.source ?? "Not recorded"}</dd></div>
+          {app.stage === "REJECTED" && app.rejectionReason ? (
+            <div><dt className="text-[13px] text-muted">Rejection reason</dt><dd className="text-ink">{app.rejectionReason}</dd></div>
+          ) : null}
         </dl>
+        {moves.length ? (
+          <div className="mt-4 max-w-xs">
+            <p className="text-[13px] text-muted">Stage</p>
+            <KanbanStageMove applicationId={app.id} jobId={app.job.id} name={app.candidate.name} options={moves} />
+          </div>
+        ) : null}
       </Card>
 
       <Card>
@@ -75,6 +99,66 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         canEdit={canEdit}
         canRun={canRun}
       />
+
+      <Card>
+        <h2 className="mb-3 text-[18px] font-semibold text-ink">Interviews</h2>
+        {interviews.length === 0 ? (
+          <p className="text-[15px] text-muted">No interviews scheduled.</p>
+        ) : (
+          <ul className="space-y-2">
+            {interviews.map((iv) => (
+              <li key={iv.id} className="flex flex-wrap items-center justify-between gap-3 text-[15px] text-ink">
+                <span>
+                  {formatDhaka(iv.scheduledAt, true)} · {MODE_LABEL[iv.mode as keyof typeof MODE_LABEL] ?? iv.mode} · {iv.interviewers.join(", ")}
+                </span>
+                {canEdit || (session?.user?.id && iv.interviewerIds.includes(session.user.id)) ? (
+                  <a href={`/api/interviews/${iv.id}/ics`} className="text-[14px] text-brand-strong underline">Add to calendar (.ics)</a>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canEdit && open ? (
+          <div className="mt-6 border-t border-line pt-5">
+            <h3 className="mb-3 text-[15px] font-semibold text-ink">Schedule an interview</h3>
+            <InterviewForm applicationId={app.id} people={people} />
+          </div>
+        ) : null}
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 text-[18px] font-semibold text-ink">Scorecards</h2>
+        {scorecards.cards.length === 0 ? <p className="text-[15px] text-muted">No scorecards yet.</p> : null}
+        <ul className="space-y-4">
+          {scorecards.cards.map((c) => (
+            <li key={c.id} className="rounded-control border border-line p-4">
+              <p className="flex flex-wrap items-center justify-between gap-2 text-[15px] text-ink">
+                <span className="font-medium">{c.interviewerName}</span>
+                <span className="text-[13px] text-muted">{formatDhaka(c.createdAt, true)}</span>
+              </p>
+              <dl className="mt-2 grid gap-1 text-[14px]">
+                {Object.entries(c.ratings).map(([cid, n]) => (
+                  <div key={cid} className="flex justify-between gap-3">
+                    <dt className="text-ink">{critLabel[cid] ?? "Removed criterion"}</dt>
+                    <dd className="shrink-0 text-muted">{n} · {RATING_LABEL[n] ?? ""}</dd>
+                  </div>
+                ))}
+                <div className="flex justify-between gap-3 border-t border-line pt-1">
+                  <dt className="font-medium text-ink">Recommendation</dt>
+                  <dd className="shrink-0 font-medium text-ink">{c.recommendation} · {RECOMMENDATION_LABEL[c.recommendation] ?? ""}</dd>
+                </div>
+              </dl>
+              {c.notes ? <p className="mt-2 whitespace-pre-line text-[14px] text-ink">{c.notes}</p> : null}
+            </li>
+          ))}
+        </ul>
+        {scorecards.canAdd && scorecards.criteria.length > 0 ? (
+          <div className="mt-6 border-t border-line pt-5">
+            <h3 className="mb-3 text-[15px] font-semibold text-ink">Add your scorecard</h3>
+            <ScorecardForm applicationId={app.id} criteria={scorecards.criteria} ratingLabels={RATING_LABEL} recommendationLabels={RECOMMENDATION_LABEL} />
+          </div>
+        ) : null}
+      </Card>
 
       <section className="space-y-4">
         <h2 className="text-[18px] font-semibold text-ink">Documents</h2>
