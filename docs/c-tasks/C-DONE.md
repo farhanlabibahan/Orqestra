@@ -146,6 +146,24 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
   - A model that reacts to names is hidden by redaction and exposed by the redaction-off stress test.
   - The full suite passes (316 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
 
+### C-10. Model card, compliance page, result write-ups (M11, FR-M11-05 to -07)
+- Date: 2026-12-11
+- Files:
+  - Pages: `src/app/docs/model-card/page.tsx`, `src/app/docs/compliance/page.tsx`, `src/app/docs/layout.tsx`, `src/app/docs/ui.tsx`
+  - Results loader: `src/server/hiring/model-card.ts` (+ test)
+  - Write-ups: `docs/results/evidence.md`, `docs/results/bias.md`
+  - Docker: the image now includes `evals/results`, and that path is no longer in `.dockerignore`
+- Model card (`/docs/model-card`, public):
+  - Intended use, out-of-scope use, the three tasks with prompt versions read from the prompt files, test data, known limits and a contact.
+  - A results table read from the newest `evals/results/*` files, showing "not yet measured" for evals that have not run.
+  - A banner while every result comes from the mock.
+- Compliance page (`/docs/compliance`): the PRD 11.2 mapping, the principles table, hiring safeguards, the risks table, "Last reviewed 11 Dec 2026", and a not-legal-advice note.
+- Checked:
+  - Both pages return 200 and the axe scan (WCAG 2.1 AA) shows 0 violations. This included a link contrast fix.
+  - The model card shows evaluate-v1, draft-criteria-v1 and compile-agent-v1, and the mock results with their dates.
+  - `next build` passes, with the model card as a dynamic page and the compliance page static.
+  - 2 new tests pass. The full suite passes (318 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
+
 ## Phase 4
 
 (nothing yet)

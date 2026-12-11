@@ -42,14 +42,10 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 - [ ] **Real provider run.** Run the bias test with the real provider once keys exist (`AI_PROVIDER=<provider> npx tsx evals/bias/run.ts --write`). Put the table in `docs/results/bias.md`, with any failures and what was changed.
 - [ ] **Ask A** to add `"eval:bias": "tsx evals/bias/run.ts"` to `package.json`.
 
-### C-10. Model card, compliance page, result write-ups (M11, FR-M11-05 to -07) — 1 day
+### C-10 leftovers
 
-Files: `src/app/docs/model-card/page.tsx`, `src/app/docs/compliance/page.tsx` (confirm the route with A, since it sits outside `(app)`), `docs/results/evidence.md`, `docs/results/bias.md`.
-
-1. **Model card:** intended use, out-of-scope use, the three tasks with their prompt versions (read from `PROMPTS`, not typed by hand), test data, the results of the compile, evidence and bias evaluations with dates (read from `evals/results/*`), known limits (redaction is best-effort, scanned PDFs, in-memory rate limit) and a contact.
-2. **Compliance page:** the mapping table from PRD 11.2 (BD Personal Data Protection Ordinance 2025, GDPR, EU AI Act, Labour Act), the principles in 11.1, and a "Last reviewed" date.
-3. **Write-ups:** `docs/results/evidence.md` and `bias.md` with the tables, failures included, and what was changed. A copies them into the README.
-4. Style: a readable document page using `Card` and table styles. Small uppercase table headers. No emoji.
+- [ ] **Contact address.** Add a real contact address to the model card once the team picks one. The page currently points to the project repository.
+- [ ] **Update after real runs.** After the human marking and the real-model runs, rewrite `docs/results/evidence.md` and `bias.md` and bump the card's version and date. The tables on the page update on their own from `evals/results`.
 
 ### C-11. Load test, backup, deploy doc, scale doc (M12, FR-M12-02 to -06) — 2 days
 
