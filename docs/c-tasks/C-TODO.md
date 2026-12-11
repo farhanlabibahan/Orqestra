@@ -81,19 +81,12 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 - **With A's M22:** if A builds a shared calendar helper, switch `icsFor` in `interviews.ts` to it. The current file is standard iCalendar in UTC.
 - **Drag and drop** on the board was optional and is not built; the stage dropdown does the job.
 
-### C-15. Offers (M15, FR-M15-01 to -05) — 3 days
+### C-15 leftovers (the code part is done, see C-DONE)
 
-Files: `src/server/hiring/offers.ts` (+ tests), `src/components/hiring/OfferPanel.tsx`, offer section on the application page.
-
-Ask A first: offer event verbs, and confirm the `/employees/new?prefill=` route.
-
-1. `createOffer` (Recruiter): currency and amount, state DRAFT. **Only Recruiter, Admin and Owner can read the amount.** Others see "Hidden".
-2. `submitOffer` creates one `OfferApproval` per Admin other than the creator, and sets the offer to PENDING_APPROVAL. The creator can never approve their own offer.
-3. `decideApproval`: when all approvals are APPROVED, the offer becomes APPROVED. Any rejection sends it back to DRAFT with the note.
-4. `markSent`, `markAccepted`, `markDeclined` are manual. Accepting moves the application to HIRED and opens A's `/employees/new?prefill=` with name, email and title.
-5. No offer letter is generated (FR-M15-05).
-6. UI: a step indicator from Draft to Approval to Approved to Sent to Accepted or Declined (design 8). Approve and Reject are shown only to approvers. Show amounts as ৳.
-7. Tests: every state transition, self-approval refused, amount hidden from other roles.
+- **For A, review:** commit 8aa7717 adds two nullable columns, `Offer.createdById` and `OfferApproval.note`, with migration `20261211184519_offer_creator_and_note`. The user approved adding them in a separate commit for A to review.
+- **For A, in `events.ts`:** add the verbs `offer.created`, `offer.updated`, `offer.submitted`, `offer.approval.decided`, `offer.sent`, `offer.accepted` and `offer.declined`. The code already emits them through `emitHiring`.
+- **For A, on `/employees/new`:** read `?prefill=`, which is URL-encoded JSON `{"name","email","title"}`. Accepting an offer goes there now; the page does not read the parameter yet.
+- **Note:** resubmitting a rejected offer replaces the old approval rows, so only the latest rejection note is kept. The event log will keep history once A adds the verbs.
 
 ### C-16. Candidate portal (M16, FR-M16-01 to -05) — 3 days
 

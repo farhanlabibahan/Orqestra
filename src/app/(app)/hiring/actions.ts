@@ -9,6 +9,7 @@ import { addDocumentText, type AddTextResult } from "@/server/hiring/documents";
 import { draftCriteria, type DraftResult } from "@/server/hiring/draft-criteria";
 import { scheduleInterview, type InterviewInput } from "@/server/hiring/interviews";
 import { createJob, publishJob, updateJob, type JobInput } from "@/server/hiring/jobs";
+import { createOffer, decideApproval, markAccepted, markDeclined, markSent, submitOffer, updateOffer } from "@/server/hiring/offers";
 import { moveStage } from "@/server/hiring/pipeline";
 import { addScorecard, type ScorecardInput } from "@/server/hiring/scorecards";
 
@@ -117,4 +118,33 @@ export async function addScorecardAction(input: ScorecardInput): Promise<Pipelin
     return { ok: true };
   }
   return r;
+}
+
+// ---------- offers (C-15) ----------
+
+export type OfferActionResult = { ok: true; prefillUrl?: string } | { ok: false; error: string };
+
+async function offerAction(applicationId: string, fn: () => Promise<{ ok: true; prefillUrl?: string } | { ok: false; error: string }>): Promise<OfferActionResult> {
+  const r = await guarded(fn);
+  if (!r.ok) return r;
+  revalidatePath(`/hiring/applications/${applicationId}`);
+  return { ok: true, prefillUrl: r.prefillUrl };
+}
+
+export async function offerStepAction(
+  applicationId: string,
+  step: { kind: "create"; currency: string; amount: string } | { kind: "update"; offerId: string; currency: string; amount: string }
+    | { kind: "submit" | "sent" | "accepted" | "declined"; offerId: string } | { kind: "decide"; offerId: string; decision: "APPROVED" | "REJECTED"; note?: string },
+): Promise<OfferActionResult> {
+  return offerAction(applicationId, () => {
+    switch (step.kind) {
+      case "create": return createOffer(applicationId, step);
+      case "update": return updateOffer(step.offerId, step);
+      case "submit": return submitOffer(step.offerId);
+      case "decide": return decideApproval(step.offerId, step.decision, step.note);
+      case "sent": return markSent(step.offerId);
+      case "accepted": return markAccepted(step.offerId);
+      case "declined": return markDeclined(step.offerId);
+    }
+  });
 }

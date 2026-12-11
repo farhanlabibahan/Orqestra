@@ -278,6 +278,29 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
   - The C-12 e2e test still passes (3 of 3). `next build` passes. The full suite passes (355 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
 - Left over: two event verbs and an optional index from A (see `C-TODO.md`).
 
+### C-15. Offers (M15, FR-M15-01 to -05)
+- Date: 2026-12-11
+- Files:
+  - `src/server/hiring/offers.ts`:
+    - `createOffer` and `updateOffer` work on drafts only, and only in the Offer stage, with one offer per application. Amounts are kept as exact decimals.
+    - `submitOffer` makes approvers of every active Admin other than the creator, and Owners only if there is no such Admin.
+    - `decideApproval`: once all approve, the offer is APPROVED. Any rejection returns it to DRAFT with the note, and the creator is refused.
+    - `markSent`, `markAccepted` and `markDeclined` are manual. Accepting moves the application to HIRED and returns A's `/employees/new?prefill=` link.
+    - `getOffer` shows the amount only to Recruiter, Admin and Owner; everyone else sees "Hidden".
+  - Components: `src/components/hiring/OfferPanel.tsx`, with the step indicator, the amount form, Approve and Reject for approvers only, and the mark buttons. The offer section is on the application page, and there is one server action, `offerStepAction`.
+  - Schema: commit 8aa7717 adds `Offer.createdById` and `OfferApproval.note`, as the user approved.
+  - No offer letter is generated (FR-M15-05).
+- Checked:
+  - 14 new tests cover every state change, refusal of self-approval, the no-approver case, rejection back to DRAFT with the note and a resubmit, accepting (which hires and gives the prefill link), declining, the amount hidden from Manager and Employee, ৳ formatting with Bangladeshi grouping, and the step indicator.
+  - Browser (Chrome), on the fixture:
+    - The recruiter created ৳85,000 and sent it for approval. The manager saw "Hidden" and no amount.
+    - The admin rejected it with a note, and the recruiter saw "Sent back by Rukhsana Parvin: Above the band for this role".
+    - The recruiter changed it to ৳80,000 and resubmitted. The admin approved.
+    - The recruiter marked it sent, then accepted. That went to `/employees/new?prefill={name,email,title}`, and the application is HIRED.
+    - axe found 0 violations for the draft, the approver view and the sent state.
+  - The migration was applied to the dev, demo and test databases. The database tests pass (138), the e2e test still passes (3 of 3), `next build` passes, and the full suite passes (369 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
+- Left over: A's review of the schema commit, the event verbs, and reading `?prefill=` (see `C-TODO.md`).
+
 ## Phase 5
 
 (nothing yet)

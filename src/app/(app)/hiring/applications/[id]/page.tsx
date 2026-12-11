@@ -5,6 +5,7 @@ import { AlertTriangle, FileText } from "lucide-react";
 import { EvidencePanel } from "@/components/hiring/EvidencePanel";
 import { InterviewForm } from "@/components/hiring/InterviewForm";
 import { KanbanStageMove } from "@/components/hiring/KanbanStageMove";
+import { OfferPanel } from "@/components/hiring/OfferPanel";
 import { ScorecardForm } from "@/components/hiring/ScorecardForm";
 import { PasteTextForm } from "@/components/hiring/PasteTextForm";
 import { StageChip } from "@/components/hiring/StageChip";
@@ -18,6 +19,7 @@ import { getApplication } from "@/server/hiring/documents";
 import { formatDhaka } from "@/server/hiring/format";
 import { MSG, textStateOf } from "@/server/hiring/intake";
 import { interviewerLoad, listInterviews, MODE_LABEL } from "@/server/hiring/interviews";
+import { getOffer, offerSteps } from "@/server/hiring/offers";
 import { allowedMoves } from "@/server/hiring/pipeline";
 import { listScorecards, RATING_LABEL, RECOMMENDATION_LABEL } from "@/server/hiring/scorecards";
 import { STAGE_LABEL, type Stage } from "@/server/hiring/stages";
@@ -32,11 +34,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const session = await auth();
   const role = session?.user?.role;
   const canEdit = role === "RECRUITER" || role === "ADMIN" || role === "OWNER";
-  const [evaluation, interviews, scorecards, people] = await Promise.all([
+  const [evaluation, interviews, scorecards, people, offer] = await Promise.all([
     getLatestEvaluation(id),
     listInterviews(id),
     listScorecards(id),
     canEdit ? interviewerLoad() : Promise.resolve([]),
+    getOffer(id),
   ]);
   const moves = canEdit ? allowedMoves(app.stage as Stage).map((s) => ({ value: s, label: STAGE_LABEL[s] })) : [];
   const critLabel = Object.fromEntries(scorecards.criteria.map((c) => [c.id, c.label]));
@@ -125,6 +128,19 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </div>
         ) : null}
       </Card>
+
+      {offer || app.stage === "OFFER" ? (
+        <Card>
+          <h2 className="mb-4 text-[18px] font-semibold text-ink">Offer</h2>
+          <OfferPanel
+            applicationId={app.id}
+            offer={offer}
+            steps={offer ? offerSteps(offer.state) : []}
+            canCreate={canEdit && app.stage === "OFFER"}
+            createHint={app.stage === "OFFER" ? "No offer yet. A recruiter makes the draft." : null}
+          />
+        </Card>
+      ) : null}
 
       <Card>
         <h2 className="mb-3 text-[18px] font-semibold text-ink">Scorecards</h2>
