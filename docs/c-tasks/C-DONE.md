@@ -201,7 +201,45 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
 
 ## Phase 4
 
-(nothing yet)
+### C-13. Careers page and public form (M13, FR-M13-01 to -03)
+- Date: 2026-12-11
+- Files:
+  - Pages: `src/app/(public)/careers/page.tsx` (OPEN jobs only) and `src/app/(public)/careers/[jobId]/page.tsx` (the role, "What we look for", and the form). Both are server-rendered and need no sign-in.
+  - `src/server/hiring/careers.ts`: public reads, and the public intake. It reuses `processIntake`, with these rules:
+    - Only OPEN jobs take applications; drafts and closed jobs read as not open.
+    - The source is stored as "careers page".
+    - Events have no actor.
+    - The public form has its own 5-per-IP limiter.
+    - The answer never includes an application id. A repeat application gets the same thank-you, so the form cannot reveal who applied.
+    - Messages are plain and in the visitor's language.
+  - `src/app/api/careers/apply/route.ts`: a multipart POST.
+  - Components: `src/components/hiring/PublicApplyForm.tsx`, `src/components/hiring/CareersFrame.tsx`, and `src/lib/careers-text.ts`
+  - Text: `careers.*` keys in `src/messages/en.hiring.json` and `bn.hiring.json`
+  - Docs: a launch checklist in `docs/deploy.md`
+- Checked:
+  - 10 new tests:
+    - Only open jobs are accepted, and the stored source is "careers page".
+    - A repeat application gets the same answer as the first.
+    - The honeypot, consent and the 6th-per-IP limit work.
+    - Field errors appear in Bangla.
+    - Every intake message has a public wording.
+    - Every English key exists in Bangla with the same placeholders.
+  - Live HTTP checks on the dev server:
+    - A good application gives 201 with no id, and a duplicate gives the same 201.
+    - A draft job gives 400 "no longer open".
+    - Without consent the answer is 400 in Bangla.
+    - The honeypot gives 400, a .exe gives 400 and 10 MB gives 413.
+    - The 6th application from one IP gives 429.
+    - Rows are stored with source "careers page", and events have no actor.
+  - Pages:
+    - Draft and closed jobs are not listed, and their pages say "This role is not open".
+    - `?lang=bn` switches the text and sets `lang="bn"`.
+  - Browser (Chrome):
+    - axe found 0 violations on the list, the job page (English and Bangla) and the not-open page.
+    - The browser blocks sending without consent. After sending, the thank-you replaces the form.
+    - The form card is at most 560 px wide.
+  - `next build` passes. The full suite passes (328 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
+- Left over: a native-speaker read of the Bangla text, and the launch checklist (see `C-TODO.md`).
 
 ## Phase 5
 

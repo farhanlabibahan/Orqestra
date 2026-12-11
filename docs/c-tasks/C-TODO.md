@@ -68,14 +68,11 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 
 ## Phase 4: Full build, first half (weeks 3 to 4)
 
-### C-13. Careers page and public form (M13, FR-M13-01 to -03) — 2 days
+### C-13 leftovers (the code part is done, see C-DONE)
 
-Files: `src/app/(public)/careers/page.tsx`, `src/app/(public)/careers/[jobId]/page.tsx`, `src/components/hiring/PublicApplyForm.tsx`.
-
-1. Public list of **OPEN jobs only**, and a job page. Server-rendered, works without signing in, fast on low bandwidth.
-2. The application form reuses `intake.ts`: same checks, consent notice with its version, honeypot, 5 per IP per hour. Plain rejection messages.
-3. **Launch checklist:** the honeypot and IP limit are live before the page is public. The in-memory limiter is per process, so note it in `docs/deploy.md` if more than one instance runs.
-4. Style: sign-in-like calm layout, white card on `bg`, form at most 560 px wide, the consent notice above the checkbox, and English/Bangla language switch.
+- **Before going public:** follow the checklist in `docs/deploy.md` ("Before the careers page is public"): `DEMO_ENABLED=0`, `X-Forwarded-For` from the proxy, and one instance.
+- **Bangla review:** the Bangla page text in `src/messages/bn.hiring.json` was written by Claude. A native speaker should read it once.
+- **No-JavaScript fallback:** the form needs JavaScript to send. The pages themselves are server-rendered.
 
 ### C-14. Pipeline (M14, FR-M14-01 to -05) — 5 days
 

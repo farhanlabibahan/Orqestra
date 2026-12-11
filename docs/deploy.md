@@ -81,8 +81,18 @@ CI fails when a variable in `.env.example` is missing from this table.
 
 ## Known limits
 
-- The per-IP limit on applications (5 per hour) is held in memory, per server process. With more than one app instance each keeps its own count.
+- The per-IP limit on applications (5 per hour) is held in memory, per server process. With more than one app instance each keeps its own count. The public careers form has its own counter, separate from the admin form.
 - Resume files are stored on local disk. Use one app instance, or a shared volume, until the S3 driver exists.
+
+## Before the careers page is public (M13)
+
+The careers pages (`/careers`, `/careers/<job>`) and the form behind them (`POST /api/careers/apply`) need no sign-in. Check these before you link to them:
+
+1. **Real company only:** set `DEMO_ENABLED=0` on a shared server, so the public pages always show the real company.
+2. **Client address:** the reverse proxy passes the visitor's address in `X-Forwarded-For`. Without it every visitor shares one count of 5 per hour.
+3. **One instance:** the per-IP limit is in memory (see Known limits). With more than one instance, a visitor gets 5 per hour on each.
+4. **Honeypot:** the hidden `website` field is in the form. A filled-in value is refused with a plain message.
+5. **Only OPEN jobs** are listed or accept applications. Drafts and closed jobs read "This role is not open".
 
 ## Sign-in throttle
 
