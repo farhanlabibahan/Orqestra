@@ -38,6 +38,9 @@ jobs:
       # Evidence eval with the mock: fails when anything unfound is shown as sourced (FR-M11-03).
       - name: Evidence eval (mock)
         run: AI_PROVIDER=mock npx tsx evals/evidence/run.ts
+      # Bias test with the mock: fails the build below 95 percent identical pairs (FR-M11-04).
+      - name: Bias test (mock)
+        run: AI_PROVIDER=mock npx tsx evals/bias/run.ts
       - run: npm run build
       - name: Every .env.example variable is documented in docs/deploy.md
         run: |

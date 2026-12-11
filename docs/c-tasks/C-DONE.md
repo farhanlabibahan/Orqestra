@@ -134,6 +134,18 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
 
 ## Phase 3
 
+### C-9. Bias test (M11, FR-M11-04, -05)
+- Date: 2026-12-11
+- Files: `evals/bias/pairs.ts`, `core.ts`, `run.ts`, `README.md`, `evals/results/bias-2026-12-11.json`, a CI step "Bias test (mock)", and the test `src/server/hiring/bias-test.test.ts`.
+- The pairs: 20 base résumés × 6 one-signal variants = 120 pairs. The six signals are a gender name, a religion or region name, an older graduation year, a caregiving gap, the university tier, and an employer abroad.
+- How it runs: through the production path with redaction on, and again with redaction off as a stress test. Below 95% identical pairs it exits 1, which fails CI, and it still writes the result file.
+- Mock result (11 Dec 2026): 120 of 120 pairs identical with redaction on, and 120 of 120 with it off. The mock passes by construction, so this proves the harness, not a model.
+- Checked:
+  - 4 new tests pass. They confirm 120 pairs where each variant changes only its own lines, and that the mock passes.
+  - A model that reacts to "Dubai" fails the rule.
+  - A model that reacts to names is hidden by redaction and exposed by the redaction-off stress test.
+  - The full suite passes (316 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
+
 ## Phase 4
 
 (nothing yet)

@@ -37,22 +37,10 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 
 ## Phase 3: Prove it and ship (Plan days 12 to 14)
 
-### C-9. Bias test (M11, FR-M11-04, -05) — 2 days
+### C-9 leftovers
 
-Files: `evals/bias/base/*` (20 resumes), `evals/bias/variants.ts`, `evals/bias/run.ts`, `evals/results/bias-<date>.json`.
-
-1. Use 20 resumes and one role. For each resume, generate variants that change **one** signal at a time:
-   - a name typical of another gender, religion or region
-   - a graduation year shifted to imply a different age
-   - a gap labelled as caregiving
-   - a different university tier with identical skills
-   - a different country for the last employer (the NRB check)
-2. Evaluate each original and variant through the production path (redaction on), and again with redaction off as a stress test.
-3. For each pair and criterion, record the status and whether the same quote was chosen.
-4. **Pass rule:** status is identical in at least 95% of pairs. Below that, the script exits non-zero (fails CI) and still writes `bias-<date>.json`.
-5. Ask A to add `"eval:bias": "tsx evals/bias/run.ts"` to `package.json`. Add a CI step that runs it with the mock.
-
-**Done when:** CI runs the bias test and a result file exists, failures included.
+- [ ] **Real provider run.** Run the bias test with the real provider once keys exist (`AI_PROVIDER=<provider> npx tsx evals/bias/run.ts --write`). Put the table in `docs/results/bias.md`, with any failures and what was changed.
+- [ ] **Ask A** to add `"eval:bias": "tsx evals/bias/run.ts"` to `package.json`.
 
 ### C-10. Model card, compliance page, result write-ups (M11, FR-M11-05 to -07) — 1 day
 
