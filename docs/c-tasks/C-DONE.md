@@ -1,0 +1,62 @@
+# Person C: done
+
+Move a task here from `C-TODO.md` when it is finished. For each one, write the date, the commit, and what was checked.
+
+Format:
+
+```
+### C-n. Title
+- Date: YYYY-MM-DD
+- Commit: <hash> on dev/c-hiring-evidence (or PR link)
+- Checked: tests run, pages opened, acceptance rows that pass
+- Left over: anything moved back to C-TODO.md
+```
+
+---
+
+## Phase 0
+
+### C-0. Day 0 checklist
+- Status: done, per the team. The repository and protected `main` exist.
+- Not done yet: the licence choice. This is listed under "Other C items" in `C-TODO.md`.
+
+## Phase 1 (already on `main`, not yet on the c branch)
+
+These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `16ae535` with follow-up `19cf5b7`. The details are in `docs/results/c-phase1.md`. They reach the c branch in Step 0 of the to-do (merging `main`). The items in that write-up that were "not verified" are listed in Step 1 of `C-TODO.md`.
+
+### C-1. Jobs, criteria, intake, consent, upload checks (M9, FR-M9-01 to -07, -11)
+- `src/server/hiring/criteria.ts` (protected-term guard, 4 to 8 rule), `jobs.ts` (create, update, publish DRAFT to OPEN), `intake.ts` and `intake-server.ts` (Zod, MIME and extension allow-list, 5 MB, honeypot, 5 per IP per hour, one transaction), `applications.ts` (`upsertCandidate`, `createApplication`), `consent.ts` (notice version `2026-12-v1`).
+- Content: `src/content/consent.en.md` and `consent.bn.md`.
+- Pages: `/hiring`, `/hiring/jobs/new`, `/hiring/jobs/[id]`, `/hiring/applications/[id]`, and `POST /api/applications`.
+- Tests: `criteria.test.ts`, `intake.test.ts`, `consent.test.ts`, `integration.test.ts` (skipped without `TEST_DATABASE_URL`).
+
+### C-2. Text extraction, chunking, text-failure path, stages (M9, FR-M9-08 to -10)
+- `extract.ts` (unpdf and mammoth), `src/server/chunks.ts` (800 / 100), the paste-text fallback (`documents.ts`, `PasteTextForm`), and `stages.ts` (six fixed stages).
+- Tests: `extract.test.ts`, `stages.test.ts`.
+
+### C-3. Docker, CI (M12, FR-M12-01, -03)
+- `Dockerfile`, `docker-compose.yml` (app, Postgres 18, MailHog profile), `.dockerignore`, `.github/workflows/ci.yml` (lint, typecheck, test, a placeholder mock compile eval, build, an env-doc check, a DB test job and a Docker build job), and a first draft of `docs/deploy.md`.
+- Not yet done: the e2e step in CI, the scheduler service in compose, and a real Docker run. These are in `C-TODO.md` Step 1 and C-11.
+
+### C-4. Fixture resumes and hiring seed (Plan Appendix D)
+- `prisma/fixtures/resumes/` has 8 files (4 PDF, 4 DOCX; Bangla text in the DOCX files only; file 08 stands in for a scan), with the generator in `prisma/fixtures/scripts/make-fixtures.ts`.
+- `prisma/seed/hiring.ts` adds one OPEN "Operations Coordinator" job with 6 criteria, 8 applications, consents, text and chunks, and one stored fixture evaluation: 4 Self-reported, 1 Needs verification, 1 Missing. The seed can be run twice safely.
+- Tests: `seed.test.ts`.
+
+---
+
+## Phase 2
+
+(nothing yet)
+
+## Phase 3
+
+(nothing yet)
+
+## Phase 4
+
+(nothing yet)
+
+## Phase 5
+
+(nothing yet)
