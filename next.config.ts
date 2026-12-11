@@ -3,7 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // A second dev server (for checks against a copy of the database) sets NEXT_DIST_DIR.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // Keep the dev-only badge away from the sidebar's collapse control.
+  devIndicators: { position: "bottom-right" },
   /* config options here */
+  // Branding logos may be up to 2 MB (setup-schema LOGO_MAX_BYTES); the default 1 MB would reject them.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

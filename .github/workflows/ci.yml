@@ -4,9 +4,21 @@ on:
   push:
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Placeholders so build and tests never need real secrets.
+  DATABASE_URL: postgresql://orqestra:orqestra@localhost:5432/orqestra
+  AUTH_SECRET: ci-build-secret-ci-build-secret-00
+  CRON_SECRET: ci-build-cron-secret-abcdefgh
+  APP_URL: http://localhost:3000
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,12 +27,62 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
+      - run: npx prisma validate
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Placeholder: the compile eval (evals/compile) runs here with AI_PROVIDER=mock once its script exists.
+      - name: Mock compile eval
+        run: |
+          if [ -f evals/compile/run.ts ]; then AI_PROVIDER=mock npx tsx evals/compile/run.ts; else echo "evals/compile/run.ts not present yet; skipped"; fi
       - run: npm run build
+      - name: Every .env.example variable is documented in docs/deploy.md
+        run: |
+          missing=0
+          for v in $(grep -oE '^[A-Z][A-Z0-9_]*' .env.example); do
+            if ! grep -q "\`$v\`" docs/deploy.md; then echo "Not documented in docs/deploy.md: $v"; missing=1; fi
+          done
+          exit $missing
+
+  database:
+    # Integration tests against a real PostgreSQL 18 (they skip when TEST_DATABASE_URL is unset).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
         env:
-          DATABASE_URL: postgresql://orq:orq@localhost:5432/orqestra
-          AUTH_SECRET: ci-build-secret-ci-build-secret-00
-          CRON_SECRET: ci-build-cron-secret-abcdefgh
-          APP_URL: http://localhost:3000
+          POSTGRES_USER: orqestra
+          POSTGRES_PASSWORD: orqestra
+          POSTGRES_DB: orqestra_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U orqestra" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://orqestra:orqestra@localhost:5432/orqestra_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://orqestra:orqestra@localhost:5432/orqestra_test
+      - run: npx vitest run src/server/hiring
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

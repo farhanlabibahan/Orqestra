@@ -1,0 +1,76 @@
+"use server";
+// Sign-in, demo entry and sign-out. Owner: Person A (Plan 5.1).
+import { compare, hash } from "bcryptjs";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import type { RoleName } from "@/lib/roles";
+import { db } from "@/server/db";
+import { ensureDemoData } from "@/server/demo/ensure";
+import { DEMO_OWNER_EMAIL } from "@/server/demo/seed";
+import { emit } from "@/server/events";
+import { isSetupComplete } from "@/server/org/setup";
+import { endSession, startSession } from "@/server/session";
+import { emailKey, ipKey, signInThrottle } from "@/server/throttle";
+import { demoEnabled, setWorkspace } from "@/server/workspace";
+
+export type SignInState = { error?: string; email?: string };
+
+// A real hash, computed once, compared when the email is unknown so that both
+// outcomes take about the same time.
+let dummyHash: string | undefined;
+
+export async function signIn(_prev: SignInState, formData: FormData): Promise<SignInState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  if (!email || !password) return { error: "Enter your email and password.", email };
+  const h = await headers();
+  // Without a forwarded address (desktop, local dev) there is no real IP, and a shared "unknown" key would lock everyone out.
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+  if (signInThrottle.blocked(emailKey(email)) || (ip && signInThrottle.blocked(ipKey(ip)))) {
+    return { error: "Too many attempts. Wait a few minutes and try again.", email };
+  }
+
+  setWorkspace("real");
+  const user = await db.user.findUnique({ where: { email } });
+  dummyHash ??= await hash("orqestra-timing-pad", 12);
+  const ok = await compare(password, user?.passwordHash ?? dummyHash);
+  if (!user || !user.active || !user.passwordHash || !ok) {
+    signInThrottle.fail(emailKey(email));
+    if (ip) signInThrottle.fail(ipKey(ip));
+    return { error: "That email and password do not match.", email };
+  }
+  signInThrottle.clear(emailKey(email));
+
+  await startSession({ id: user.id, role: user.role as RoleName, locale: user.locale });
+  await emit(user.id, "user.signed_in", "User", user.id);
+  redirect("/dashboard");
+}
+
+/** Opens the demo company as its owner. The demo has its own database and its own data. */
+export async function enterDemo(): Promise<void> {
+  if (!demoEnabled()) redirect("/sign-in");
+  let ok = false;
+  try {
+    setWorkspace("demo");
+    await ensureDemoData();
+    const owner = await db.user.findUnique({ where: { email: DEMO_OWNER_EMAIL } });
+    if (owner) {
+      await startSession({ id: owner.id, role: owner.role as RoleName, locale: owner.locale });
+      ok = true;
+    }
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    setWorkspace("real");
+    redirect("/sign-in?demo=unavailable");
+  }
+  redirect("/dashboard");
+}
+
+/** Signs out. Leaving the demo also returns the app to the real company. */
+export async function signOut(): Promise<void> {
+  await endSession();
+  setWorkspace("real");
+  redirect((await isSetupComplete()) ? "/sign-in" : "/setup");
+}

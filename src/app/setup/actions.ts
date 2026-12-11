@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { SetupSchema } from "@/lib/setup-schema";
 import { completeSetup, isSetupComplete, SetupError } from "@/server/org/setup";
+import { startSession } from "@/server/session";
+import { setWorkspace } from "@/server/workspace";
 
 export type SetupState = { error?: string; fieldErrors?: Record<string, string> };
 
@@ -28,11 +30,16 @@ export async function submitSetup(_prev: SetupState, formData: FormData): Promis
     logo = { bytes: new Uint8Array(await file.arrayBuffer()) };
   }
 
+  let ownerId: string;
+  let adminEmployeeId: string | null;
   try {
-    await completeSetup(parsed.data, logo);
+    ({ ownerId, adminEmployeeId } = await completeSetup(parsed.data, logo));
   } catch (e) {
     if (e instanceof SetupError) return { error: e.message };
     throw e;
   }
-  redirect("/dashboard");
+  setWorkspace("real");
+  await startSession({ id: ownerId, role: "OWNER", locale: "en" });
+  // With a second admin, land on their page: that is where the Owner gets their invite link.
+  redirect(adminEmployeeId ? `/employees/${adminEmployeeId}?invite=1` : "/dashboard");
 }

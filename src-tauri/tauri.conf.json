@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "identifier": "com.orqestra.desktop",
   "build": {
-    "frontendDist": "./splash"
+    "frontendDist": "./splash",
+    "beforeDevCommand": "node scripts/dev-server.mjs"
   },
   "app": {
     "windows": [],

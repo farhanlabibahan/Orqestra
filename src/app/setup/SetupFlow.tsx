@@ -5,6 +5,8 @@
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ImagePlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { INDUSTRIES, LOGO_MAX_BYTES, SIZE_BANDS } from "@/lib/setup-schema";
+import { BrandPanel, headlineSize } from "@/components/auth/BrandPanel";
+import { DemoButton } from "@/components/auth/DemoButton";
 import { submitSetup } from "./actions";
 
 type Values = {
@@ -20,6 +22,8 @@ type Values = {
   ownerEmail: string;
   password: string;
   confirmPassword: string;
+  adminName: string;
+  adminEmail: string;
 };
 
 const EMPTY: Values = {
@@ -35,10 +39,12 @@ const EMPTY: Values = {
   ownerEmail: "",
   password: "",
   confirmPassword: "",
+  adminName: "",
+  adminEmail: "",
 };
 
-type StepId = "hello" | "intro" | "name" | "about" | "contact" | "logo" | "owner";
-const STEPS: StepId[] = ["hello", "intro", "name", "about", "contact", "logo", "owner"];
+type StepId = "hello" | "intro" | "name" | "about" | "contact" | "logo" | "owner" | "admin";
+const STEPS: StepId[] = ["hello", "intro", "name", "about", "contact", "logo", "owner", "admin"];
 
 // Which step holds each server-validated field, so an error returns the person to it.
 const FIELD_STEP: Record<string, StepId> = {
@@ -55,13 +61,15 @@ const FIELD_STEP: Record<string, StepId> = {
   ownerEmail: "owner",
   password: "owner",
   confirmPassword: "owner",
+  adminName: "admin",
+  adminEmail: "admin",
 };
 
 const field =
   "h-12 w-full rounded-control border border-line bg-surface px-4 text-[16px] text-ink outline-none transition-colors duration-fast ease-standard placeholder:text-muted/70 hover:border-muted/40 focus:border-brand aria-[invalid=true]:border-danger";
 
 const primary =
-  "group inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 text-[15px] font-medium text-on-action transition-all duration-fast ease-standard hover:bg-[#2e3437] active:scale-[0.98] disabled:bg-chip disabled:text-muted";
+  "group inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 text-[15px] font-medium text-on-action transition-all duration-fast ease-standard hover:bg-action-hover active:scale-[0.98] disabled:bg-chip disabled:text-muted";
 
 function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -95,7 +103,7 @@ function Err({ children }: { children?: React.ReactNode }) {
   );
 }
 
-export function SetupFlow() {
+export function SetupFlow({ demo }: { demo: boolean }) {
   const [step, setStep] = useState<StepId>("hello");
   const [dir, setDir] = useState<"forward" | "back">("forward");
   const [v, setV] = useState<Values>(EMPTY);
@@ -106,6 +114,8 @@ export function SetupFlow() {
   const [showPw, setShowPw] = useState(false);
   const [pending, startTransition] = useTransition();
   const index = STEPS.indexOf(step);
+  const split = step !== "hello" && step !== "intro";
+  const headline = v.name.trim() || "Your company";
 
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
     setV((p) => ({ ...p, [k]: val }));
@@ -156,7 +166,7 @@ export function SetupFlow() {
     });
   }
 
-  function finish() {
+  function toAdmin() {
     const e: Record<string, string> = {};
     if (v.ownerName.trim().length < 2) e.ownerName = "Enter your name";
     if (!/^\S+@\S+\.\S+$/.test(v.ownerEmail.trim())) e.ownerEmail = "Enter a valid email address";
@@ -164,14 +174,37 @@ export function SetupFlow() {
     if (v.confirmPassword !== v.password) e.confirmPassword = "The two passwords do not match";
     if (Object.keys(e).length) return setErrors(e);
     setErrors({});
+    go("admin");
+  }
+
+  function finish(skipAdmin = false) {
+    const e: Record<string, string> = {};
+    const adminName = skipAdmin ? "" : v.adminName.trim();
+    const adminEmail = skipAdmin ? "" : v.adminEmail.trim();
+    if (adminName || adminEmail) {
+      if (adminName.length < 2) e.adminName = "Enter the admin's name";
+      if (!/^\S+@\S+\.\S+$/.test(adminEmail)) e.adminEmail = "Enter a valid email address";
+      else if (adminEmail.toLowerCase() === v.ownerEmail.trim().toLowerCase()) e.adminEmail = "Use a different email from your own";
+    }
+    if (Object.keys(e).length) return setErrors(e);
+    setErrors({});
     setFormError(null);
 
     const fd = new FormData();
-    (Object.keys(v) as (keyof Values)[]).forEach((k) => fd.append(k, v[k]));
+    (Object.keys(v) as (keyof Values)[]).forEach((k) => fd.append(k, skipAdmin && (k === "adminName" || k === "adminEmail") ? "" : v[k]));
     if (logo) fd.append("logo", logo);
 
     startTransition(async () => {
-      const res = await submitSetup({}, fd); // redirects to /dashboard on success
+      let res: Awaited<ReturnType<typeof submitSetup>> | undefined;
+      try {
+        res = await submitSetup({}, fd); // redirects to /dashboard on success
+      } catch (e) {
+        // A redirect to /dashboard is how Next reports success: let it through.
+        if (typeof (e as { digest?: unknown })?.digest === "string" && (e as { digest: string }).digest.startsWith("NEXT_REDIRECT")) throw e;
+        // Anything else means the request itself failed (for example a file over the size limit): say so.
+        setFormError("We couldn't save your company. Check your connection and try again, or choose a smaller logo.");
+        return;
+      }
       if (res?.fieldErrors) {
         setErrors(res.fieldErrors);
         const first = Object.keys(res.fieldErrors)[0];
@@ -196,20 +229,14 @@ export function SetupFlow() {
   }, [step]);
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-surface">
+    <div className={`relative flex min-h-dvh overflow-hidden bg-surface ${split ? "flex-col md:flex-row" : "flex-col"}`}>
       {/* Drag area so the window can be moved by its top edge (Tauri, macOS overlay title bar). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-20 h-8" aria-hidden />
-
-      {/* Quiet backdrop: two slow, very soft washes. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="orb orb-a" />
-        <div className="orb orb-b" />
-      </div>
 
       {/* Progress: a hairline at the top, shown once the questions begin. */}
       <div
         aria-hidden
-        className={`absolute inset-x-0 top-0 z-10 h-[2px] bg-transparent transition-opacity duration-slow ${index >= 2 ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-x-0 top-0 z-10 h-[2px] bg-transparent transition-opacity duration-slow ${split ? "md:left-[max(360px,42%)]" : ""} ${index >= 2 ? "opacity-100" : "opacity-0"}`}
       >
         <div className="h-full bg-brand transition-[width] duration-slow ease-out-soft" style={{ width: `${progress * 100}%` }} />
       </div>
@@ -219,13 +246,20 @@ export function SetupFlow() {
           type="button"
           onClick={back}
           disabled={pending}
-          className="absolute left-6 top-12 z-30 inline-flex h-9 items-center gap-1.5 rounded-control px-2 text-[14px] text-muted transition-colors duration-fast hover:text-ink"
+          className="absolute left-6 top-12 z-30 inline-flex h-9 items-center gap-1.5 rounded-control px-2 text-[14px] text-muted transition-colors duration-fast hover:text-ink max-md:top-[212px] md:left-[calc(max(360px,42%)+2.5rem)]"
         >
           <ArrowLeft size={16} aria-hidden /> Back
         </button>
       ) : null}
 
-      <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-16">
+      {split ? (
+        <BrandPanel brand={{ name: v.name.trim() || "Orqestra", logoUrl: preview ?? undefined }} className="md:w-[42%] md:min-w-[360px] md:shrink-0">
+          <p className="mb-4 text-[14px] font-medium text-white/80">{step === "admin" ? "Last step" : `Step ${index - 1} of ${STEPS.length - 2}`}</p>
+          <h2 className={`break-words font-sans font-bold tracking-[-0.03em] ${headlineSize(headline)}`}>{headline}</h2>
+        </BrandPanel>
+      ) : null}
+
+      <main className={`relative z-10 flex flex-1 items-center py-16 ${split ? "justify-start px-6 md:px-16" : "justify-center px-6"}`}>
         <div key={step} className={`w-full ${step === "hello" || step === "intro" ? "max-w-[640px] text-center" : "max-w-[520px]"} step-${dir}`}>
           {step === "hello" ? (
             <h1 className="hello font-display text-[88px] font-normal leading-none tracking-[-0.02em] text-ink max-md:text-[64px]">Hello</h1>
@@ -240,6 +274,11 @@ export function SetupFlow() {
                 Get started
                 <ArrowRight size={18} aria-hidden className="transition-transform duration-fast group-hover:translate-x-0.5" />
               </button>
+              {demo ? (
+                <div className="rise mt-3" style={{ animationDelay: "500ms" }}>
+                  <DemoButton variant="link" />
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -449,7 +488,7 @@ export function SetupFlow() {
                     type={showPw ? "text" : "password"}
                     value={v.confirmPassword}
                     onChange={(e) => set("confirmPassword", e.target.value)}
-                    onKeyDown={onEnter(finish)}
+                    onKeyDown={onEnter(toAdmin)}
                     autoComplete="new-password"
                     aria-invalid={Boolean(errors.confirmPassword)}
                     className={field}
@@ -459,7 +498,41 @@ export function SetupFlow() {
               </div>
 
               <div className="rise mt-10" style={{ animationDelay: "180ms" }}>
-                <button type="button" onClick={finish} disabled={pending} className={primary}>
+                <button type="button" onClick={toAdmin} className={primary}>
+                  Continue <ArrowRight size={18} aria-hidden className="transition-transform duration-fast group-hover:translate-x-0.5" />
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {step === "admin" ? (
+            <div>
+              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-[-0.01em] text-ink">Add another administrator?</h2>
+              <p className="rise mt-3 text-[15px] leading-6 text-muted" style={{ animationDelay: "60ms" }}>
+                A second admin can run the company if you are away. They get an invite to choose their own password. You can do this later too.
+              </p>
+
+              {formError && !Object.keys(errors).some(Boolean) ? (
+                <p role="alert" className="mt-4 text-[14px] text-danger">
+                  {formError}
+                </p>
+              ) : null}
+
+              <div className="rise mt-8 grid gap-4" style={{ animationDelay: "120ms" }}>
+                <div>
+                  <Label htmlFor="adminName">Their name</Label>
+                  <input id="adminName" value={v.adminName} onChange={(e) => set("adminName", e.target.value)} autoComplete="off" aria-invalid={Boolean(errors.adminName)} className={field} autoFocus />
+                  <Err>{errors.adminName}</Err>
+                </div>
+                <div>
+                  <Label htmlFor="adminEmail">Their work email</Label>
+                  <input id="adminEmail" type="email" value={v.adminEmail} onChange={(e) => set("adminEmail", e.target.value)} onKeyDown={onEnter(() => finish())} autoComplete="off" aria-invalid={Boolean(errors.adminEmail)} className={field} />
+                  <Err>{errors.adminEmail}</Err>
+                </div>
+              </div>
+
+              <div className="rise mt-10 flex items-center gap-4" style={{ animationDelay: "200ms" }}>
+                <button type="button" onClick={() => finish()} disabled={pending} className={primary}>
                   {pending ? (
                     <>
                       <span className="spinner" aria-hidden /> Setting up {v.name.trim() || "your company"}
@@ -469,6 +542,9 @@ export function SetupFlow() {
                       Create company <Check size={18} aria-hidden />
                     </>
                   )}
+                </button>
+                <button type="button" onClick={() => finish(true)} disabled={pending} className="text-[14px] text-muted transition-colors duration-fast hover:text-ink disabled:opacity-50">
+                  Skip for now
                 </button>
               </div>
             </div>

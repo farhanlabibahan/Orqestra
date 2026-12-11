@@ -66,9 +66,21 @@ export async function completeSetup(input: SetupInput, logo: { bytes: Uint8Array
         timeZone: DEFAULT_POLICY.timezone,
       },
     });
-    return { orgId: org.id, ownerId: owner.id };
+    // The owner is also a person in the company: they appear in the directory and can check in.
+    await tx.employee.create({ data: { userId: owner.id, title: "Owner", startDate: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate())) } });
+    let adminEmployeeId: string | null = null;
+    let adminUserId: string | null = null;
+    if (input.adminName && input.adminEmail) {
+      // A second administrator (FR-M1-02). No password yet: the Owner sends them an invite from their page.
+      const admin = await tx.user.create({ data: { email: input.adminEmail, name: input.adminName, role: "ADMIN", timeZone: DEFAULT_POLICY.timezone } });
+      const adminEmp = await tx.employee.create({ data: { userId: admin.id, title: "Administrator", startDate: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate())) } });
+      adminUserId = admin.id;
+      adminEmployeeId = adminEmp.id;
+    }
+    return { orgId: org.id, ownerId: owner.id, adminEmployeeId, adminUserId };
   });
 
+  if (result.adminUserId) await emit(result.ownerId, "user.invited", "User", result.adminUserId, { role: "ADMIN", at: "setup" });
   await emit(result.ownerId, "organisation.setup", "Organisation", result.orgId, { hasLogo: Boolean(logoPath) });
   return result;
 }

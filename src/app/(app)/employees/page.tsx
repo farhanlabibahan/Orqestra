@@ -1,5 +1,78 @@
-import { ComingSoon } from "@/components/ui/PageHeader";
+import { UserPlus } from "lucide-react";
+import Link from "next/link";
+import { connection } from "next/server";
+import { NoAccess } from "@/components/ui/NoAccess";
+import { allowed } from "@/server/page-access";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusPill } from "@/components/ui/Status";
+import { can } from "@/lib/roles";
+import { auth } from "@/server/auth";
+import { listDepartments, searchEmployees } from "@/server/hr/employees";
 
-export default function Page() {
-  return <ComingSoon title="Employees" module="M2" phase="Phase 1" />;
+export const instant = false;
+
+export default async function EmployeesPage({ searchParams }: { searchParams: Promise<{ q?: string; dept?: string; page?: string }> }) {
+  await connection();
+  if (!(await allowed("employees.list_reports"))) return <NoAccess />;
+  const { q = "", dept = "", page: pageParam } = await searchParams;
+  const session = await auth();
+  const canManage = can("employees.manage", session?.user.role as never);
+  const [data, departments] = await Promise.all([searchEmployees({ q, departmentId: dept || undefined, page: Number(pageParam) || 1 }), listDepartments()]);
+  const rows = data.rows;
+  const qs = (p: number) => new URLSearchParams({ ...(q ? { q } : {}), ...(dept ? { dept } : {}), page: String(p) }).toString();
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageHeader title="Employees" />
+        {canManage ? (
+          <Link href="/employees/new" className="inline-flex h-10 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover">
+            <UserPlus size={16} aria-hidden /> Add employee
+          </Link>
+        ) : null}
+      </div>
+      <Card>
+        <form className="mb-4">
+          <div className="flex flex-wrap gap-3">
+            <input name="q" defaultValue={q} placeholder="Search by name, title or email" aria-label="Search employees" className="h-11 w-full max-w-[360px] rounded-control border border-line bg-surface px-3 text-[15px] outline-none focus:border-brand" />
+            <select name="dept" defaultValue={dept} aria-label="Department" className="h-11 rounded-control border border-line bg-surface px-3 text-[15px] outline-none focus:border-brand">
+              <option value="">All departments</option>
+              {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            <button type="submit" className="inline-flex h-11 items-center rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint">Filter</button>
+          </div>
+        </form>
+        {rows.length === 0 ? (
+          <p className="text-muted">{data.total === 0 ? "No employees yet." : "No one matches that search."}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[15px]">
+              <thead className="text-[13px] text-muted">
+                <tr><th className="pb-2 font-medium">Name</th><th className="pb-2 font-medium">Title</th><th className="hidden pb-2 font-medium md:table-cell">Department</th><th className="hidden pb-2 font-medium lg:table-cell">Manager</th><th className="pb-2 font-medium">Status</th></tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((e) => (
+                  <tr key={e.id} className="hover:bg-tint/60">
+                    <td className="py-2.5 pr-3"><Link href={`/employees/${e.id}`} className="text-ink hover:text-brand-strong">{e.name}</Link><p className="text-[13px] text-muted">{e.email}</p></td>
+                    <td className="py-2.5 pr-3 text-ink">{e.title}</td>
+                    <td className="hidden py-2.5 pr-3 text-muted md:table-cell">{e.department ?? "–"}</td>
+                    <td className="hidden py-2.5 pr-3 text-muted lg:table-cell">{e.manager ?? "–"}</td>
+                    <td className="py-2.5">{!e.active ? <StatusPill tone="danger">Deactivated</StatusPill> : e.invited ? <StatusPill tone="warning">Invited</StatusPill> : e.status === "ON_NOTICE" ? <StatusPill tone="warning">On notice</StatusPill> : <StatusPill tone="success">Active</StatusPill>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="mt-4 flex items-center justify-between text-[13px] text-muted">
+          <span className="tabular-nums">{data.matched} of {data.total} · page {data.page} of {data.pages}</span>
+          <span className="flex gap-4">
+            {data.page > 1 ? <Link href={`/employees?${qs(data.page - 1)}`} className="text-brand-strong">Previous</Link> : null}
+            {data.page < data.pages ? <Link href={`/employees?${qs(data.page + 1)}`} className="text-brand-strong">Next</Link> : null}
+          </span>
+        </div>
+      </Card>
+    </div>
+  );
 }

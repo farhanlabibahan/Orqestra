@@ -15,7 +15,8 @@
     "seed:demo": "tsx prisma/seed.ts --demo",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "demo:setup": "tsx scripts/demo-setup.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
@@ -24,6 +25,7 @@
     "bcryptjs": "^3.0.3",
     "lucide-react": "^1.89.0",
     "luxon": "^3.7.2",
+    "mammoth": "^1.13.1",
     "next": "16.5.1",
     "next-auth": "^5.0.0-beta.32",
     "nodemailer": "^8.0.11",
@@ -42,11 +44,13 @@
     "@types/luxon": "^3.7.6",
     "@types/node": "^24.19.4",
     "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "jszip": "^3.10.2",
     "playwright": "^1.65.2",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",

@@ -1,32 +1,62 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { isSetupComplete } from "@/server/org/setup";
+import { BrandPanel, headlineSize } from "@/components/auth/BrandPanel";
+import { DemoButton } from "@/components/auth/DemoButton";
+import { SignInForm } from "@/components/auth/SignInForm";
+import { auth } from "@/server/auth";
+import { getOrganisation, isSetupComplete } from "@/server/org/setup";
+import { demoEnabled, setWorkspace } from "@/server/workspace";
 
-// Sign-in (Plan 5.1). Phase 0/setup: the form is shown disabled until Phase 1 wires credentials.
+// Sign-in (Plan 5.1). Opening it while signed out always shows the real company;
+// the demo company is one click away.
 // Gated on the database (first-run check), so the route is rendered per request.
 export const instant = false;
 
-export default async function SignInPage() {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
   await connection();
+  const { demo } = await searchParams;
+  if (await auth()) redirect("/dashboard");
+  setWorkspace("real");
   if (!(await isSetupComplete())) redirect("/setup");
+  const org = await getOrganisation();
+  const name = org?.name ?? "Orqestra";
+  const brand = { name, logoUrl: org?.logoPath ? "/api/branding/logo" : undefined };
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-bg p-6">
-      <section className="w-full max-w-[420px] rounded-card border border-line bg-surface p-8">
-        <h1 className="font-display text-[32px] leading-10 font-normal text-ink">Sign in</h1>
-        <p className="mt-1 text-muted">Email and password sign-in is built in Phase 1.</p>
-        <div className="mt-6 flex flex-col gap-4">
-          <label className="flex flex-col gap-1 text-[13px] font-medium">
-            Email
-            <input type="email" name="email" autoComplete="username" disabled className="h-10 rounded-control border border-line bg-surface px-3 text-[15px] disabled:bg-chip" />
-          </label>
-          <label className="flex flex-col gap-1 text-[13px] font-medium">
-            Password
-            <input type="password" name="password" autoComplete="current-password" disabled className="h-10 rounded-control border border-line bg-surface px-3 text-[15px] disabled:bg-chip" />
-          </label>
-          <button type="button" disabled className="h-10 rounded-control bg-chip text-muted">
-            Sign in
-          </button>
+    <main className="relative flex min-h-dvh flex-col bg-surface md:grid md:grid-cols-[minmax(360px,46%)_1fr]">
+      <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-8" aria-hidden />
+
+      <BrandPanel brand={brand}>
+        <h2 className={`font-sans font-bold tracking-[-0.03em] ${headlineSize("Welcome back")}`}>
+          Welcome
+          <br />
+          back
+        </h2>
+      </BrandPanel>
+
+      <section className="flex flex-1 items-center justify-center px-6 py-14 md:px-16">
+        <div className="rise w-full max-w-[400px]">
+          <h1 className="font-display text-[40px] font-normal leading-[48px] tracking-[-0.01em] text-ink">Sign in</h1>
+
+          <div className="mt-8">
+            <SignInForm />
+          </div>
+
+          {demoEnabled() ? (
+            <>
+              <div className="my-6 flex items-center gap-4 text-[13px] text-muted">
+                <span className="h-px flex-1 bg-line" />
+                or
+                <span className="h-px flex-1 bg-line" />
+              </div>
+              <DemoButton />
+              {demo === "unavailable" ? (
+                <p role="alert" className="mt-3 text-[13px] text-danger">
+                  The demo company is not set up on this computer. Run <code className="font-mono">npm run demo:setup</code> once, then try again.
+                </p>
+              ) : null}
+            </>
+          ) : null}
         </div>
       </section>
     </main>

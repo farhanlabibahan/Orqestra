@@ -20,7 +20,7 @@ npm run build
 The desktop window loads the Next.js app by URL (design.md 9.3, option A). Run `npm run dev` first, then:
 
 ```bash
-npm run tauri:dev           # opens a window on http://localhost:3000
+npm run tauri:dev           # starts the web app if needed, opens the window
 ORQESTRA_URL=https://your-deployment npm run tauri:dev   # any other server
 npm run tauri:build         # packaged app
 ```

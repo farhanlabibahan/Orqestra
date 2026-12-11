@@ -1,14 +1,14 @@
 # Orqestra Design System
 
-Version 3.2 (typefaces Haffer and Perfectly Nineties, as used by Micro). Applies to every screen. Goal: calm, minimal, professional, and usable as a desktop app (Tauri shell around the Next.js app) as well as in a browser. The product handles people's records, so the interface stays quiet and trustworthy, and AI-written content is always labelled.
+Version 3.5 (grey page with one large rounded white content card, an aqua brand panel on welcome and sign-in, a floating quick-action pill; aqua blue as the accent on neutral backgrounds; typefaces Haffer and Perfectly Nineties, as used by Micro). Applies to every screen. Goal: calm, minimal, professional, and usable as a desktop app (Tauri shell around the Next.js app) as well as in a browser. The product handles people's records, so the interface stays quiet and trustworthy, and AI-written content is always labelled.
 
 ## 1. Reference and what is taken from it
 
-Reference image: the "Sofa cake / My storehouse" screen. Observed: a large white card with very round corners on a light grey page; a violet organic-shaped panel with a big bold white geometric headline; floating 3D objects; a white content area with a plain title and a table whose header is small uppercase text, rows with generous height and a "+" action at the right; a floating pill toolbar with small outline icons and one dark rounded-square primary button holding an arrow; icon buttons in a pale grey-blue square; a small yellow avatar at the top right; a thin step indicator at the bottom left.
+Reference image: the "Sofa cake / My storehouse" screen. Observed: a large white card with very round corners on a light grey page; a coloured organic-shaped panel with a big bold white geometric headline; floating 3D objects; a white content area with a plain title and a table whose header is small uppercase text, rows with generous height and a "+" action at the right; a floating pill toolbar with small outline icons and one dark rounded-square primary button holding an arrow; icon buttons in a pale grey-blue square; a small yellow avatar at the top right; a thin step indicator at the bottom left.
 
 | Taken | Left out |
 |---|---|
-| One violet as the brand colour | 3D objects, blur, drop-shadow depth, product imagery |
+| One aqua blue as the brand colour (an accent, never a background wash) | 3D objects, blur, drop-shadow depth, product imagery |
 | Light grey page, white card, very round corners | The organic blob as a general decoration (kept only on sign-in) |
 | Bold geometric sans headings, plenty of white space | Retail wording |
 | Small uppercase table headers, tall rows, a quiet "+" style row action | Row thumbnails |
@@ -19,7 +19,7 @@ Reference image: the "Sofa cake / My storehouse" screen. Observed: a large white
 
 ## 2. Principles
 
-1. One brand colour (violet) and one action colour (charcoal). Nothing else is coloured unless it carries a status.
+1. One brand colour (aqua blue) and one action colour (deep teal). Nothing else is coloured unless it carries a status.
 2. Quiet surfaces: white cards on a light grey page, thin borders, shadows only on floating elements and on hover.
    Motion is smooth and short: it explains change (a panel opening, a row responding) and never decorates. All of it switches off for users who ask for reduced motion (section 7).
 3. Space over decoration. No icon without a label or tooltip.
@@ -34,21 +34,22 @@ Contrast is the WCAG ratio, computed. Body text needs 4.5; large text and compon
 
 | Token | Hex | Use | Contrast |
 |---|---|---|---|
-| `bg` | `#EEF0F2` | App background (light grey) | n/a |
+| `bg` | `#EDF3F5` | App background (light neutral) | n/a |
 | `surface` | `#FFFFFF` | Cards, tables, inputs, pill toolbar | n/a |
-| `tint` | `#F1EEFC` | Selected row, tags | n/a |
-| `chip` | `#E6EAEE` | Icon button background | n/a |
-| `line` | `#E3E0EF` | Borders and dividers | decorative |
-| `ink` | `#14121F` | Headings and body | 18.49 on white |
-| `muted` | `#5E5A70` | Secondary text, placeholders | 6.62 on white |
-| `action` | `#23282B` | Primary button fill | white text on it 14.9 |
+| `tint` | `#E8F5F8` | Selected row, tags | n/a |
+| `rail` | `#FAFAF9` | Sidebar background | n/a |
+| `chip` | `#DCE8EC` | Icon button background | n/a |
+| `line` | `#DBE6EA` | Borders and dividers | decorative |
+| `ink` | `#0E2A33` | Headings and body | 15.03 on surface |
+| `muted` | `#52707A` | Secondary text, placeholders | 5.31 on surface; 4.74 on `bg` |
+| `action` | `#0B5566` | Primary button fill | white text on it 8.38 |
 | `on-action` | `#FFFFFF` | Text and icon on `action` | |
-| `brand` | `#5B3FD6` | Links, current nav item, focus ring, step indicator | 6.72 on white; 5.88 on `bg` |
-| `brand-strong` | `#4C32B8` | Hover; brand text on tint | 8.55 on white |
-| `brand-panel` | `#6B47DC` | Sign-in panel fill only | white text 5.9 |
-| `success` | `#1E7A4F` | Positive status | 5.31 on white |
-| `warning` | `#A15C00` | Needs attention | 5.19 on white |
-| `danger` | `#B42318` | Errors, destructive | 6.57 on white |
+| `brand` | `#0A7F98` | Links, current nav item, focus ring, step indicator | 4.66 on surface; 4.16 on `bg` (large text and focus only) |
+| `brand-strong` | `#086378` | Hover; brand text on tint | 8.25 on surface |
+| `brand-panel` | `#0A7F98` | Sign-in panel fill only | white text 5.81 |
+| `success` | `#3F7B4B` | Positive status | 4.99 on surface |
+| `warning` | `#9A5B08` | Needs attention | 5.34 on surface |
+| `danger` | `#B03A22` | Errors, destructive | 5.95 on surface |
 
 Rules: no other hues; never `ink` on `brand` (2.75, fails); placeholders use `muted`. Dark theme is out of scope for version 1.
 
@@ -288,10 +289,10 @@ WCAG 2.1 AA target; keyboard only on every page; visible focus; status never by 
 ```ts
 // tailwind.config.ts (theme.extend)
 colors: {
-  bg: '#EEF0F2', surface: '#FFFFFF', tint: '#F1EEFC', chip: '#E6EAEE', line: '#E3E0EF',
-  ink: '#14121F', muted: '#5E5A70',
-  action: '#23282B', brand: '#5B3FD6', 'brand-strong': '#4C32B8', 'brand-panel': '#6B47DC',
-  success: '#1E7A4F', warning: '#A15C00', danger: '#B42318',
+  bg: '#EDF3F5', surface: '#FFFFFF', tint: '#E8F5F8', chip: '#DCE8EC', line: '#DBE6EA',
+  ink: '#0E2A33', muted: '#52707A',
+  action: '#0B5566', brand: '#0A7F98', 'brand-strong': '#086378', 'brand-panel': '#0A7F98',
+  success: '#3F7B4B', warning: '#9A5B08', danger: '#B03A22',
 },
 borderRadius: { control: '8px', icon: '12px', card: '20px', frame: '28px' },
 screens: { md: '720px', xl: '1100px' },
