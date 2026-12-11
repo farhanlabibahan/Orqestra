@@ -21,3 +21,19 @@ export const quoteInSource = (quote: string | null | undefined, source: string |
   const q = normalise(quote);
   return q.length >= MIN_QUOTE_CHARS && normalise(source).includes(q);
 };
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Where the quote sits in the original text, for highlighting the source passage.
+ * Matches word by word, ignoring case, spacing and punctuation between words, like quoteInSource.
+ * Returns null when the quote is not in the text (the NEEDS_VERIFICATION case).
+ */
+export function findQuote(text: string, quote: string | null | undefined): { start: number; end: number } | null {
+  if (!quote || normalise(quote).length < MIN_QUOTE_CHARS) return null;
+  const words = quote.normalize("NFKC").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  if (words.length === 0) return null;
+  const re = new RegExp(words.map(escapeRe).join("[^\\p{L}\\p{M}\\p{N}]+"), "iu");
+  const m = re.exec(text.normalize("NFKC"));
+  return m ? { start: m.index, end: m.index + m[0].length } : null;
+}

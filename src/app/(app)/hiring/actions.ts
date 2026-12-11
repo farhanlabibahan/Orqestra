@@ -1,7 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { Forbidden } from "@/server/guard";
+import { AiUnavailable } from "@/server/ai/client";
+import { EvidenceError, evaluateApplication, verifyCriterion } from "@/server/evidence";
+import { Forbidden, requireRole } from "@/server/guard";
 import { addDocumentText, type AddTextResult } from "@/server/hiring/documents";
 import { createJob, publishJob, updateJob, type JobInput } from "@/server/hiring/jobs";
 
@@ -33,4 +36,39 @@ export async function publishJobAction(id: string) {
 
 export async function addDocumentTextAction(documentId: string, text: string): Promise<AddTextResult> {
   return guarded(() => addDocumentText(documentId, text)) as Promise<AddTextResult>;
+}
+
+// ---------- evidence-checked review (C-6) ----------
+
+export type EvidenceActionResult = { ok: true } | { ok: false; error: string; aiUnavailable?: boolean };
+
+const AI_DOWN = "AI is unavailable. You can continue manually.";
+
+async function evidenceGuarded(fn: () => Promise<unknown>): Promise<EvidenceActionResult> {
+  try {
+    await fn();
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof Forbidden) return NO_ACCESS;
+    if (e instanceof AiUnavailable) return { ok: false, error: AI_DOWN, aiUnavailable: true };
+    if (e instanceof EvidenceError) return { ok: false, error: e.message };
+    console.error("evidence action failed", e);
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
+}
+
+export async function runEvidenceCheckAction(applicationId: string): Promise<EvidenceActionResult> {
+  return evidenceGuarded(async () => {
+    const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+    await evaluateApplication(applicationId, user.id);
+    revalidatePath(`/hiring/applications/${applicationId}`);
+  });
+}
+
+export async function verifyCriterionAction(applicationId: string, evaluationId: string, criterionId: string): Promise<EvidenceActionResult> {
+  return evidenceGuarded(async () => {
+    const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+    await verifyCriterion(evaluationId, criterionId, user.id);
+    revalidatePath(`/hiring/applications/${applicationId}`);
+  });
 }

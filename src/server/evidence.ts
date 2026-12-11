@@ -211,6 +211,9 @@ export async function getLatestEvaluation(applicationId: string) {
   const ev = await db.aiEvaluation.findFirst({ where: { applicationId }, orderBy: { createdAt: "desc" } });
   if (!ev) return null;
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  const criteria = parseEvidenceItems(ev.criteria);
+  const ids = [...new Set(criteria.map((c) => c.verifiedById).filter((x): x is string => Boolean(x)))];
+  const users = ids.length ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) : [];
   return {
     id: ev.id,
     applicationId: ev.applicationId,
@@ -221,6 +224,7 @@ export async function getLatestEvaluation(applicationId: string) {
     strengths: list(ev.strengths),
     concerns: list(ev.concerns),
     questions: list(ev.questions),
-    criteria: parseEvidenceItems(ev.criteria),
+    criteria,
+    verifierNames: Object.fromEntries(users.map((u) => [u.id, u.name])) as Record<string, string>,
   };
 }

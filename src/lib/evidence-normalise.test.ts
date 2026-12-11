@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_QUOTE_CHARS, normalise, quoteInSource } from "./evidence-normalise";
+import { findQuote, MIN_QUOTE_CHARS, normalise, quoteInSource } from "./evidence-normalise";
 
 const resume = `Customer Care Supervisor, Brightline Telecom (2019 – 2024)
 Supervised 6 agents and ran daily briefings.  Resolved "escalated" complaints directly with customers.
@@ -47,5 +47,24 @@ describe("quoteInSource", () => {
     expect(quoteInSource("গ্রাহক সেবায় পাঁচ বছরের অভিজ্ঞতা", resume)).toBe(true);
     // "বিশ্ববিদ্যালয়" without the ি vowel sign is a different word.
     expect(quoteInSource("ঢাকা বশ্ববিদ্যালয় থেকে স্নাতক", resume)).toBe(false);
+  });
+});
+
+describe("findQuote", () => {
+  it("finds the passage across case, spacing and punctuation", () => {
+    const r = findQuote(resume, "supervised 6 AGENTS and ran daily briefings");
+    expect(r).not.toBeNull();
+    expect(resume.slice(r!.start, r!.end)).toBe("Supervised 6 agents and ran daily briefings");
+    const q = findQuote(resume, "ran daily briefings. Resolved");
+    expect(resume.slice(q!.start, q!.end)).toBe("ran daily briefings.  Resolved");
+  });
+  it("finds Bangla passages", () => {
+    const r = findQuote(resume, "গ্রাহক সেবায় পাঁচ বছরের");
+    expect(resume.slice(r!.start, r!.end)).toBe("গ্রাহক সেবায় পাঁচ বছরের");
+  });
+  it("returns null when the quote is not in the text or too short", () => {
+    expect(findQuote(resume, "Supervised 8 agents and ran daily briefings")).toBeNull();
+    expect(findQuote(resume, "6 agents")).toBeNull();
+    expect(findQuote(resume, null)).toBeNull();
   });
 });

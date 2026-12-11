@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AlertTriangle, FileText } from "lucide-react";
+import { EvidencePanel } from "@/components/hiring/EvidencePanel";
 import { PasteTextForm } from "@/components/hiring/PasteTextForm";
 import { StageChip } from "@/components/hiring/StageChip";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
 import { auth } from "@/server/auth";
+import { getLatestEvaluation, hasActiveConsent, EVIDENCE_MSG } from "@/server/evidence";
 import { orRedirect } from "@/server/hiring/access";
 import { getApplication } from "@/server/hiring/documents";
 import { formatDhaka } from "@/server/hiring/format";
@@ -23,6 +25,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const session = await auth();
   const role = session?.user?.role;
   const canEdit = role === "RECRUITER" || role === "ADMIN" || role === "OWNER";
+  const evaluation = await getLatestEvaluation(id);
+  const hasText = app.documents.some((d) => d.text && d.text.trim().length > 0);
+  const canRun = !hasActiveConsent(app.consents)
+    ? { ok: false as const, reason: EVIDENCE_MSG.noConsent }
+    : !hasText
+      ? { ok: false as const, reason: EVIDENCE_MSG.noText }
+      : { ok: true as const };
 
   return (
     <div className="space-y-6">
@@ -58,6 +67,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         )}
       </Card>
 
+      <EvidencePanel
+        applicationId={app.id}
+        evaluation={evaluation}
+        documents={app.documents.map((d) => ({ id: d.id, filename: d.filename, text: d.text }))}
+        formatDate={(d) => formatDhaka(d, true)}
+        canEdit={canEdit}
+        canRun={canRun}
+      />
+
       <section className="space-y-4">
         <h2 className="text-[18px] font-semibold text-ink">Documents</h2>
         {app.documents.length === 0 ? <Card><p className="text-ink">No documents.</p></Card> : null}
@@ -80,7 +98,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 </p>
               ) : null}
               {d.text ? (
-                <pre className="mt-3 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-control bg-tint p-4 font-sans text-[14px] text-ink">{d.text}</pre>
+                <pre tabIndex={0} aria-label={`Text of ${d.filename}`} className="mt-3 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-control bg-tint p-4 font-sans text-[14px] text-ink">{d.text}</pre>
               ) : null}
               {canEdit && state !== "ok" ? <PasteTextForm documentId={d.id} hasText={Boolean(d.text)} /> : null}
             </Card>

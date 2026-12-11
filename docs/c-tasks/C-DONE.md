@@ -73,6 +73,31 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
   - Whole documents are sent, up to 24,000 characters each. Chunk retrieval was skipped, which is the Plan's first cut line.
   - With the mock, the 8 demo resumes get few matches, because the mock needs the first three words of a criterion label to appear in the resume. The stored fixture covers the demo.
 
+### C-6. Candidate evidence page (M10, FR-M10-08 to -14)
+- Date: 2026-12-11
+- Files:
+  - `src/components/hiring/EvidencePanel.tsx`, `EvidenceRow.tsx`, `EvidenceStatusPill.tsx`, `RunEvidenceCheck.tsx`
+  - The evidence section on `src/app/(app)/hiring/applications/[id]/page.tsx`
+  - `runEvidenceCheckAction` and `verifyCriterionAction` in `src/app/(app)/hiring/actions.ts`
+  - `findQuote` in `src/lib/evidence-normalise.ts`, for highlighting
+- What the page shows:
+  - The coverage line first ("4 of 6 sourced").
+  - One row per criterion with a word and an icon status pill, the quote, and a next step for the recruiter (taken from the HR Plan's evidence matrix).
+  - "Open source passage" opens a dialog with the quote highlighted. If the quote is not in the text, it says so.
+  - Verify stays disabled with "Open the source passage first" until the passage has been opened. Verified rows show who verified and when.
+  - Summary, strengths, concerns and interview questions, each tagged "AI-assisted".
+  - When AI is unavailable, a tint banner offers the manual path.
+  - Managers see the review but get no buttons.
+  - No score or percentage appears anywhere.
+- Checked in Chrome against the demo database:
+  - The seeded candidate shows "4 of 6 sourced" with one Needs verification row.
+  - Verify is disabled until the passage is opened, then enabled. Clicking it changes the coverage to "5 of 6" and shows "Verified by …".
+  - The passage dialog highlights the quote and closes with Esc.
+  - "Run evidence check" on a new candidate stores a mock review and the page updates.
+  - A Manager sees 0 Verify buttons and no run button.
+  - The axe scan (WCAG 2.1 AA) shows 0 violations on the page and in the dialog. This included fixing the scrollable résumé text so it can be reached with the keyboard.
+  - Unit tests: 3 new `findQuote` tests. The full suite passes (298 tests, 1 skipped). Typecheck is clean, and lint has 0 errors.
+
 ## Phase 2 (continued)
 
 ## Phase 3

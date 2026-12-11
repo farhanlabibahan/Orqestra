@@ -25,28 +25,6 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 
 ## Phase 2: Integrate the demo flows (Plan days 7 to 11)
 
-### C-6. Candidate evidence page (M10, FR-M10-08 to -14) — 1 day
-
-Files: `src/app/(app)/hiring/applications/[id]/page.tsx`, `src/components/hiring/EvidencePanel.tsx`, `EvidenceRow.tsx`, `SourcePassage.tsx`, `QuestionsList.tsx`, and an `evaluate`/`verify` server action in `src/app/(app)/hiring/actions.ts`.
-
-1. **Coverage line first:** "4 of 6 sourced" as plain text. Never a bar, percentage or gradient.
-2. **One row per criterion,** following design.md 10.1 and the "Candidate Evidence Matrix" in the HR Product Plan:
-   - Criterion label with a "Must" tag where it applies.
-   - Status pill (`StatusPill`) with a word and an icon: Self-reported (document icon, `muted`), Verified (check, `success`), Needs verification (alert triangle, `warning`), Missing (dash, `muted`).
-   - The quote in a quiet block (`bg` background, 1 px `line` border).
-   - An "Open source passage" link.
-   - A "next step" hint for the recruiter, like the HR Plan's third column: "Ask which parts the candidate built" for Self-reported; "Ask the question below in the interview" for Missing.
-   - Verified rows show who verified and when, as "12 Dec 2026, 14:05" in Asia/Dhaka.
-3. **Source passage:** opens a dialog or side panel with the document text, the quote highlighted and scrolled into view (dialog motion as in design.md 7.5). The **Verify** button stays disabled with the reason "Open the source passage first" shown beside it, until the passage has been opened (FR-M10-07, AI-14).
-4. **Summary, strengths, concerns** carry the `AiTag` ("AI-assisted · evaluate-v1").
-5. **Interview questions list** for weak or missing criteria (FR-M10-11).
-6. **Evaluate button** in the pill toolbar ("Run evidence check"). When AI is unavailable, show the `tint` banner "AI is unavailable. You can continue manually." (design 10.4) with the paste-text form as the manual path.
-7. **Evidence status change** cross-fades the pill over `dur-base`, with no colour flash (design 7.5).
-8. **Seed fixture:** check that the stored fixture evaluation (`model: "fixture:demo"`) shows "4 of 6 sourced" with one amber item. Make sure the code comment marks it as a fixture (FR-M10-13).
-9. Managers can view but cannot run evaluate or verify (permission matrix).
-
-**Done when:** the seeded candidate shows "4 of 6 sourced" with one Needs verification row, Verify enables only after the passage is opened, and keyboard-only use works.
-
 ### C-7. Evidence evaluation set and runner (M11, FR-M11-03) — 1 day
 
 Files: `evals/evidence/resumes/*` (30 files, names removed), `evals/evidence/labels.json`, `evals/evidence/run.ts`, `evals/results/evidence-<date>.json`.
