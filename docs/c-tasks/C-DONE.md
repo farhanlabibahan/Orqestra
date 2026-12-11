@@ -241,6 +241,43 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
   - `next build` passes. The full suite passes (328 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
 - Left over: a native-speaker read of the Bangla text, and the launch checklist (see `C-TODO.md`).
 
+### C-14. Pipeline (M14, FR-M14-01 to -05)
+- Date: 2026-12-11
+- Files:
+  - `src/server/hiring/pipeline.ts`:
+    - `moveStage` (Recruiter, Admin, Owner) allows one step forward, one step back, or REJECTED with a reason. A skipped step is refused, a rejected application stays rejected, and a move made by someone else first is caught.
+    - It sets `stageChangedAt` and `rejectionReason`, and emits `application.stage_changed`.
+    - It also has the board data and the recruiter's sort (date applied, name, days in stage).
+  - `src/server/hiring/scorecards.ts`:
+    - Every criterion is rated 1 to 4, plus a recommendation from 1 to 4.
+    - Each interviewer can add one scorecard per application, and the author is stored.
+    - The hiring team or an interviewer on the application can add one.
+    - Notes are shown only to the hiring team and the author.
+  - `src/server/hiring/interviews.ts`:
+    - `scheduleInterview` takes Dhaka time and stores it as UTC. It needs 1 to 5 active interviewers and a future time.
+    - `interviewerLoad` gives interview counts for the next 14 days.
+    - `icsFor` writes a calendar file. `GET /api/interviews/[id]/ics` serves it to the hiring team or the interview's own interviewers; everyone else gets a 404.
+  - UI:
+    - The job page now starts with the board: `KanbanBoard.tsx` and `KanbanStageMove.tsx`, with six columns, small uppercase headers, a hover rise, "4 of 6 sourced" and no percentages.
+    - The application page has Interviews (`InterviewForm.tsx`), Scorecards (`ScorecardForm.tsx`), a stage control and the rejection reason.
+    - Server actions are in `hiring/actions.ts`.
+- Checked:
+  - 27 new tests:
+    - A skipped step, a rejection without a reason and a duplicate scorecard (including the race) are all refused.
+    - Load counts are correct.
+    - Sorting uses only the recruiter's choice.
+    - The calendar file is in UTC, with escaped and folded lines.
+  - Browser (Chrome), on the demo fixture:
+    - The board shows six columns, 0 "%" characters and "4 of 6 sourced", and the sort by name is correct.
+    - The card's dropdown offers only Applied, Interview and Rejected, and moved the card to Interview.
+    - The interview was scheduled for 15:00 Dhaka and stored as 09:00 UTC. Tanvir's .ics file came back 200 with him as attendee. Ishrat, another manager, got 404.
+    - Tanvir added a scorecard, and his form then disappeared. Ishrat saw it without the notes.
+    - Rejecting asked for a reason, which was stored and shown.
+    - Both stage-change events were stored with from, to and reason.
+    - axe found 0 violations on the board and on the application page, for both the recruiter and the interviewer.
+  - The C-12 e2e test still passes (3 of 3). `next build` passes. The full suite passes (355 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
+- Left over: two event verbs and an optional index from A (see `C-TODO.md`).
+
 ## Phase 5
 
 (nothing yet)

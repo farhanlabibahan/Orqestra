@@ -7,7 +7,10 @@ import { EvidenceError, evaluateApplication, verifyCriterion } from "@/server/ev
 import { Forbidden, requireRole } from "@/server/guard";
 import { addDocumentText, type AddTextResult } from "@/server/hiring/documents";
 import { draftCriteria, type DraftResult } from "@/server/hiring/draft-criteria";
+import { scheduleInterview, type InterviewInput } from "@/server/hiring/interviews";
 import { createJob, publishJob, updateJob, type JobInput } from "@/server/hiring/jobs";
+import { moveStage } from "@/server/hiring/pipeline";
+import { addScorecard, type ScorecardInput } from "@/server/hiring/scorecards";
 
 const NO_ACCESS = { ok: false as const, error: "You do not have access to do this." };
 
@@ -82,4 +85,36 @@ export async function suggestCriteriaAction(jobTitle: string, description: strin
     console.error("suggest criteria failed", e);
     return { ok: false, error: "Something went wrong. Write the criteria by hand." };
   }
+}
+
+// ---------- pipeline, interviews, scorecards (C-14) ----------
+
+export type PipelineActionResult = { ok: true } | { ok: false; error: string };
+
+export async function moveStageAction(applicationId: string, jobId: string, stage: string, reason?: string): Promise<PipelineActionResult> {
+  const r = await guarded(() => moveStage(applicationId, stage, reason));
+  if (r.ok) {
+    revalidatePath(`/hiring/jobs/${jobId}`);
+    revalidatePath(`/hiring/applications/${applicationId}`);
+    return { ok: true };
+  }
+  return r;
+}
+
+export async function scheduleInterviewAction(input: InterviewInput): Promise<PipelineActionResult> {
+  const r = await guarded(() => scheduleInterview(input));
+  if (r.ok) {
+    revalidatePath(`/hiring/applications/${input.applicationId}`);
+    return { ok: true };
+  }
+  return r;
+}
+
+export async function addScorecardAction(input: ScorecardInput): Promise<PipelineActionResult> {
+  const r = await guarded(() => addScorecard(input));
+  if (r.ok) {
+    revalidatePath(`/hiring/applications/${input.applicationId}`);
+    return { ok: true };
+  }
+  return r;
 }
