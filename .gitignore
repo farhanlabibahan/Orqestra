@@ -50,3 +50,9 @@ next-env.d.ts
 # local branding files and uploads
 /storage
 /.next-check
+
+# load test sessions (signed cookies)
+loadtest/.sessions.json
+
+# per-customer stacks made by deploy/new-tenant.sh (hold secrets)
+tenants/

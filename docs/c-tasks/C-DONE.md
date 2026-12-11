@@ -164,6 +164,25 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
   - `next build` passes, with the model card as a dynamic page and the compliance page static.
   - 2 new tests pass. The full suite passes (318 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
 
+### C-11. Load test, backup, deploy and scale docs (M12, FR-M12-02 to -06)
+- Date: 2026-12-11
+- Files:
+  - Compose: `docker-compose.yml` now has the services db, migrate, app and scheduler. The scheduler curls `/api/cron/agents` every 5 minutes with the cron secret.
+  - Deploy scripts: `deploy/backup.sh`, `deploy/new-tenant.sh`
+  - Load test: `loadtest/prepare.ts`, `loadtest/checkin.js`
+  - Docs: a rewritten one-page `docs/deploy.md`, and `docs/scale.md`
+  - Ignore rules: `.gitignore` and `.dockerignore` entries for the session file and for `tenants/`
+- Checked:
+  - Compose: `docker compose config` lists db, migrate, app and scheduler. `new-tenant.sh` creates a tenant whose compose file is valid, refuses a duplicate and refuses a bad name.
+  - Backup and restore: the dump and restore round trip worked on PostgreSQL 16. Row counts matched, and a second restore over the same database gave 0 errors.
+  - Load test: k6 ran against a production build, using the real check-in server action with 300 employees over 5 minutes.
+    - Check-in p95 was 28.6 ms against a target of 500 ms.
+    - With 100 concurrent users browsing, page p95 was 23.1 ms against a target of 1.5 s.
+    - 0 errors across 15,208 requests, and 300 check-ins were stored.
+    - Hardware: a 4 vCPU container shared with Postgres and k6, so the result is labelled preliminary.
+  - The full suite passes (318 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
+- Left over: the clean-machine test, a real compose run, the run on reference hardware and the agent scenario (see `C-TODO.md`).
+
 ## Phase 4
 
 (nothing yet)

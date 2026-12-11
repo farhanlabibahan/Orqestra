@@ -1,21 +1,61 @@
 # Deploy
 
-First draft. Not yet followed on a clean machine (that check is C-11).
+One page. Owner: Person C. **Clean-machine test: not done yet.** Someone who did not write this page follows it on a clean machine and records the time below (FR-M12-05).
 
 ## Run with Docker
 
+Needs Docker with Compose v2 and `openssl`.
+
 ```bash
-printf 'AUTH_SECRET=%s\nCRON_SECRET=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" > .env
-docker compose up -d --build            # app + PostgreSQL 18
-docker compose run --rm app npx prisma migrate deploy
-docker compose run --rm app npx tsx prisma/seed.ts   # optional demo data
+git clone <repository> orqestra && cd orqestra
+printf 'AUTH_SECRET=%s\nCRON_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > .env
+docker compose up -d --build                          # db, migrate (runs once), app, scheduler
+docker compose run --rm app npx tsx prisma/seed.ts    # optional: base data
 ```
 
-Open http://localhost:3000. Add `--profile mail` to also start MailHog (inbox on http://localhost:8025, set `SMTP_URL=smtp://mailhog:1025`).
+Open http://localhost:3000 and finish the setup screens. Check the stack with `docker compose ps`: `migrate` shows *exited (0)*, and the others show *running*. `curl localhost:3000/api/health` reports the database and AI status.
 
-Uploaded files live in the `storage` volume, the database in `dbdata`. Back up both.
+What runs:
+- **`db`** runs PostgreSQL 18, with its data in the `dbdata` volume.
+- **`migrate`** applies migrations once, and the app waits for it.
+- **`app`** is the web app, with uploads in the `storage` volume.
+- **`scheduler`** calls `/api/cron/agents` every 5 minutes with `CRON_SECRET`. That route runs due agents, the weekly briefing check and the retention job.
 
-The image runs `next start` from the built `.next` folder as a non-root user. `next.config.ts` has no `output: "standalone"`, so the image is larger than it needs to be; setting it is a one-line change by the owner of that file.
+Add `--profile mail` to also start MailHog (inbox on http://localhost:8025, set `SMTP_URL=smtp://mailhog:1025`).
+
+The image runs `next start` as a non-root user. `next.config.ts` has no `output: "standalone"` yet, so the image is larger than it needs to be.
+
+## Back up and restore
+
+```bash
+deploy/backup.sh /var/backups/orqestra       # gzip'd pg_dump, keeps 14 days (KEEP_DAYS)
+# nightly: 30 2 * * * cd /opt/orqestra && deploy/backup.sh /var/backups/orqestra
+gunzip -c /var/backups/orqestra/orqestra-<stamp>.sql.gz | docker compose exec -T db psql -U orqestra -d orqestra
+```
+
+The dump uses `--clean --if-exists`, so it restores over an existing database.
+
+The restore line was tested on 11 Dec 2026 with PostgreSQL 16 outside Docker. Row counts matched for users, employees, attendance, applications, evaluations and events, and a second restore over the same database gave no errors. Repeat the test once through `docker compose exec` on the deploy machine.
+
+Uploaded files are not in the dump. Back up the `storage` volume with your usual volume backup.
+
+## A stack per customer
+
+```bash
+deploy/new-tenant.sh acme 3001 --start     # tenants/acme/.env with fresh secrets; app on port 3001
+```
+
+Each tenant has its own compose project, database volume and storage volume. `tenants/` is git-ignored because it holds secrets.
+
+## Without Docker
+
+Use a managed PostgreSQL and any Node 22 host. Set the variables below, then run `npm ci && npx prisma migrate deploy && npm run build && npm start`. Schedule `curl -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/agents` every 5 minutes with the host's scheduler. For data that must stay in Bangladesh, use Docker on a local host.
+
+## Clean-machine test (FR-M12-05)
+
+| Date | Person (did not write this page) | Machine | Time from clone to sign-in | Problems found |
+| --- | --- | --- | --- | --- |
+| not done yet | | | | |
 
 ## Environment variables
 

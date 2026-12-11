@@ -47,17 +47,12 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 - [ ] **Contact address.** Add a real contact address to the model card once the team picks one. The page currently points to the project repository.
 - [ ] **Update after real runs.** After the human marking and the real-model runs, rewrite `docs/results/evidence.md` and `bias.md` and bump the card's version and date. The tables on the page update on their own from `evals/results`.
 
-### C-11. Load test, backup, deploy doc, scale doc (M12, FR-M12-02 to -06) — 2 days
+### C-11 leftovers
 
-Files: `loadtest/checkin.js`, `deploy/backup.sh`, `deploy/new-tenant.sh`, `docs/deploy.md`, `docs/scale.md`, `docker-compose.yml`.
-
-1. **Scheduler in compose:** a service that curls `/api/cron/agents` every 5 minutes with `Authorization: Bearer $CRON_SECRET` (Plan Appendix C). Check that compose now has db, migrate, app and scheduler (FR-M12-03).
-2. **k6 script `loadtest/checkin.js`:** 300 users check in over 5 minutes; 100 concurrent users browse the leave and agents pages; 20 agents across 300 employees. Targets: check-in p95 under 500 ms, pages p95 under 1.5 s, errors under 0.5%, agent run under 60 s.
-3. **`docs/scale.md`:** hardware, date and results. Until the test runs, write "load test planned".
-4. **`deploy/backup.sh`:** nightly `pg_dump`, plus a restore line in `docs/deploy.md` that has been tested once (FR-M12-04).
-5. **`deploy/new-tenant.sh`** (NFR-29): creates a database, secrets and an app from the template.
-6. **Clean-machine test:** a teammate who did not write `docs/deploy.md` follows it on a clean machine, and the time it took is recorded in the doc (FR-M12-05).
-7. Use A's `/api/health` to check readiness. Do not edit it.
+- [ ] **Clean-machine deploy test.** A teammate who did not write `docs/deploy.md` follows it on a clean machine and fills in the table at the end of it, with the time taken.
+- [ ] **Compose run.** Run `docker compose up -d --build` once (db, migrate, app, scheduler), then test the backup and restore lines through `docker compose exec`. This could not run in Claude's environment.
+- [ ] **Load test on reference hardware.** Re-run it on the Plan's hardware (1 vCPU and 2 GB for the app, plus a small Postgres) and update `docs/scale.md`.
+- [ ] **Agent scenario.** Add it to the load test once B's `runDueAgents` runs real agents.
 
 ### C-12. Hiring end-to-end test and demo (M10)
 
