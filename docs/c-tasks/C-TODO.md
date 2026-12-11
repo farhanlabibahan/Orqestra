@@ -25,41 +25,6 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 
 ## Phase 2: Integrate the demo flows (Plan days 7 to 11)
 
-### C-5. Evidence check engine (M10, FR-M10-01 to -07, AI-13) — 2 days
-
-Depends on: B's `runTask('evaluate')`, `buildEvaluateInput` (`src/server/ai/evaluate-input.ts`), `EvaluateOut` and `EVALUATE_PROMPT_VERSION`. All are on `main`.
-
-Files: `src/lib/evidence-normalise.ts` (+ `.test.ts`), `src/server/evidence.ts` (+ `.test.ts`).
-
-1. **Normaliser** (`src/lib/evidence-normalise.ts`), exactly as Plan 8.10:
-   - `normalise(s)`: NFKC, lower case, every run of characters that is not a letter, mark or number becomes one space, then trim. The regex is `/[^\p{L}\p{M}\p{N}]+/gu` and it keeps Bangla vowel signs (`\p{M}`).
-   - `quoteInSource(quote, source)`: true only if the normalised quote is at least 12 characters and is inside the normalised source.
-2. **Normaliser tests** (`evidence-normalise.test.ts`): matches across case, extra spaces and curly versus straight quotes; rejects a changed word; rejects quotes under 12 characters; Bangla text with vowel signs matches itself and fails when a sign is removed.
-3. **Status derivation** as a pure function, `deriveStatus(item, sources)`:
-   - supported and the quote is found in the named source → `SELF_REPORTED`
-   - supported but the quote is not found (or the source id is unknown) → `NEEDS_VERIFICATION`
-   - not supported → `MISSING`
-   The model never sets a status. Write one test per branch.
-4. **Zod schema for the stored criteria JSON** (`EvidenceItem`: id, label, must, status, quote, sourceType, sourceId, verifiedById, verifiedAt). Validate on read (FR-M10-06).
-5. **`evaluateApplication(applicationId, actorId)`** (keep the frozen signature):
-   1. `requireRole("RECRUITER", "ADMIN", "OWNER")`.
-   2. Refuse when the application has no consent or the consent has `withdrawnAt` (FR-M10-01).
-   3. Load the job criteria and the documents that have text. Build the input with `buildEvaluateInput` (it redacts). Use whole text up to 24,000 characters per source; chunks only beyond about 6,000 characters (Plan 7.3).
-   4. `runTask('evaluate', input)`. Let `AiUnavailable` reach the page so it can show the manual path.
-   5. Derive each status, save one `AiEvaluation` with `model`, `promptVersion`, summary, strengths, concerns, questions and criteria. **No score field.**
-   6. `emit(actorId, "evaluation.created", "Application", id, { evaluationId })`. Log ids only, never text.
-6. **`verifyCriterion(evaluationId, criterionId, actorId)`**: `requireRole("RECRUITER", "ADMIN", "OWNER")`; set `VERIFIED`, `verifiedById`, `verifiedAt`; `emit("evaluation.criterion.verified")`. Refuse `MISSING` items (nothing to verify).
-7. **Helper `coverage(items)`** returns `{ sourced, total }` where sourced = SELF_REPORTED + VERIFIED.
-8. **Tests:**
-   - Withdrawn consent is refused.
-   - A contract test checks that no name, email or phone from the fixture candidate appears in the request (AI-11).
-   - A fabricated quote gives `NEEDS_VERIFICATION` (AI-13).
-   - The stored JSON has no score.
-   - `verifyCriterion` sets the fields and emits the event.
-   - Role checks.
-
-**Done when:** `npx vitest run src/lib/evidence-normalise src/server/evidence` is green and running evaluate on a seeded application with the mock stores a row.
-
 ### C-6. Candidate evidence page (M10, FR-M10-08 to -14) — 1 day
 
 Files: `src/app/(app)/hiring/applications/[id]/page.tsx`, `src/components/hiring/EvidencePanel.tsx`, `EvidenceRow.tsx`, `SourcePassage.tsx`, `QuestionsList.tsx`, and an `evaluate`/`verify` server action in `src/app/(app)/hiring/actions.ts`.

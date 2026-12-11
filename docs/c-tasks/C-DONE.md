@@ -61,7 +61,19 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
 
 ## Phase 2
 
-(nothing yet)
+### C-5. Evidence check engine (M10, FR-M10-01 to -07, AI-13)
+- Date: 2026-12-11
+- Files: `src/lib/evidence-normalise.ts` (`normalise`, `quoteInSource`), `src/server/hiring/evidence-status.ts` (`deriveStatus`, `buildEvidenceItems`, `coverage`, `EvidenceItem` schema validated on read), `src/server/evidence.ts` (`evaluateApplication`, `verifyCriterion`, `getLatestEvaluation`, logic in `...With` functions with an injectable store).
+- Checked:
+  - 30 new tests pass: `evidence-normalise.test.ts` (case, spacing, curly quotes, NFKC, altered text rejected, under 12 characters rejected, Bangla vowel signs kept), `evidence-status.test.ts` (one test per status branch, coverage "4 of 6 sourced", no score key, shape validated on read), `evidence.test.ts` (withdrawn consent refused, no name/email/phone in the model request, fabricated quote gives Needs verification, AiUnavailable reaches the caller, verify sets who and when and emits once, Missing cannot be verified, Managers refused).
+  - Full suite: 295 passed, 1 skipped (the database test, which needs `TEST_DATABASE_URL`). Typecheck clean, lint 0 errors.
+  - Against Postgres with the mock: evaluate stored a row (`mock`, `evaluate-v1`) and an `AiCallLog` row with schema OK; the seed fixture reads as "4 of 6 sourced" and becomes "5 of 6" after verifying the amber item.
+- Notes:
+  - Quotes are checked against the redacted text the model saw.
+  - Whole documents are sent, up to 24,000 characters each. Chunk retrieval was skipped, which is the Plan's first cut line.
+  - With the mock, the 8 demo resumes get few matches, because the mock needs the first three words of a criterion label to appear in the resume. The stored fixture covers the demo.
+
+## Phase 2 (continued)
 
 ## Phase 3
 
