@@ -31,18 +31,7 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 - [ ] **Real provider run.** Once model keys exist, run `AI_PROVIDER=<provider> npx tsx evals/evidence/run.ts --write`.
 - [ ] **Ask A** to add `"eval:evidence": "tsx evals/evidence/run.ts"` to `package.json`.
 
-### C-8. Evaluations API and draft-criteria button (M9, FR-M9-02, AI-21) — inside M9
-
-Files: `src/app/api/evaluations/route.ts`, `src/components/hiring/CriteriaEditor.tsx`, `src/app/(app)/hiring/actions.ts`.
-
-1. `POST /api/evaluations { applicationId }` calls `evaluateApplication`. It returns 403 for the wrong role, 409 for withdrawn consent and 503 for `AiUnavailable`, all with plain messages. `GET ?applicationId=` returns the latest evaluation for permitted roles.
-2. **"Suggest criteria" button** in the job editor calls `runTask('draft-criteria', { jobTitle, description })`.
-   - The result fills the editor as a draft, marked with `AiTag`, and is **never saved** until the recruiter presses Save (FR-M9-02).
-   - The protected-term warning still runs on the drafted labels.
-   - On `AiUnavailable`, show "AI is unavailable. Write the criteria by hand." and keep the manual editor.
-3. Tests: drafts are not persisted without a save; the `AiUnavailable` path; route role checks.
-
-**Gate 2 check for C:** the evidence page shows "4 of 6 sourced" with one amber item, and the evaluate flow works with the mock.
+**Gate 2 check for C:** done on 2026-12-11. The evidence page shows "4 of 6 sourced" with one amber item, and the evaluate flow works with the mock. Open the Phase 2 pull request to `main` when the team is ready.
 
 ---
 

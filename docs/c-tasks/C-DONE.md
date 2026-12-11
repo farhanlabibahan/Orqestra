@@ -113,11 +113,26 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
 - Checked: 4 new dataset tests pass, and the full suite passes (302 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
 - Left over: human marking, a real-provider run and the npm script (see `C-TODO.md`).
 
-## Phase 2 (continued)
+### C-8. Evaluations API and "Suggest criteria" (M9, FR-M9-02, AI-21)
+- Date: 2026-12-11
+- Files: `src/app/api/evaluations/route.ts`, `src/server/hiring/draft-criteria.ts`, `src/components/hiring/SuggestCriteria.tsx` (used in `JobForm`), and `suggestCriteriaAction` in `actions.ts`.
+- API:
+  - `POST /api/evaluations {applicationId}` returns 201 with the evaluation id.
+  - Errors return plain messages, never a stack trace: 400 for a bad body, 401 when signed out, 403 for the wrong role, 404 for an unknown application, 409 for no consent or no text, 503 when AI is unavailable.
+  - `GET ?applicationId=` returns the latest review for Recruiter, Admin, Owner and Manager.
+- Job editor:
+  - "Suggest criteria" is disabled until there is a title and description.
+  - It fills the editor with a draft tagged "AI-assisted · draft-criteria-v1" and the note "Nothing is saved until you do". Undo restores the previous list.
+  - Protected-term warnings still apply to drafted labels.
+  - When AI is unavailable, it says "Write the criteria by hand."
+- Checked:
+  - 10 new tests pass: 5 for the draft (it never saves, protected terms are flagged, the AI-down path) and 5 for the route (status codes, roles, no leaked error text). The full suite passes (312 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
+  - Live over HTTP: 201 for a Recruiter, 403 for a Manager, 401 when signed out, 404 for an unknown id. A Manager's GET returns statuses and has no score key.
+  - In Chrome: the button is disabled with no text. It drafts 5 criteria and Undo brings back the recruiter's own list. The job count stayed at 4, so nothing was saved.
+
+**Gate 2 (C's part) is met.**
 
 ## Phase 3
-
-(nothing yet)
 
 ## Phase 4
 

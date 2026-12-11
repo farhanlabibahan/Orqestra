@@ -6,6 +6,7 @@ import { AiUnavailable } from "@/server/ai/client";
 import { EvidenceError, evaluateApplication, verifyCriterion } from "@/server/evidence";
 import { Forbidden, requireRole } from "@/server/guard";
 import { addDocumentText, type AddTextResult } from "@/server/hiring/documents";
+import { draftCriteria, type DraftResult } from "@/server/hiring/draft-criteria";
 import { createJob, publishJob, updateJob, type JobInput } from "@/server/hiring/jobs";
 
 const NO_ACCESS = { ok: false as const, error: "You do not have access to do this." };
@@ -71,4 +72,14 @@ export async function verifyCriterionAction(applicationId: string, evaluationId:
     await verifyCriterion(evaluationId, criterionId, user.id);
     revalidatePath(`/hiring/applications/${applicationId}`);
   });
+}
+
+export async function suggestCriteriaAction(jobTitle: string, description: string): Promise<DraftResult> {
+  try {
+    return await draftCriteria(jobTitle, description);
+  } catch (e) {
+    if (e instanceof Forbidden) return NO_ACCESS;
+    console.error("suggest criteria failed", e);
+    return { ok: false, error: "Something went wrong. Write the criteria by hand." };
+  }
 }
