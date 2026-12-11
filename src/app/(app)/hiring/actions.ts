@@ -11,6 +11,7 @@ import { scheduleInterview, type InterviewInput } from "@/server/hiring/intervie
 import { createJob, publishJob, updateJob, type JobInput } from "@/server/hiring/jobs";
 import { createOffer, decideApproval, markAccepted, markDeclined, markSent, submitOffer, updateOffer } from "@/server/hiring/offers";
 import { moveStage } from "@/server/hiring/pipeline";
+import { createPortalLink } from "@/server/hiring/portal";
 import { addScorecard, type ScorecardInput } from "@/server/hiring/scorecards";
 
 const NO_ACCESS = { ok: false as const, error: "You do not have access to do this." };
@@ -146,5 +147,15 @@ export async function offerStepAction(
       case "accepted": return markAccepted(step.offerId);
       case "declined": return markDeclined(step.offerId);
     }
+  });
+}
+
+// ---------- candidate portal link (C-16) ----------
+
+/** A fresh 7-day portal link, for recruiters to pass on when email is not set up. */
+export async function portalLinkAction(applicationId: string): Promise<{ ok: true; link: string } | { ok: false; error: string }> {
+  return guarded(async () => {
+    await requireRole("RECRUITER", "ADMIN", "OWNER");
+    return { ok: true as const, link: await createPortalLink(applicationId) };
   });
 }

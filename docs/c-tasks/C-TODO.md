@@ -88,20 +88,14 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 - **For A, on `/employees/new`:** read `?prefill=`, which is URL-encoded JSON `{"name","email","title"}`. Accepting an offer goes there now; the page does not read the parameter yet.
 - **Note:** resubmitting a rejected offer replaces the old approval rows, so only the latest rejection note is kept. The event log will keep history once A adds the verbs.
 
-### C-16. Candidate portal (M16, FR-M16-01 to -05) — 3 days
+### C-16 leftovers (the code part is done, see C-DONE)
 
-Files: `src/app/portal/[token]/page.tsx`, `src/server/hiring/portal.ts` (+ tests), `src/server/hiring/mail.ts`, `src/components/hiring/PortalTimeline.tsx`.
-
-Depends on A's `startAnonymisation(applicationId)` and `exportApplicationData(applicationId)` (A-11 in week 3), and on SMTP being set up.
-
-1. **Magic link:** a `LoginToken` of kind PORTAL, 32 random bytes, with only the SHA-256 hash stored. Valid for 7 days and reusable until it expires. Email the link to the candidate.
-2. **The page shows** the job title, the stage in plain words (Received, Being reviewed, Interview, Offer, Closed) and the date of the last change.
-   - Use the HR Plan's "Candidate Trust Timeline": milestones and what happens next.
-   - **Never** show evidence, scores, scorecards or notes.
-3. **Withdraw:** sets the stage to REJECTED with reason `withdrawn_by_candidate`, sets consent `withdrawnAt`, emits `consent.withdrawn`, and calls `startAnonymisation` after the grace period. Ask for confirmation in a dialog first.
-4. **Request a copy of my data:** calls `exportApplicationData` and downloads JSON.
-5. **Stage emails:** send one on every stage change that is not REJECTED. For rejections, use a courteous recruiter-written template with a short reason field.
-6. Tests: candidate A's token cannot read candidate B, an expired token is refused, withdraw starts the anonymise path, and the page has no evidence fields.
+- **From A (M17):** `startAnonymisation` and `exportApplicationData` in `src/server/rights` are still stubs.
+  - Download: until A's export exists, the portal falls back to a basic copy of what the candidate gave us.
+  - Anonymisation: `anonymiseWithdrawn()` in `portal.ts` calls `startAnonymisation` for withdrawals older than the grace period. A or B should call it from the daily retention job (`runRetention`). Until the stub is replaced it reports those applications as failed and changes nothing.
+- **Grace period:** set to 7 days (`WITHDRAW_GRACE_DAYS`) because the PRD leaves it open (OQ-08). Confirm with the team.
+- **SMTP:** emails go out only when `SMTP_URL` is set. Without it nothing is sent, and the recruiter can use "Get candidate portal link" on the application page. Send one real email once SMTP is configured.
+- **Gate 4:** test the anonymise path on a copy of the demo data once A's `startAnonymisation` exists.
 
 **Gate 4 check for C:** each acceptance row for M13 to M16 passes, and the anonymise path is tested on a copy of the demo data.
 

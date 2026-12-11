@@ -94,7 +94,13 @@ export const prismaMoveStore: MoveStore = {
 /** Recruiter, Admin and Owner. */
 export async function moveStage(applicationId: string, stage: string, reason?: string | null): Promise<MoveResult> {
   const user = await requireRole(...MOVE_ROLES);
-  return moveStageWith({ store: prismaMoveStore, emit: emitHiring }, user, applicationId, stage, reason);
+  const r = await moveStageWith({ store: prismaMoveStore, emit: emitHiring }, user, applicationId, stage, reason);
+  if (r.ok) {
+    // Candidate email with a fresh portal link (FR-M16-05). Imported here to keep pipeline free of mail at load time.
+    const { sendStageEmail } = await import("./mail");
+    await sendStageEmail(applicationId, r.stage, reason);
+  }
+  return r;
 }
 
 // ---- board ----

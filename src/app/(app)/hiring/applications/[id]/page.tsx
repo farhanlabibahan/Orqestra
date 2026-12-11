@@ -6,6 +6,7 @@ import { EvidencePanel } from "@/components/hiring/EvidencePanel";
 import { InterviewForm } from "@/components/hiring/InterviewForm";
 import { KanbanStageMove } from "@/components/hiring/KanbanStageMove";
 import { OfferPanel } from "@/components/hiring/OfferPanel";
+import { PortalLinkButton } from "@/components/hiring/PortalLinkButton";
 import { ScorecardForm } from "@/components/hiring/ScorecardForm";
 import { PasteTextForm } from "@/components/hiring/PasteTextForm";
 import { StageChip } from "@/components/hiring/StageChip";
@@ -73,6 +74,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <div className="mt-4 max-w-xs">
             <p className="text-[13px] text-muted">Stage</p>
             <KanbanStageMove applicationId={app.id} jobId={app.job.id} name={app.candidate.name} options={moves} />
+          </div>
+        ) : null}
+        {canEdit ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <PortalLinkButton applicationId={app.id} />
           </div>
         ) : null}
       </Card>

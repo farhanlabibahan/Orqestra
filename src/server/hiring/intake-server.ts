@@ -48,5 +48,7 @@ export async function submitApplication(input: IntakeInput): Promise<IntakeResul
     extract: extractText,
     emit: (verb, type, id, meta) => emit(user.id, verb, type, id, meta),
   };
-  return processIntake(deps, input);
+  const r = await processIntake(deps, input);
+  if (r.ok && !r.duplicate) await (await import("./mail")).sendStageEmail(r.applicationId, "APPLIED");
+  return r;
 }

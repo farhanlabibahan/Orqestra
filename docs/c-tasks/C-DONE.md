@@ -301,6 +301,31 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
   - The migration was applied to the dev, demo and test databases. The database tests pass (138), the e2e test still passes (3 of 3), `next build` passes, and the full suite passes (369 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
 - Left over: A's review of the schema commit, the event verbs, and reading `?prefill=` (see `C-TODO.md`).
 
+### C-16. Candidate portal (M16, FR-M16-01 to -05)
+- Date: 2026-12-11
+- Files:
+  - `src/server/hiring/portal.ts`:
+    - A PORTAL `LoginToken` is tied to one application: 32 random bytes with only the SHA-256 stored, valid 7 days and reusable.
+    - Every lookup goes through the token's own application.
+    - It provides the plain-word stage, the timeline and what happens next, and a view limited to a fixed list of fields.
+    - Withdrawing sets REJECTED with `withdrawn_by_candidate`, withdraws consent and emits `consent.withdrawn`.
+    - `anonymiseWithdrawn` runs after the grace period, and the copy-of-my-data export falls back while A's version is a stub.
+  - `src/server/hiring/mail.ts`: an email on every stage change except a rejection, each with a fresh portal link. Rejections use a courteous template with the recruiter's short reason. Applying through either form sends a "received" email.
+  - Pages and routes: `src/app/portal/[token]/page.tsx` (no sign-in, no-referrer, noindex), `.../data/route.ts` (JSON download) and `.../actions.ts` (withdraw)
+  - Components: `PortalTimeline.tsx`, `PortalWithdraw.tsx` (a confirmation dialog) and `PortalLinkButton.tsx` (the recruiter makes a link when there is no SMTP)
+  - The reject field on the board now says that the short reason is sent to the candidate.
+- Checked:
+  - 15 unit tests: expired and wrong-kind tokens are refused, there are only five plain words, a closed application claims no steps it never reached, the view has no evidence, score, scorecard or note fields and no internal rejection reason, withdrawing sets everything and emits both events, anonymising waits for the grace period and one failure doesn't stop the rest, and the email templates are right.
+  - 3 database tests (FR-M16-04): A's link shows only A and cannot withdraw or export B. Expired and made-up links are refused. Only the hash is stored.
+  - Browser (Chrome, phone size), as the candidate with no session:
+    - The page shows the job, "Being reviewed" and the date, with none of the forbidden words, and the referrer meta is no-referrer.
+    - The JSON download worked.
+    - The withdraw dialog closes on "Keep" and withdraws on "Yes".
+    - A bad link shows "This link does not work".
+    - axe found 0 violations on the page and in the dialog.
+  - The e2e test still passes (3 of 3). `next build` passes. The full suite passes (384 tests, 4 skipped), and so do the database tests (156). Typecheck is clean and lint has 0 errors.
+- Left over: A's anonymise and export functions, the grace period decision, and a real SMTP test (see `C-TODO.md`).
+
 ## Phase 5
 
 (nothing yet)

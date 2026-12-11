@@ -103,9 +103,12 @@ export function toPublicResult(result: IntakeResult, lang: Locale): PublicResult
   return { ok: false, error: publicError(result.error, lang), ...(result.retryAfterMs ? { retryAfterMs: result.retryAfterMs } : {}) };
 }
 
-export async function publicIntakeWith(deps: IntakeDeps, input: IntakeInput, lang: Locale): Promise<PublicResult> {
+export async function publicIntakeWith(
+  deps: IntakeDeps, input: IntakeInput, lang: Locale, onCreated?: (applicationId: string) => Promise<unknown>,
+): Promise<PublicResult> {
   const fields = { ...input.fields, source: PUBLIC_SOURCE };
   const result = await processIntake({ ...deps, store: openJobsOnly(deps.store) }, { ...input, fields });
+  if (result.ok && !result.duplicate && onCreated) await onCreated(result.applicationId).catch(() => {});
   return toPublicResult(result, lang);
 }
 
@@ -126,5 +129,6 @@ export async function submitPublicApplication(input: IntakeInput, lang: Locale):
     extract: extractText,
     emit: (verb, type, id, meta) => emit(null, verb, type, id, { ...meta, source: PUBLIC_SOURCE }),
   };
-  return publicIntakeWith(deps, input, lang);
+  // The candidate gets a "received" email with their portal link (FR-M16-01).
+  return publicIntakeWith(deps, input, lang, async (id) => (await import("./mail")).sendStageEmail(id, "APPLIED"));
 }
