@@ -2,9 +2,9 @@
 import { Check } from "lucide-react";
 import type { TimelineItem } from "@/server/hiring/portal";
 
-export function PortalTimeline({ items, closedLabel }: { items: TimelineItem[]; closedLabel?: string }) {
+export function PortalTimeline({ items, label, doneText, hereText }: { items: (TimelineItem & { text: string })[]; label: string; doneText: string; hereText: string }) {
   return (
-    <ol aria-label="Application progress" className="space-y-0">
+    <ol aria-label={label} className="space-y-0">
       {items.map((s, i) => (
         <li key={s.label} className="relative flex gap-3 pb-5 last:pb-0" aria-current={s.status === "current" ? "step" : undefined}>
           {i < items.length - 1 ? <span aria-hidden className={`absolute left-3 top-7 h-[calc(100%-20px)] w-px ${s.status === "done" ? "bg-brand" : "bg-line"}`} /> : null}
@@ -16,8 +16,8 @@ export function PortalTimeline({ items, closedLabel }: { items: TimelineItem[]; 
             {s.status === "done" ? <Check size={14} aria-hidden /> : i + 1}
           </span>
           <span className={`pt-0.5 text-[15px] ${s.status === "todo" ? "text-muted" : "font-medium text-ink"}`}>
-            {s.label === "Closed" && closedLabel && s.status === "current" ? closedLabel : s.label}
-            <span className="sr-only">{s.status === "done" ? " (done)" : s.status === "current" ? " (where your application is now)" : ""}</span>
+            {s.text}
+            <span className="sr-only">{s.status === "done" ? doneText : s.status === "current" ? hereText : ""}</span>
           </span>
         </li>
       ))}

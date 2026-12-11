@@ -10,6 +10,8 @@ import {
   WITHDRAW_GRACE_DAYS, WITHDRAW_MSG, WITHDRAWN_REASON, type WithdrawStore,
 } from "./portal";
 import { STAGES, type Stage } from "./stages";
+import en from "@/messages/en.hiring.json";
+import bn from "@/messages/bn.hiring.json";
 
 const now = new Date("2026-12-11T06:00:00Z");
 const day = 86_400_000;
@@ -124,5 +126,21 @@ describe("candidate emails", () => {
     expect(m.text).toContain(c.link);
     expect(rejectionEmail(c, "x".repeat(900)).text).not.toContain("x".repeat(301));
     expect(rejectionEmail(c, "  ").text).not.toContain("In short");
+  });
+});
+
+describe("portal text in English and Bangla (C-17)", () => {
+  it("has every step word and next-step message in both languages", () => {
+    const keys = [
+      ...["Received", "Being reviewed", "Interview", "Offer", "Closed"].map((s) => `portal.step.${s}`),
+      ...[...STAGES, "WITHDRAWN"].map((s) => `portal.next.${s}`),
+    ];
+    for (const k of keys) {
+      expect((en as Record<string, string>)[k], k).toBeTruthy();
+      expect((bn as Record<string, string>)[k], k).toBeTruthy();
+    }
+    // The English catalogue says the same as the code's own wording.
+    for (const s of STAGES) expect((en as Record<string, string>)[`portal.next.${s}`]).toBe(nextStep(s, false));
+    expect((en as Record<string, string>)["portal.next.WITHDRAWN"]).toBe(nextStep("APPLIED", true));
   });
 });

@@ -3,12 +3,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
-import { tc } from "@/lib/careers-text";
+import { BN_LEADING, tc } from "@/lib/careers-text";
 
 export function CareersFrame({ org, lang, path, children }: { org: { name: string; logoUrl?: string }; lang: Locale; path: string; children: ReactNode }) {
   const other: Locale = lang === "en" ? "bn" : "en";
   return (
-    <div lang={lang} className="min-h-dvh bg-bg">
+    <div lang={lang} className={`min-h-dvh bg-bg ${lang === "bn" ? BN_LEADING : ""}`}>
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-4">
           <Link href={lang === "bn" ? "/careers?lang=bn" : "/careers"} className="flex items-center gap-3 text-[17px] font-semibold text-ink">

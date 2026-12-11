@@ -328,4 +328,23 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
 
 ## Phase 5
 
-(nothing yet)
+### C-17. Bangla and Gate 5 check (the code parts)
+- Date: 2026-12-11
+- Files:
+  - Bangla: `portal.*` keys in `en.hiring.json` and `bn.hiring.json`.
+    - The portal page, timeline and withdraw dialog now follow `?lang=bn`, with a language switch.
+    - Dates are formatted as bn-BD.
+    - The careers and portal pages add 4 px of line height for Bangla (`BN_LEADING` in `src/lib/careers-text.ts`).
+    - The view has a new `nextKey` field.
+  - Gate 5: `docs/results/c-acceptance.md` goes row by row through FR-M9 to FR-M16, plus C's rows in M11 and M12, marking each Pass, Partial or Open with its evidence.
+- Checked:
+  - Tests:
+    - A new test checks that every step word and next-step message exists in both languages, and that the English text matches the code's own wording.
+    - The careers test also checks that the English and Bangla keys and placeholders match.
+  - Browser:
+    - The Bangla portal shows Bangla text and a Bangla date, with `lang="bn"`.
+    - The dialog is in Bangla, and the switch back to English works.
+    - Line height is 26.5 px for 15 px text.
+    - axe found 0 violations on the Bangla portal and the Bangla careers page.
+  - `next build` passes. The full suite passes (385 tests, 4 skipped). Typecheck is clean and lint has 0 errors.
+- Left over: a Bangla reader's review, bundling the font (A), the load-test rerun and pilot support (see `C-TODO.md`).

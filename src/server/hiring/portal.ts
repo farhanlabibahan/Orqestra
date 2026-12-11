@@ -54,13 +54,15 @@ export function timeline(stage: Stage): TimelineItem[] {
 }
 
 /** The only fields a portal page may carry. Kept as an explicit list so a test can check it. */
-export const PORTAL_FIELDS = ["jobTitle", "organisation", "step", "nextStep", "lastChange", "timeline", "withdrawn", "canWithdraw", "candidateName"] as const;
+export const PORTAL_FIELDS = ["jobTitle", "organisation", "step", "nextStep", "nextKey", "lastChange", "timeline", "withdrawn", "canWithdraw", "candidateName"] as const;
 export type PortalView = {
   jobTitle: string;
   organisation: string;
   candidateName: string;
   step: PortalStep;
   nextStep: string;
+  /** Message key for nextStep in the page language: portal.next.<STAGE> or portal.next.WITHDRAWN. */
+  nextKey: string;
   lastChange: Date;
   timeline: TimelineItem[];
   withdrawn: boolean;
@@ -75,6 +77,7 @@ export function toPortalView(a: { stage: Stage; stageChangedAt: Date; rejectionR
     candidateName: a.candidateName,
     step: plainStage(a.stage),
     nextStep: nextStep(a.stage, withdrawn),
+    nextKey: `portal.next.${withdrawn ? "WITHDRAWN" : a.stage}`,
     lastChange: a.stageChangedAt,
     timeline: timeline(a.stage),
     withdrawn,

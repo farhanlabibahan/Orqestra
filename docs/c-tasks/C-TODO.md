@@ -103,12 +103,13 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 
 ## Phase 5: Second half and hardening (weeks 5 to 6)
 
-### C-17. Bangla, load-test rerun, pilot support, hardening
+### C-17 leftovers (the code part is done, see C-DONE)
 
-1. Bangla strings for the portal, careers form and consent notice in `src/messages/bn.hiring.json` (and `en.hiring.json`), through A's `t(key)`. Use Noto Sans Bengali with 4 px extra line height. **A person who reads Bangla must review the strings.**
-2. Rerun the load test with the hardware stated, and update `docs/scale.md`.
-3. Support the pilot go-live and fix hiring bugs. **Features freeze at the start of day 4 of week 6.**
-4. Make sure all of C's modules meet their PRD acceptance rows (Gate 5).
+- **Bangla review, human:** a person who reads Bangla must review every value in `src/messages/bn.hiring.json` (careers and portal).
+- **Font, for A:** `Noto Sans Bengali` is in the font stack in `globals.css`, but no font file is bundled. A can add it to `public/fonts`. The extra 4 px line height for Bangla is already applied on the careers and portal pages.
+- **Load-test rerun:** rerun on the reference hardware with the agent scenario and update `docs/scale.md` (see the C-11 leftovers).
+- **Pilot support, human and time-bound:** support the go-live and fix hiring bugs. Features freeze at the start of day 4 of week 6.
+- **Gate 5:** the row-by-row check is in `docs/results/c-acceptance.md`. The rows marked Partial or Open there are the remaining work.
 
 ## Other C items
 

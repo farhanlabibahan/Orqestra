@@ -1,63 +1,88 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { PortalTimeline } from "@/components/hiring/PortalTimeline";
 import { PortalWithdraw } from "@/components/hiring/PortalWithdraw";
+import { BN_LEADING, tc } from "@/lib/careers-text";
 import { getPortalView } from "@/server/hiring/portal";
+import { localeOf } from "@/server/hiring/careers";
 
-// Candidate portal (M16). The link is the only credential; the page never shows evidence, scores, scorecards or notes.
+// Candidate portal (M16), in English or Bangla (C-17). The link is the only credential; the page never shows
+// evidence, scores, scorecards or notes.
 export const instant = false;
 export const metadata: Metadata = { title: "Your application", referrer: "no-referrer", robots: { index: false, follow: false } };
 
-const dhaka = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", year: "numeric" }).format(d);
-
-export default async function PortalPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function PortalPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ lang?: string }> }) {
   await connection();
-  const { token } = await params;
+  const [{ token }, sp] = await Promise.all([params, searchParams]);
+  const lang = localeOf(sp.lang);
+  const other = lang === "en" ? "bn" : "en";
   const r = await getPortalView(token);
+  const shell = `min-h-dvh bg-bg px-5 ${lang === "bn" ? BN_LEADING : ""}`;
+  const switcher = (
+    <Link href={`/portal/${token}${other === "bn" ? "?lang=bn" : ""}`} hrefLang={other} lang={other} className="text-[14px] text-brand-strong underline underline-offset-2">
+      {other === "bn" ? "বাংলা" : "English"}
+    </Link>
+  );
 
   if (!r.ok) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-bg px-5">
+      <main lang={lang} className={`flex items-center justify-center ${shell}`}>
         <div className="w-full max-w-[480px] rounded-card border border-line bg-surface p-8">
-          <h1 className="font-display text-[28px] leading-9 text-ink">{r.reason === "expired" ? "This link has expired" : "This link does not work"}</h1>
-          <p className="mt-3 text-[15px] leading-6 text-ink">
-            Links to your application work for 7 days. Reply to any email from the hiring team and ask for a new link.
-          </p>
+          <div className="mb-4 text-right">{switcher}</div>
+          <h1 className="font-display text-[28px] leading-9 text-ink">{tc(r.reason === "expired" ? "portal.expired" : "portal.invalid", lang)}</h1>
+          <p className="mt-3 text-[15px] leading-6 text-ink">{tc("portal.linkHelp", lang)}</p>
         </div>
       </main>
     );
   }
 
   const v = r.view;
+  const date = new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", year: "numeric" }).format(v.lastChange);
   return (
-    <main className="min-h-dvh bg-bg px-5 py-10">
+    <main lang={lang} className={`py-10 ${shell}`}>
       <div className="mx-auto w-full max-w-[560px] space-y-5">
-        <p className="text-[15px] font-semibold text-ink">{v.organisation}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[15px] font-semibold text-ink">{v.organisation}</p>
+          {switcher}
+        </div>
         <section className="rounded-card border border-line bg-surface p-6">
-          <p className="text-[14px] text-muted">Hello {v.candidateName}. Your application for</p>
+          <p className="text-[14px] text-muted">{tc("portal.hello", lang, { name: v.candidateName })}</p>
           <h1 className="mt-1 font-display text-[30px] leading-9 text-ink">{v.jobTitle}</h1>
           <dl className="mt-5 grid gap-3 text-[15px] sm:grid-cols-2">
-            <div><dt className="text-[13px] text-muted">Where it is now</dt><dd className="font-medium text-ink">{v.withdrawn ? "Withdrawn" : v.step}</dd></div>
-            <div><dt className="text-[13px] text-muted">Last change</dt><dd className="text-ink">{dhaka(v.lastChange)}</dd></div>
+            <div><dt className="text-[13px] text-muted">{tc("portal.now", lang)}</dt><dd className="font-medium text-ink">{v.withdrawn ? tc("portal.withdrawn", lang) : tc(`portal.step.${v.step}`, lang)}</dd></div>
+            <div><dt className="text-[13px] text-muted">{tc("portal.lastChange", lang)}</dt><dd className="text-ink">{date}</dd></div>
           </dl>
         </section>
 
         <section aria-labelledby="tl" className="rounded-card border border-line bg-surface p-6">
-          <h2 id="tl" className="mb-4 text-[17px] font-semibold text-ink">Progress</h2>
-          <PortalTimeline items={v.timeline} closedLabel={v.withdrawn ? "Withdrawn" : undefined} />
-          <h3 className="mt-6 text-[15px] font-semibold text-ink">What happens next</h3>
-          <p className="mt-1 text-[15px] leading-6 text-ink">{v.nextStep}</p>
+          <h2 id="tl" className="mb-4 text-[17px] font-semibold text-ink">{tc("portal.progress", lang)}</h2>
+          <PortalTimeline
+            items={v.timeline.map((i) => ({ ...i, text: i.label === "Closed" && v.withdrawn ? tc("portal.withdrawn", lang) : tc(`portal.step.${i.label}`, lang) }))}
+            label={tc("portal.progress", lang)}
+            doneText={tc("portal.done", lang)}
+            hereText={tc("portal.here", lang)}
+          />
+          <h3 className="mt-6 text-[15px] font-semibold text-ink">{tc("portal.nextTitle", lang)}</h3>
+          <p className="mt-1 text-[15px] leading-6 text-ink">{tc(v.nextKey, lang)}</p>
         </section>
 
         <section aria-labelledby="yd" className="rounded-card border border-line bg-surface p-6">
-          <h2 id="yd" className="text-[17px] font-semibold text-ink">Your data</h2>
-          <p className="mt-1 text-[14px] leading-6 text-muted">You can download what we hold about this application at any time.</p>
+          <h2 id="yd" className="text-[17px] font-semibold text-ink">{tc("portal.dataTitle", lang)}</h2>
+          <p className="mt-1 text-[14px] leading-6 text-muted">{tc("portal.dataHelp", lang)}</p>
           <div className="mt-4 flex flex-wrap gap-3">
             <a href={`/portal/${token}/data`} className="inline-flex h-10 items-center rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover" download>
-              Download a copy of my data
+              {tc("portal.download", lang)}
             </a>
-            {v.canWithdraw ? <PortalWithdraw token={token} /> : null}
+            {v.canWithdraw ? (
+              <PortalWithdraw
+                token={token}
+                text={{
+                  open: tc("portal.wd.open", lang), title: tc("portal.wd.title", lang), body: tc("portal.wd.body", lang), yes: tc("portal.wd.yes", lang),
+                  busy: tc("portal.wd.busy", lang), keep: tc("portal.wd.keep", lang), error: tc("portal.wd.error", lang),
+                }}
+              />
+            ) : null}
           </div>
         </section>
       </div>
