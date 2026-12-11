@@ -54,15 +54,13 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 - [ ] **Load test on reference hardware.** Re-run it on the Plan's hardware (1 vCPU and 2 GB for the app, plus a small Postgres) and update `docs/scale.md`.
 - [ ] **Agent scenario.** Add it to the load test once B's `runDueAgents` runs real agents.
 
-### C-12. Hiring end-to-end test and demo (M10)
+### C-12 leftovers (the code part is done, see C-DONE)
 
-Files: `e2e/hiring.spec.ts`, `.github/workflows/ci.yml`.
-
-1. Playwright test: sign in as Recruiter, create a job with criteria, add an application with a fixture resume and consent, run the evidence check (mock), open a source passage, verify it, and see the coverage change. Also check that the seeded candidate shows "4 of 6 sourced" with one Needs verification row.
-2. Add an e2e step to CI (FR-M12-01). With A, add the candidate page to the axe check (design 12).
-3. **Demo beat B (3:30 to 4:30):** candidate page "4 of 6 sourced", open a quote in the resume, show the amber item. Line to say: "The model must quote. If the quote is not in the document, we say so."
-4. **Proof tab (4:30 to 5:20):** the bias table and the model card. Say only measured numbers, or "planned".
-5. Rehearse twice with a timer. The second run is by someone who has not seen the demo.
+- **Demo beat B (3:30 to 4:30), human:** candidate page "4 of 6 sourced", open a quote in the resume, show the amber item. Line to say: "The model must quote. If the quote is not in the document, we say so."
+- **Proof tab (4:30 to 5:20), human:** the bias table and the model card. Say only measured numbers, or "planned".
+- **Rehearse twice with a timer, human.** The second run is by someone who has not seen the demo.
+- **For A:** axe's experimental rule `label-content-name-mismatch` flags the app shell's avatar button (it shows initials but is named "Account menu"). The e2e test disables that one rule; A can rename the button or keep it that way.
+- **Watch:** the new CI job `e2e` has not run on GitHub yet. It ran locally step by step; check its first run after the push.
 
 **Gate 3 check for C:** the evidence and bias result files exist and match the README, the deploy doc has been followed once, and the demo runs twice without edits.
 

@@ -183,6 +183,22 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
   - The full suite passes (318 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
 - Left over: the clean-machine test, a real compose run, the run on reference hardware and the agent scenario (see `C-TODO.md`).
 
+### C-12. Hiring end-to-end test (M10, FR-M12-01, design 12)
+- Date: 2026-12-11
+- Files:
+  - `e2e/hiring.spec.ts`: Playwright in vitest, skipped unless `E2E_BASE_URL` is set. Three tests:
+    1. A recruiter signs in, creates a job with 4 criteria, publishes it, adds an application with the fixture résumé and consent, runs the evidence check (mock) and sees "3 of 4 sourced" with no percentages. Verify stays disabled until the source passage is opened; then it verifies.
+    2. The seeded candidate shows "4 of 6 sourced" with one amber "Needs verification" row whose passage says the quote was not found. The page passes axe (WCAG 2.1 AA). Verifying the amber row gives "5 of 6 sourced".
+    3. A manager sees the review but no Verify or run buttons.
+  - `e2e/prepare.ts`: copies the demo company into a throwaway app database and gives every user one password. It refuses without `E2E_ALLOW_RESET=1` or on a non-local host.
+  - `e2e/vitest.config.mts`: runs only `e2e/`.
+  - `.github/workflows/ci.yml`: new job `e2e` (Postgres 18, demo setup, prepare, build, start, run the tests).
+- Checked:
+  - Ran the CI job's steps by hand on a fresh database and a production build: 3 of 3 tests pass. They also pass on the dev server, and pass on repeat runs because the fixture is restored afterwards.
+  - The prepare script refused when `E2E_ALLOW_RESET` was not set.
+  - The full suite passes (318 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
+- Left over: the demo beats and two timed rehearsals (human), and the first GitHub run of the `e2e` job (see `C-TODO.md`).
+
 ## Phase 4
 
 (nothing yet)

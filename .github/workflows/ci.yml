@@ -79,6 +79,49 @@ jobs:
           DATABASE_URL: postgresql://orqestra:orqestra@localhost:5432/orqestra_test
       - run: npx vitest run src/server/hiring
 
+  e2e:
+    # C-12: hiring end to end in a real browser (FR-M12-01), with the mock AI, on a throwaway database.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: orqestra
+          POSTGRES_PASSWORD: orqestra
+          POSTGRES_DB: orqestra
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U orqestra" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      AI_PROVIDER: mock
+      STORAGE_DIR: /tmp/orq-storage
+      E2E_BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm run demo:setup
+      - name: Copy the demo company into the app database
+        run: npx tsx e2e/prepare.ts
+        env:
+          E2E_ALLOW_RESET: "1"
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Start the app
+        run: |
+          nohup npm start > /tmp/app.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/sign-in && exit 0; sleep 1; done
+          cat /tmp/app.log; exit 1
+      - run: npx vitest run --config e2e/vitest.config.mts
+      - if: failure()
+        run: cat /tmp/app.log
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 30
