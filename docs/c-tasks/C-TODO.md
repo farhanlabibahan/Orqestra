@@ -25,20 +25,11 @@ Sources: `task_distribution and phase.md` (tasks C-1 to C-17), `PRD.md` (section
 
 ## Phase 2: Integrate the demo flows (Plan days 7 to 11)
 
-### C-7. Evidence evaluation set and runner (M11, FR-M11-03) — 1 day
+### C-7 leftovers
 
-Files: `evals/evidence/resumes/*` (30 files, names removed), `evals/evidence/labels.json`, `evals/evidence/run.ts`, `evals/results/evidence-<date>.json`.
-
-1. 30 resumes for one role with 6 criteria, both synthetic and from consenting volunteers with names removed. At least 10 should have Bangla text and local institutions.
-2. Two team members mark each criterion as supported or not, independently: `labels.json` holds `{ resumeId, criterionId, markerA, markerB }`.
-3. `run.ts` evaluates each resume through the production path (redaction on) and computes:
-   - quote precision, target ≥ 95%
-   - support agreement with the markers, target ≥ 85%
-   - fabrication rate before the check, target < 5%, with 0 shown as sourced after the check
-4. Write `evals/results/evidence-<date>.json` with the date, provider, model and prompt version.
-5. Ask A to add `"eval:evidence": "tsx evals/evidence/run.ts"` to `package.json`.
-
-**Done when:** the result file exists for the mock, and for the real provider once keys exist.
+- [ ] **Human marking.** Two team members fill `markerA` and `markerB` in `evals/evidence/labels.json`, working independently. The steps are in `evals/evidence/README.md`.
+- [ ] **Real provider run.** Once model keys exist, run `AI_PROVIDER=<provider> npx tsx evals/evidence/run.ts --write`.
+- [ ] **Ask A** to add `"eval:evidence": "tsx evals/evidence/run.ts"` to `package.json`.
 
 ### C-8. Evaluations API and draft-criteria button (M9, FR-M9-02, AI-21) — inside M9
 

@@ -35,6 +35,9 @@ jobs:
       - name: Mock compile eval
         run: |
           if [ -f evals/compile/run.ts ]; then AI_PROVIDER=mock npx tsx evals/compile/run.ts; else echo "evals/compile/run.ts not present yet; skipped"; fi
+      # Evidence eval with the mock: fails when anything unfound is shown as sourced (FR-M11-03).
+      - name: Evidence eval (mock)
+        run: AI_PROVIDER=mock npx tsx evals/evidence/run.ts
       - run: npm run build
       - name: Every .env.example variable is documented in docs/deploy.md
         run: |

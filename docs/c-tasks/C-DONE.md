@@ -98,6 +98,21 @@ These tasks were committed to `main` by Farhan Labib on 8 Dec 2026, in commit `1
   - The axe scan (WCAG 2.1 AA) shows 0 violations on the page and in the dialog. This included fixing the scrollable résumé text so it can be reached with the keyboard.
   - Unit tests: 3 new `findQuote` tests. The full suite passes (298 tests, 1 skipped). Typecheck is clean, and lint has 0 errors.
 
+### C-7. Evidence evaluation set and runner (M11, FR-M11-03)
+- Date: 2026-12-11
+- Files: `evals/evidence/dataset.ts`, `labels.json`, `run.ts`, `README.md`, `evals/results/evidence-2026-12-11.json`, a CI step "Evidence eval (mock)", and the test `src/server/hiring/evidence-eval.test.ts`.
+- The set:
+  - 30 synthetic résumés for the demo role (6 criteria), with names and contacts removed. 10 mix Bangla and English and name local universities.
+  - Each résumé is built from supporting sentences, related-but-not-supporting sentences, or nothing.
+  - It is deterministic, so every run uses the same 30.
+- The runner uses the production path (redaction, `runTask('evaluate')`, the core's status derivation) and needs no database.
+- Mock result (11 Dec 2026):
+  - Quote precision 100%, which is true by construction for the mock (24 of 24).
+  - Fabrication before the check 0%, and 0 items shown as sourced wrongly.
+  - Support agreement 62.8%. This is measured against the designed labels, not human marks. It is low because the mock only matches the first three words of a criterion label. **This is not a number to quote.**
+- Checked: 4 new dataset tests pass, and the full suite passes (302 tests, 1 skipped). Typecheck is clean and lint has 0 errors.
+- Left over: human marking, a real-provider run and the npm script (see `C-TODO.md`).
+
 ## Phase 2 (continued)
 
 ## Phase 3
