@@ -47,6 +47,8 @@ COPY --from=build --chown=orqestra:orqestra /app/next.config.ts ./next.config.ts
 COPY --from=build --chown=orqestra:orqestra /app/prisma ./prisma
 COPY --from=build --chown=orqestra:orqestra /app/prisma.config.ts ./prisma.config.ts
 COPY --from=build --chown=orqestra:orqestra /app/src/content ./src/content
+# The model card reads the newest evaluation results at request time.
+COPY --from=build --chown=orqestra:orqestra /app/evals/results ./evals/results
 VOLUME ["/data/storage"]
 USER orqestra
 EXPOSE 3000

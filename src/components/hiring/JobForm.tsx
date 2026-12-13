@@ -9,6 +9,7 @@ import { StatusPill } from "@/components/ui/Status";
 import { protectedWarning } from "@/server/hiring/criteria";
 import { CriteriaEditor, type EditableCriterion } from "./CriteriaEditor";
 import { inputCls, labelCls, textareaCls } from "./fields";
+import { SuggestCriteria } from "./SuggestCriteria";
 
 type Initial = {
   id?: string;
@@ -98,6 +99,14 @@ export function JobForm({ initial = BLANK }: { initial?: Initial }) {
         </div>
       </div>
 
+      {!closed ? (
+        <SuggestCriteria
+          jobTitle={v.title}
+          description={v.description}
+          current={v.criteria}
+          onDraft={(criteria) => setV((prev) => ({ ...prev, criteria }))}
+        />
+      ) : null}
       <CriteriaEditor value={v.criteria} onChange={(criteria) => setV({ ...v, criteria })} />
 
       {error ? <p role="alert" className="text-[14px] text-danger">{error}</p> : null}

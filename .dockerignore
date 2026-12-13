@@ -8,7 +8,6 @@ node_modules
 storage
 src-tauri
 e2e
-evals/results
 docs
 *.md
 !README.md
@@ -17,3 +16,5 @@ npm-debug.log*
 .DS_Store
 Dockerfile
 docker-compose.yml
+tenants
+loadtest/.sessions.json
