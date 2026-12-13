@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/ui/PageHeader";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <ComingSoon title="Reports" module="M11" phase="Phase 1" />;
+  redirect("/reports/impact");
 }
