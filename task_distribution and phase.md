@@ -2,6 +2,8 @@
 
 Source: the Orqestra Build-From-Scratch Plan (modules M1 to M22, efforts, schedule) and PRD.md. Effort days are the Plan's planning estimates. Person names are TBD, so the three people are called A, B and C.
 
+The A/B/C split is **code ownership**, not product access. Use the [three-role access architecture](docs/access-architecture.md) for new access work. It supersedes role assumptions in the phase tables; in particular, agent publication must use an independent **Super Admin** approver, not an HR Admin. A owns the shared policy and migration, while B and C consume it for agents and hiring respectively.
+
 ## 1. How the split avoids conflicts
 
 Three rules make the three branches independent.

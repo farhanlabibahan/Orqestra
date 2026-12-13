@@ -90,6 +90,8 @@ Note on the source documents: they name no font. These two were chosen by the te
 
 ### 6.1 Sidebar
 
+Use the [three-role access architecture](docs/access-architecture.md) to group destinations. Employees land in the personal portal and see their tasks, attendance and leave. HR Admins land on the HR dashboard and see HR and Hiring. Super Admins use the same HR workspace and also see a Platform section for agents, database operations, credentials and audit. Hide unauthorized destinations; the server remains responsible for enforcing access.
+
 | Part | Spec |
 |---|---|
 | Structure | Top: product name (collapsed: a one-letter mark). Middle: nav items grouped with small uppercase group labels (People, Hiring, Automation, Admin; group labels fade out when collapsed). Bottom: collapse button and the user's initials circle with menu |

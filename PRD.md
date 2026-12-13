@@ -126,41 +126,19 @@ Conflict flag: the Plan excludes vector search, while the submission form ticks 
 
 ## 3. Users and roles
 
-Six personas. Five are system roles in the Role enum (OWNER, ADMIN, MANAGER, RECRUITER, EMPLOYEE); Candidate is an external party with no account (Plan p.9, p.20, p.30).
+Orqestra has three internal roles in the target architecture: **Super Admin**, **Admin (HR)** and **Employee**. Super Admin inherits all HR and Employee permissions; Admin inherits employee self-service. Manager and recruiter are job functions, not login roles. Candidates remain external.
 
-| Persona | Description | Access |
+The [access architecture](docs/access-architecture.md) defines the full permission matrix, project structure and rollout. Its rules supersede conflicting role assignments in earlier Plan references. The deployed five-role model is not changed by this PRD update.
+
+### 3.1 Permission summary
+
+| Role | Workspace | Scope |
 |---|---|---|
-| Owner | Firm founder or head. Receives the weekly briefing in own time zone | Role OWNER |
-| Admin | Runs HR and settings. Separate from Owner so a different Admin can approve an agent its author wrote | Role ADMIN |
-| Manager | Leads a team; sees and decides for own reports | Role MANAGER |
-| Recruiter | Runs jobs, candidates, pipeline and offers | Role RECRUITER |
-| Employee | Checks in, requests leave, sees own exit case and own proposals | Role EMPLOYEE |
-| Candidate | Applies; sees status through a magic link | No account; LoginToken kind PORTAL |
+| Super Admin | HR and Platform | All HR functions plus agents, database operations, credentials, privileged roles and system audit |
+| Admin (HR) | HR | Departments, employee records, job creation and publication, hiring, organisation-wide attendance, leave decisions and offboarding |
+| Employee | Employee portal | Assigned tasks, own attendance check-in/out and history, own leave and assigned handovers |
 
-### 3.1 Permission matrix (Plan p.20)
-
-| Action | Owner | Admin | Manager | Recruiter | Employee |
-|---|---|---|---|---|---|
-| Organisation settings and policy | yes | yes | no | no | no |
-| Invite or deactivate users | yes | yes | no | no | no |
-| View all employees | yes | yes | own reports | no | self |
-| Check in or out | yes | yes | yes | yes | yes |
-| Request leave | yes | yes | yes | yes | yes |
-| Decide leave | yes | yes | own reports | no | no |
-| Open and manage exit cases | yes | yes | own reports (view, no update of tasks) | no | own case (view) |
-| Compile and dry-run agents | yes | yes | no | no | no |
-| Publish agents (must differ from author) | yes | yes | no | no | no |
-| Accept or dismiss agent proposals addressed to them | yes | yes | yes | yes | yes |
-| Jobs, candidates, pipeline | yes | yes | view | yes | no |
-| Verify AI evidence | yes | yes | no | yes | no |
-| Offers: create | yes | yes | no | yes | no |
-| Offers: approve | yes | yes | no | no | no |
-| API keys and webhooks | yes | yes | no | no | no |
-| Audit log | yes | yes | no | no | no |
-
-A single-person firm needs two accounts to publish an agent; the setup page offers to create a second Admin (Plan p.20).
-
-Notes on matrix gaps: the Plan shows Manager task update on exit cases as "no" in the matrix, while section 6.5 has the Manager or Admin assign a successor (p.26). Treated as an internal inconsistency of the Plan (section 14.3, row P-06).
+Where agent publication requires a reviewer distinct from the author, that reviewer must be another Super Admin. An HR Admin does not inherit agent-management permissions.
 
 ### 3.2 Candidate rights (Plan p.30)
 
@@ -799,7 +777,9 @@ The Plan says to use the current stable release of each and to pin exact version
 
 The stack conflicts with the form on the database (row C-03).
 
-### 10.2 Repository layout (Plan p.7-8)
+### 10.2 Repository layout
+
+The [three-workspace directory map](docs/access-architecture.md#project-structure) is the target for signed-in routes and server modules. The original plan layout below records the starting point; the role change does not require separate web or desktop apps.
 
 ```
 orqestra/
