@@ -140,6 +140,10 @@ The [access architecture](docs/access-architecture.md) defines the full permissi
 
 Where agent publication requires a reviewer distinct from the author, that reviewer must be another Super Admin. An HR Admin does not inherit agent-management permissions.
 
+A confirmed hire starts Employee onboarding. A Super Admin provisions the new Employee’s company identity and also provisions HR Admin accounts. Both sign in with their issued company email after setting their password via a single-use activation link or completing the company identity provider’s setup. See [company account provisioning](docs/access-architecture.md#company-account-provisioning); it supersedes the onboarding actor in FR-M1-04.
+
+The Super Admin web workspace includes a private [`/logbook`](docs/access-architecture.md#web-logbook) for tracing provisioning, sign-in and operational failures by reference ID without exposing credentials or raw request data. Acceptance: an HR Admin and an Employee are denied even when opening the route directly; a Super Admin can find a failed invite delivery by its reference ID and sees neither the invite link nor any secret.
+
 ### 3.2 Candidate rights (Plan p.30)
 
 A candidate can see job title, stage in plain words (Received, Being reviewed, Interview, Offer, Closed), date of last change, and two actions: withdraw and request a copy of own data. A candidate never sees scores, evidence, scorecards or notes.
@@ -217,7 +221,7 @@ Format: ID, requirement, acceptance criterion. Every acceptance criterion is tes
 | FR-M1-01 | First-run page `/setup` is available only while Organisation has zero rows; it creates the organisation, the policy row with defaults, and the Owner account; afterwards the route returns 404 | On an empty database `/setup` works once; on a second request it returns 404 |
 | FR-M1-02 | The setup page offers to create a second Admin | Second Admin can be created at setup |
 | FR-M1-03 | Credentials sign-in through Auth.js with bcryptjs at cost 12, signed JWT sessions of 12 hours, with user id, role and locale in the token | Token carries id, role, locale; session expires at 12 hours |
-| FR-M1-04 | Invite flow: Admin adds an employee; server creates a User with no password and a LoginToken of kind INVITE (random 32 bytes, only SHA-256 stored, 72-hour expiry); the link `/set-password?token=...` sets the password and marks the token used. Reset reuses the same table with kind RESET | An expired or used token is rejected; only the hash is in the database |
+| FR-M1-04 | Company account onboarding: HR confirms a hire and requests provisioning; a Super Admin provisions the company identity and issues the Employee invite. A Super Admin also provisions HR Admin accounts directly. For app-managed passwords, `/set-password?token=...` consumes an INVITE LoginToken (random 32 bytes, only SHA-256 stored, 72-hour expiry). Reset uses kind RESET. See [company account provisioning](docs/access-architecture.md#company-account-provisioning) for SSO and mailbox setup. | Both roles sign in with the issued company email; an expired, revoked, or used activation link is rejected; no reusable password is emailed |
 | FR-M1-05 | Throttle: five failed sign-ins per email and per IP in 15 minutes produce a short lock. In-memory counter is acceptable for one deployment and is noted in the deploy doc | Sixth attempt inside the window is refused; deploy doc contains the note |
 | FR-M1-06 | Users are deactivated, never deleted; `active = false` blocks sign-in and records stay for the audit log | Deactivated user cannot sign in; their events remain |
 | FR-M1-07 | Organisation settings and work policy: timezone, workStart, graceMinutes, standardHours, weekendDays, aiDailyCallCap. Defaults: Asia/Dhaka, 09:30, 15, 8, Friday and Saturday (days 5 and 6), 200 | Defaults seeded as stated; Admin and Owner can edit; others cannot |

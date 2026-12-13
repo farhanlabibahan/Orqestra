@@ -13,13 +13,28 @@ This is the target product architecture. It supersedes the original five-role mo
 | View offboarding and complete assigned handover work | Own case or assigned tasks | Manage HR offboarding | All HR capabilities |
 | Manage employee records, departments, HR policy and holidays | No | Yes | Yes |
 | Create, edit, publish and close jobs; manage candidates and hiring stages | No | Yes | Yes |
-| Manage accounts and roles | No | Invite and manage Employee accounts only | Manage all accounts and role assignments; protect the last active Super Admin |
+| Provision company identities and assign roles | No | Request Employee provisioning after confirming a hire; manage Employee HR records | Issue Employee and HR Admin accounts; manage role assignments and protect the last active Super Admin |
 | Create, edit, test, publish, disable and monitor agents | No | No | Yes; retain independent approval where required |
 | Manage database settings, backups, restores, exports and retention | No | No | Yes, through audited and validated operations |
 | Add, rotate/edit or revoke credentials and integration settings | No | No | Yes; secret values are write-only in the UI |
 | Manage platform settings and view the system audit log | No | No | Yes |
 
 Manager and recruiter remain job functions or employee record attributes, not login roles. Candidates are external: public job/application pages and narrowly scoped candidate links do not confer any internal role.
+
+## Company account provisioning
+
+1. **Employee:** HR confirms the candidate is hired, not merely shortlisted, and opens an onboarding request linked to the hiring record. A Super Admin approves it and issues the Employee’s unique company email and account. Repeating approval does not create a second account.
+2. **Admin (HR):** A Super Admin explicitly creates the HR Admin account and assigns its company email; this does not go through candidate hiring. The invite recipient cannot choose or elevate their role.
+3. **First sign-in:** A Super Admin provisions the company identity through the configured company mail/identity provider (or confirms an existing mailbox). Creating an Orqestra user alone does not create a mailbox. Send the company address and a short-lived, single-use activation link to the verified onboarding contact, so a new hire need not access an unopened mailbox. Do not send a reusable password. For app-managed passwords, `/set-password` consumes the hashed invite token atomically; for company SSO, the provider handles credential setup and Orqestra matches the verified company address to the provisioned account. No sign-in before activation; no SSO auto-provisioning.
+4. **After activation:** Both roles enter through `/sign-in` with their company identity. Employees land at `/portal`; HR Admins land at `/dashboard`. Record pending, sent, activated, failed and revoked states. Show delivery failure and allow an authorized resend that invalidates the prior link. Revocation or offboarding disables sign-in and invalidates active sessions. Never show passwords or activation links in diagnostic logs.
+
+## Web logbook
+
+`/logbook` is a signed-in, **Super Admin-only** web page in the Platform section. Enforce the same server-side permission on its event query as on its page. Keep it separate from `/audit`: the logbook answers **what failed and where**; the audit trail answers **who did what**.
+
+- Record structured events for onboarding/provisioning, invite delivery, activation, authentication, and failures in agent jobs, integrations, or database operations. Store timestamp, subsystem, event code, severity, outcome, correlation/reference ID and an internal actor or target ID only when needed.
+- Show newest entries first, with filters for date, severity and subsystem, and lookup by reference ID. Error screens show a safe reference ID that can be copied into the logbook; they do not reveal implementation details.
+- Allowlist fields before storage. Never collect passwords, invitation or reset links, tokens, cookies, API keys, database connection strings, raw request bodies, or candidate/employee sensitive information. Use bounded retention and pagination; viewing or exporting diagnostic data must not bypass access controls. Logbook failures must not block the application workflow being diagnosed.
 
 ## Project structure
 
@@ -35,6 +50,7 @@ src/
       (hr)/                     /dashboard, /employees, /attendance, /leave/team, /exit, /hiring
         departments/            /departments; HR can create, edit and manage departments
       (super-admin)/            /agents, /audit, /settings/data, /settings/credentials
+        logbook/                /logbook; private operational troubleshooting
         settings/database/      /settings/database; operational controls, not an arbitrary SQL console
     api/                        public, user-session and service endpoints with separate guards
   components/                   shared UI plus employee, HR and platform feature components
@@ -43,7 +59,7 @@ src/
     auth.ts, guard.ts           resolve active accounts and enforce permissions server-side
     hr/, hiring/                HR operations, reusable by both admin tiers
     agents/, ai/                agent lifecycle and provider adapters
-    platform/                   privileged accounts, credentials and database operations
+    platform/                   company-account provisioning, credentials, database operations, logbook
 prisma/                         schema, role migration and seeds
 e2e/                            tests for each real role and their access boundaries
 ```
