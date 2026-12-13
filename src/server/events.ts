@@ -37,6 +37,12 @@ export const EVENT_VERBS = [
   "consent.granted",
   "consent.withdrawn",
   "briefing.sent",
+  "leave.cancelled",
+  "exit.successor.accepted",
+  "data.exported",
+  "data.anonymised",
+  "retention.run",
+  "user.oidc_linked",
 ] as const;
 
 export type EventVerb = (typeof EVENT_VERBS)[number];

@@ -31,7 +31,7 @@ export function AttendanceChart({ series }: { series: Point[] }) {
 
   return (
     <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Attendance for the last working days">
+      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="group" aria-label="Attendance for the last working days">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--color-brand)" stopOpacity="0.22" />
@@ -81,6 +81,7 @@ export function AttendanceChart({ series }: { series: Point[] }) {
             onFocus={() => setActive(i)}
             onBlur={() => setActive(null)}
             tabIndex={0}
+            role="img"
             aria-label={`${series[i].full}: ${series[i].present} present, ${series[i].late} late`}
           />
         ))}

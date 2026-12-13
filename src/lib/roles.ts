@@ -43,6 +43,12 @@ export const PERMISSIONS = {
   "attendance.check_in": [],
   "attendance.view_team": ["OWNER", "ADMIN", "MANAGER"],
   "hiring.manage": ["OWNER", "ADMIN", "RECRUITER"],
+  "leave.request": [],
+  "leave.decide": ["OWNER", "ADMIN", "MANAGER"],
+  "leave.view_all": ["OWNER", "ADMIN"],
+  "exit.manage": ["OWNER", "ADMIN"],
+  "exit.view": ["OWNER", "ADMIN", "MANAGER", "EMPLOYEE"],
+  "data.manage": ["OWNER", "ADMIN"],
 } as const satisfies Record<string, readonly RoleName[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

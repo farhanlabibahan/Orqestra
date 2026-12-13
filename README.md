@@ -1,6 +1,6 @@
 # Orqestra
 
-An HR and hiring workspace for small firms. Phase 0 (skeleton) is in place: the app shell, navigation, design tokens, Prisma schema, shared interfaces and a Tauri desktop shell. Feature modules come in Phase 1 onward.
+An HR and hiring workspace for small firms: people, attendance, leave, exit handover, hiring with evidence-based screening, and agents that watch for problems. A Next.js web app with a Tauri desktop shell.
 
 Source documents: `Orqestra Build-From-Scratch Plan.pdf`, `PRD.md`, `design.md`, `task_distribution and phase.md`.
 
@@ -8,37 +8,55 @@ Source documents: `Orqestra Build-From-Scratch Plan.pdf`, `PRD.md`, `design.md`,
 
 ```bash
 npm install
-cp .env.example .env        # fill in the secrets
-npx prisma generate
-npm run dev                 # http://localhost:3000
-npm test                    # unit tests, no database needed
+cp .env.example .env          # fill in DATABASE_URL, AUTH_SECRET, CRON_SECRET, APP_URL
+npx prisma migrate deploy     # needs a PostgreSQL database
+npm run dev                   # http://localhost:3000, opens the welcome and company setup
+```
+
+On a new database the first screen is the company setup (company details, your account, optionally a second admin). To look around first, press "Explore the demo company": a separate demo database with a 40-person company (`npm run demo:setup` creates it once).
+
+```bash
+npm test                      # unit tests, no database needed
+npm run e2e                   # browser tests on a throwaway database: roles, leave privacy, accessibility
 npm run build
 ```
 
+`npm run e2e` needs PostgreSQL (from `DATABASE_URL`) and a Chromium for Playwright (`npx playwright install chromium`; set `PW_CHROMIUM_PATH` to use a browser you already have). It creates its own database, starts the app on it, and removes both afterwards.
+
 ## Desktop app (Tauri)
 
-The desktop window loads the Next.js app by URL (design.md 9.3, option A). Run `npm run dev` first, then:
+The desktop window loads the Next.js app by URL (design.md 9.3, option A).
 
 ```bash
-npm run tauri:dev           # starts the web app if needed, opens the window
-ORQESTRA_URL=https://your-deployment npm run tauri:dev   # any other server
-npm run tauri:build         # packaged app
+npm run tauri:dev             # starts the web app if needed, opens the window
+ORQESTRA_URL=https://your-deployment npm run tauri:dev
+npm run tauri:build           # packaged app
 ```
 
-Requires the Rust toolchain (rustup). The window's capability grants only `core:default` and only to the local app origin.
+Requires the Rust toolchain (rustup).
 
-## Phase 0 status
+## What is built
 
-- Next.js 16 (App Router), Tailwind v4 with the design tokens in `src/app/globals.css`, micro1 as the primary font.
-- Sidebar with grouped navigation, collapse (Ctrl/Cmd+B, saved), compact drawer.
-- Stub routes for every module page; each names the module that builds it.
-- Prisma schema (complete, Plan section 4 plus `LoginToken` and `Attendance.late`), validated and generated. No migration yet (needs a database).
-- Typed interfaces that the three builders code against (`src/server/*`, `src/lib/*`).
-- Cron route `/api/cron/agents` (bearer `CRON_SECRET`), `/api/cron/retention`, `/api/health`.
-- Tests: 16 passing. CI runs lint, typecheck, test and build.
+| Area | Where | Notes |
+|---|---|---|
+| Company setup, sign-in, invites, roles, settings, audit log | `src/app/setup`, `src/server/auth*`, `src/lib/roles.ts` | Signed-cookie sessions, 12 hours. Five failed sign-ins per email and per IP lock for 15 minutes (in memory, see `docs/deploy.md`). |
+| Employees, attendance, leave, exit workspace | `src/server/hr`, `src/lib/hr-policy.ts`, `src/lib/leave-rules.ts` | Rules are pure functions with unit tests; Friday and Saturday are the default weekend. |
+| Data rights (export, anonymise, retention) | `src/server/rights.ts` | Admin page at Settings, Data rights. |
+| Single sign-on (OpenID Connect) and calendar feed | `src/server/oidc*.ts`, `src/server/ics-feed.ts` | SSO is off until `OIDC_*` is set; people must already have an account. |
+| Bangla and English | `src/lib/i18n.ts`, `src/messages` | Attendance, leave and exit are translated. Needs review by a native speaker. |
+| AI layer and agent compiler | `src/server/ai`, `src/server/agents` | Mock provider by default; no screen uses the compiler yet. |
+| Jobs and applications | `src/server/hiring`, `src/app/(app)/hiring` | Consent is required; PDF and DOCX résumés are read and chunked. |
 
-Not yet: sign-in (Auth.js), the first-run `/setup` logic, database migrations, seed data, and the micro1 font file (see `public/fonts/README.md`).
+Per-area notes and the requirement rows each one covers are in `docs/results/`:
+`a-exit.md`, `a-data-rights.md`, `a-oidc.md`, `a-bangla.md`, `b-phase1.md`, `c-phase1.md`.
+
+## Known differences from the plan
+
+- Sessions use the app's own signed cookie, not Auth.js; OIDC is implemented directly, so the Auth.js adapter tables were not added.
+- `npm run seed` adds nothing to a real database (the demo seed wipes tables). Use `npm run seed:demo` for the demo company.
+- Real AI providers (HTTP, Anthropic, Ollama) were only tested against a fake endpoint.
+- The Docker image and the CI workflow have not been run.
 
 ## Layout
 
-See `task_distribution and phase.md` section 3 for who owns each folder.
+See `task_distribution and phase.md` section 3 for who owns each folder. Design tokens (aqua blue palette) are in `src/app/globals.css` and `design.md`.

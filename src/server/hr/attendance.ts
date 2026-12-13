@@ -157,11 +157,11 @@ async function assertCanView(actor: { id: string; role: string }, employeeId: st
 export type TeamLine = { employeeId: string; name: string; title: string; status: DayStatus; checkIn: string | null };
 
 /** Today for everyone the viewer may see: all staff for Owner/Admin, the reporting tree for a Manager. */
-export async function getTeamToday(): Promise<TeamLine[]> {
+export async function getTeamToday(dateIso?: string): Promise<TeamLine[]> {
   const actor = await requireRole(...rolesFor("attendance.view_team"));
   const [policy, holidays] = await Promise.all([getPolicy(), getHolidaySet()]);
   const now = new Date();
-  const date = localDate(now, policy);
+  const date = dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso) ? dateIso : localDate(now, policy);
   const all = await db.employee.findMany({
     where: { status: { not: "EXITED" } },
     select: { id: true, managerId: true, title: true, user: { select: { name: true } } },

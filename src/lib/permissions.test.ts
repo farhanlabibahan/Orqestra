@@ -15,6 +15,12 @@ describe("permissions matrix", () => {
     "attendance.check_in": [...ROLES],
     "attendance.view_team": ["OWNER", "ADMIN", "MANAGER"],
     "hiring.manage": ["OWNER", "ADMIN", "RECRUITER"],
+    "leave.request": [...ROLES],
+    "leave.decide": ["OWNER", "ADMIN", "MANAGER"],
+    "leave.view_all": ["OWNER", "ADMIN"],
+    "exit.manage": ["OWNER", "ADMIN"],
+    "exit.view": ["OWNER", "ADMIN", "MANAGER", "EMPLOYEE"],
+    "data.manage": ["OWNER", "ADMIN"],
   };
 
   it("matches the table for every role and permission", () => {

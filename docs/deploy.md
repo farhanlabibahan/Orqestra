@@ -73,6 +73,10 @@ Use a managed PostgreSQL and any Node 22 host. Set the variables below, then run
 | `AI_MODEL_EVALUATE` | no | provider default | Model used for evidence-checked review. |
 | `AI_MODEL_CRITERIA` | no | provider default | Model used to draft job criteria. |
 | `SMTP_URL` | no | none | Outgoing email, for example `smtp://mailhog:1025`. Unset means no email is sent. |
+| `OIDC_ISSUER` | no | none | Issuer URL of an OpenID Connect provider. With the next two, the sign-in page shows a single sign-on button. People must already have an account; the provider never creates one. |
+| `OIDC_CLIENT_ID` | no | none | Client ID registered with the provider. The redirect address is `APP_URL/api/auth/oidc/callback`. |
+| `OIDC_CLIENT_SECRET` | no | none | Client secret for the provider. |
+| `OIDC_NAME` | no | `Single sign-on` | Label on the sign-in button. |
 | `STORAGE_DRIVER` | no | `local` | `local` stores files on disk. `s3` is not built yet. |
 
 Also read by the app, not in `.env.example`: `STORAGE_DIR` (folder for uploads; Compose sets `/data/storage`, default `./storage`), `POSTGRES_PASSWORD` (Compose only).

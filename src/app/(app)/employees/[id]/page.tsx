@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { NoAccess } from "@/components/ui/NoAccess";
@@ -13,6 +14,7 @@ import { assignableRoles, can } from "@/lib/roles";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { getMonth } from "@/server/hr/attendance";
+import { leaveBalancesFor } from "@/server/hr/leave";
 import { getEmployee, listDepartments, listEmployees } from "@/server/hr/employees";
 import { getPolicy } from "@/server/hr/policy";
 
@@ -29,11 +31,13 @@ export default async function EmployeePage({ params, searchParams }: { params: P
   const canManage = can("employees.manage", session?.user.role as never);
   const policy = await getPolicy();
   const ym = isMonth(sp.month) ? sp.month : localDate(new Date(), policy).slice(0, 7);
-  const [month, departments, people, raw] = await Promise.all([
+  const [month, departments, people, raw, balances, exitCase] = await Promise.all([
     getMonth(id, ym),
     listDepartments(),
     listEmployees(),
     db.employee.findUnique({ where: { id }, select: { departmentId: true, managerId: true, startDate: true } }),
+    leaveBalancesFor(id),
+    db.exitCase.findFirst({ where: { employeeId: id }, orderBy: { createdAt: "desc" }, select: { id: true, state: true, lastWorkingDay: true } }),
   ]);
 
   return (
@@ -69,6 +73,30 @@ export default async function EmployeePage({ params, searchParams }: { params: P
             <AccountActions userId={emp.userId} employeeId={id} active={emp.active} invited={emp.invited} isOwner={emp.role === "OWNER"} isSelf={emp.userId === session?.user.id} />
           </Card>
         </>
+      ) : null}
+
+      <Card>
+        <h2 className="mb-4 text-[17px] font-semibold text-ink">Leave this year</h2>
+        <dl className="grid gap-4 sm:grid-cols-4">
+          {balances.map((b) => (
+            <div key={b.typeId}>
+              <dt className="text-[13px] text-muted">{b.name}</dt>
+              <dd className="text-[17px] tabular-nums text-ink">{b.limited ? `${b.remaining} of ${b.allowance} left` : `${b.used} taken`}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+
+      {exitCase ? (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[17px] font-semibold text-ink">Exit</h2>
+              <p className="text-[14px] text-muted">Last working day {exitCase.lastWorkingDay.toISOString().slice(0, 10)}</p>
+            </div>
+            <Link href={`/exit/${exitCase.id}`} className="text-brand-strong underline underline-offset-4">Open the exit case</Link>
+          </div>
+        </Card>
       ) : null}
 
       <MonthView ym={ym} base={`/employees/${id}`} lines={month.lines} summary={month.summary} tz={policy.timezone} />
