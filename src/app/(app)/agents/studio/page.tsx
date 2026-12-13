@@ -1,5 +1,36 @@
-import { ComingSoon } from "@/components/ui/PageHeader";
+import { agentText } from "@/lib/agent-text";
+import { connection } from "next/server";
+import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { NoAccess } from "@/components/ui/NoAccess";
+import { AgentStudio } from "@/components/agents/AgentStudio";
+import { ADMIN_ROLES } from "@/lib/roles";
+import { COMPILE_EXAMPLES } from "@/server/ai/providers/fixtures";
+import { db } from "@/server/db";
+import { Forbidden, requireRole } from "@/server/guard";
 
-export default function Page() {
-  return <ComingSoon title="Agent Studio" module="M7" phase="Phase 1" />;
+export const instant = false;
+
+export default async function StudioPage({ searchParams }: { searchParams: Promise<{ agent?: string }> }) {
+  await connection();
+  let locale = "en";
+  try {
+    locale = (await requireRole(...ADMIN_ROLES)).locale;
+  } catch (error) {
+    if (error instanceof Forbidden) return <NoAccess />;
+    throw error;
+  }
+  const tr = (text: string, values?: Record<string, string | number>) => agentText(locale, text, values);
+  const { agent } = await searchParams;
+  const existing = agent ? await db.agentDefinition.findUnique({
+    where: { id: agent },
+    select: { id: true, builtin: true, versions: { orderBy: { number: "desc" }, take: 1, select: { request: true } } },
+  }) : null;
+  if (agent && (!existing || existing.builtin)) notFound();
+  return (
+    <div lang={locale}>
+      <PageHeader title={tr("Agent Studio")} />
+      <AgentStudio locale={locale} examples={COMPILE_EXAMPLES.map(({ request }) => request)} agentId={existing?.id} initialRequest={existing?.versions[0]?.request} />
+    </div>
+  );
 }

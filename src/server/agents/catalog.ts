@@ -13,6 +13,8 @@ export type CatalogField = {
   /** Database column path. Used by the executor only; NEVER sent to a model. */
   column: string;
   type: FieldType;
+  /** PostgreSQL date, represented by Prisma as midnight UTC for the calendar day. */
+  calendarDate?: true;
   /** Operators a condition on this field may use. Empty means display-only. */
   ops: readonly AgentOp[];
   values?: readonly string[];
@@ -40,6 +42,7 @@ export const CATALOG: Record<AgentSource, CatalogSource> = {
       workDate: {
         column: "workDate",
         type: "date",
+        calendarDate: true,
         ops: ["is_today", "older_than_days"],
         description: "the working day of the record",
       },
@@ -76,6 +79,7 @@ export const CATALOG: Record<AgentSource, CatalogSource> = {
       startDate: {
         column: "startDate",
         type: "date",
+        calendarDate: true,
         ops: ["due_within_working_days", "is_today"],
         description: "first day of leave",
       },
@@ -125,12 +129,14 @@ export const CATALOG: Record<AgentSource, CatalogSource> = {
       dueOn: {
         column: "dueOn",
         type: "date",
+        calendarDate: true,
         ops: ["due_within_working_days", "older_than_days"],
         description: "due date of the task",
       },
       lastWorkingDay: {
         column: "case.lastWorkingDay",
         type: "date",
+        calendarDate: true,
         ops: ["due_within_working_days", "older_than_days"],
         description: "last working day of the person who is leaving",
       },
@@ -312,7 +318,7 @@ export function validateAgainstCatalog(spec: AgentSpec, opts: ValidateOptions = 
 
   spec.conditions.forEach((c, i) => {
     const idx = `Condition ${i + 1}`;
-    const f = src.fields[c.field];
+    const f = Object.hasOwn(src.fields, c.field) ? src.fields[c.field] : undefined;
     if (!f || f.ops.length === 0) {
       const usable = Object.entries(src.fields).filter(([, x]) => x.ops.length > 0).map(([k]) => k);
       out.push(`${idx}: "${c.field}" is not a field of ${spec.source}; use one of ${usable.join(", ")}.`);

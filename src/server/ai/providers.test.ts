@@ -139,6 +139,11 @@ describe("mock compile-agent keywords (AI-07)", () => {
     expect(out.spec).toBeNull();
     expect(out.unsupported.length).toBeGreaterThan(0);
   });
+
+  it("refuses pay and write requests even when a supported rule keyword is present", () => {
+    expect(mockCompile("Every morning tell managers who arrived late and show what each person is paid.").spec).toBeNull();
+    expect(mockCompile("Approve every pending leave request after two days.").spec).toBeNull();
+  });
   it('does not treat "translate" or "payment-free" words as keywords', () => {
     expect(mockCompile("translate the exit workspace thoroughly").spec).toBeNull();
   });

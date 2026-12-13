@@ -1,6 +1,7 @@
 // Employee and account writes and reads (Plan 6.2, FR-M1-03/04/06, FR-M2). Owner: Person A.
 // createEmployee keeps its Phase 0 signature (B's CSV importer calls it).
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { descendants, wouldCreateLoop } from "@/lib/org-tree";
 import { assignableRoles, rolesFor, type RoleName } from "@/lib/roles";
 import { db } from "@/server/db";
@@ -35,24 +36,48 @@ export async function createEmployee(input: EmployeeInput): Promise<{ id: string
     if (!mgr) throw new EmployeeError("Choose a manager from the list.");
   }
 
-  const emp = await db.$transaction(async (tx) => {
-    const user = await tx.user.create({ data: { email: v.email, name: v.name, role: v.role, active: true } });
-    return tx.employee.create({
-      data: {
-        userId: user.id,
-        title: v.title,
-        departmentId: v.departmentId || null,
-        managerId: v.managerId || null,
-        startDate: new Date(`${v.startDate}T00:00:00Z`),
-      },
-    });
-  });
+  const emp = await db.$transaction((tx) => createEmployeeIn(tx, v));
   await emit(actor.id, "employee.created", "Employee", emp.id, { role: v.role });
 
   const { link } = await createLoginToken("INVITE", emp.userId);
   await emit(actor.id, "user.invited", "User", emp.userId);
   const mail = await sendMail(v.email, "You are invited to Orqestra", `Hello ${v.name},\n\nSet your password here (the link works for 72 hours):\n${link}\n`);
   return { id: emp.id, inviteLink: link, emailed: mail.sent };
+}
+
+/** Shared record creation for the interactive flow and authenticated bulk transactions. */
+export async function createEmployeeIn(
+  client: Pick<Prisma.TransactionClient, "user" | "employee">,
+  input: EmployeeInput,
+) {
+  const v = Input.parse(input);
+  const user = await client.user.create({ data: { email: v.email, name: v.name, role: v.role, active: true } });
+  return client.employee.create({
+    data: {
+      userId: user.id,
+      title: v.title,
+      departmentId: v.departmentId || null,
+      managerId: v.managerId || null,
+      startDate: new Date(`${v.startDate}T00:00:00Z`),
+    },
+  });
+}
+
+/** Import identity and employment fields while preserving account roles and credentials. */
+export async function updateImportedEmployeeIn(
+  client: Pick<Prisma.TransactionClient, "user" | "employee">,
+  id: string,
+  input: { name: string; title: string; departmentId: string | null; managerId: string | null; startDate: string },
+) {
+  const record = await client.employee.update({
+    where: { id },
+    data: {
+      title: input.title, departmentId: input.departmentId, managerId: input.managerId,
+      startDate: new Date(`${input.startDate}T00:00:00Z`),
+    },
+    select: { userId: true },
+  });
+  await client.user.update({ where: { id: record.userId }, data: { name: input.name } });
 }
 
 const Update = z.object({

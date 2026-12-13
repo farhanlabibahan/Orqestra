@@ -1,6 +1,6 @@
 // Candidate and application writes (Plan 7.2). Owner: Person C.
 // Consumed by B's CSV importer (M21). Signatures are frozen.
-import { Prisma } from "@prisma/client";
+import { Prisma, type ApplicationStage } from "@prisma/client";
 import { requireRole } from "@/server/guard";
 import { db } from "@/server/db";
 
@@ -9,17 +9,17 @@ export async function upsertCandidate(input: { email: string; name: string; phon
   return upsertCandidateIn(db, input);
 }
 
-/** Same logic on any client or transaction. Existing candidates keep their name; a missing phone is filled in. */
+/** Existing candidates keep their name unless the confirmed import supplies an updated name. */
 export async function upsertCandidateIn(
   client: Pick<Prisma.TransactionClient, "candidate">,
-  input: { email: string; name: string; phone?: string },
+  input: { email: string; name: string; phone?: string; updateName?: boolean },
 ): Promise<{ id: string }> {
   const email = input.email.trim().toLowerCase();
   const phone = input.phone?.trim() || undefined;
   const row = await client.candidate.upsert({
     where: { email },
     create: { email, name: input.name.trim(), phone },
-    update: phone ? { phone } : {},
+    update: { ...(phone ? { phone } : {}), ...(input.updateName ? { name: input.name.trim() } : {}) },
     select: { id: true },
   });
   return { id: row.id };
@@ -33,14 +33,14 @@ export async function createApplication(input: { jobId: string; candidateId: str
 
 export async function createApplicationIn(
   client: Pick<Prisma.TransactionClient, "application">,
-  input: { jobId: string; candidateId: string; source?: string },
+  input: { jobId: string; candidateId: string; source?: string; stage?: ApplicationStage },
 ): Promise<{ id: string }> {
   const where = { jobId_candidateId: { jobId: input.jobId, candidateId: input.candidateId } };
   const found = await client.application.findUnique({ where, select: { id: true } });
   if (found) return found;
   try {
     return await client.application.create({
-      data: { jobId: input.jobId, candidateId: input.candidateId, source: input.source },
+      data: { jobId: input.jobId, candidateId: input.candidateId, source: input.source, stage: input.stage },
       select: { id: true },
     });
   } catch (e) {
@@ -50,4 +50,17 @@ export async function createApplicationIn(
     }
     throw e;
   }
+}
+
+/** Apply a historical stage during a confirmed CSV import. Interactive moves use moveStage. */
+export async function updateImportedApplicationStageIn(
+  client: Pick<Prisma.TransactionClient, "application">,
+  applicationId: string,
+  stage: ApplicationStage,
+  now: Date,
+): Promise<void> {
+  await client.application.updateMany({
+    where: { id: applicationId, stage: { not: stage } },
+    data: { stage, stageChangedAt: now },
+  });
 }

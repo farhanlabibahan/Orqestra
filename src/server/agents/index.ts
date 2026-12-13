@@ -1,12 +1,13 @@
 // Agent runtime entry points that the cron route calls (Plan 8.8, 8.14, 5.4).
-// Owner: Person B. PHASE 0 STUBS with frozen signatures.
+import { runDueAgents as runScheduler } from "./scheduler";
+import { deliverDueWebhooks } from "./webhooks";
+import { synchronizeStageAgeAgents } from "./bottlenecks";
 
-/** Runs every PUBLISHED scheduled agent that is due (max 20 agents, 50 s budget). */
 export async function runDueAgents(): Promise<{ ran: number }> {
-  return { ran: 0 };
+  const [result] = await Promise.all([
+    synchronizeStageAgeAgents().catch(() => console.error("Stage-age rules could not be updated.")).then(() => runScheduler()),
+    deliverDueWebhooks().catch(() => console.error("The webhook queue could not be processed.")),
+  ]);
+  return result;
 }
-
-/** Emails each Owner a weekly summary at 08:00 Sunday in the Owner's zone. */
-export async function sendWeeklyBriefing(): Promise<{ sent: number }> {
-  return { sent: 0 };
-}
+export { sendWeeklyBriefing } from "./briefing";
