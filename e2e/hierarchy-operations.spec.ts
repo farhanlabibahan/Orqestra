@@ -8,18 +8,24 @@ describe.skipIf(!enabled)("three workspace operations", () => {
   beforeAll(async () => { browser = await launch(); });
   afterAll(async () => { await browser?.close(); });
 
-  it("lets a Super Admin create a draft without running an agent", async () => {
+  it("lets a Super Admin dry-run a draft without publishing it", async () => {
     const { ctx, page } = await signedIn(browser, USERS.owner);
     const db = createClient(process.env.DATABASE_URL!);
     try {
       await page.goto(`${BASE}/agents/studio`, { waitUntil: "domcontentloaded" });
       const request = "Tell the manager when someone who is leaving soon still has a handover nobody has accepted.";
-      await page.getByLabel("What should this agent check?").fill(request);
-      await page.getByRole("button", { name: "Prepare draft" }).click();
-      await page.getByRole("status").filter({ hasText: "Draft saved:" }).waitFor();
+      await page.getByLabel("What should the agent look for?").fill(request);
+      await page.getByRole("button", { name: "Compile" }).click();
+      await expect.poll(async () => ({
+        preview: await page.getByRole("button", { name: "Run dry run", exact: true }).count(),
+        errors: (await page.getByRole("main").getByRole("alert").allTextContents()).map((text) => text.trim()).filter(Boolean),
+      }), { timeout: 30_000 }).toEqual({ preview: 1, errors: [] });
+      await page.getByRole("button", { name: "Run dry run", exact: true }).click();
+      await page.getByRole("heading", { name: "Dry-run results" }).waitFor();
       const draft = await db.agentDefinition.findFirstOrThrow({ where: { versions: { some: { request } } }, include: { runs: true } });
       expect(draft.status).toBe("DRAFT");
-      expect(draft.runs).toEqual([]);
+      expect(draft.runs.length).toBeGreaterThan(0);
+      expect(draft.runs.every((run) => run.dryRun)).toBe(true);
     } finally { await ctx.close(); await db.$disconnect(); }
   });
 
@@ -54,7 +60,7 @@ describe.skipIf(!enabled)("three workspace operations", () => {
       await page.goto(`${BASE}/departments`);
       await page.getByRole("textbox", { name: "Department name", exact: true }).filter({ visible: true }).fill(name);
       await page.getByRole("button", { name: "Add department", exact: true }).click();
-      await page.getByText(name, { exact: true }).waitFor();
+      await page.getByRole("region", { name: "Department list" }).getByText(name, { exact: true }).waitFor();
     } finally { await ctx.close(); }
   });
 

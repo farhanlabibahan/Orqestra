@@ -1,0 +1,398 @@
+{
+  "eval": "evidence",
+  "date": "2026-12-11",
+  "provider": "mock",
+  "model": "mock",
+  "promptVersion": "evaluate-v1",
+  "resumes": 30,
+  "mixedBanglaResumes": 10,
+  "criteria": 6,
+  "labelSource": "designed labels (human marking not done yet)",
+  "metrics": {
+    "quotePrecision": 100,
+    "supportAgreement": 62.8,
+    "fabricationRateBeforeCheck": 0,
+    "shownAsSourcedAfterCheckButNotFound": 0
+  },
+  "targets": {
+    "quotePrecision": 95,
+    "supportAgreement": 85,
+    "fabricationRateBeforeCheck": "under 5",
+    "shownAsSourcedAfterCheckButNotFound": 0
+  },
+  "counts": {
+    "quotes": 24,
+    "quotesFound": 24,
+    "judgements": 180,
+    "markedA": 0,
+    "markedB": 0
+  },
+  "pass": {
+    "quotePrecision": true,
+    "supportAgreement": null,
+    "fabricationRate": true,
+    "noneShownAsSourcedWrongly": true
+  },
+  "perResume": [
+    {
+      "id": "ev01",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "SELF_REPORTED",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "SELF_REPORTED",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev02",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "SELF_REPORTED"
+      }
+    },
+    {
+      "id": "ev03",
+      "mixedBangla": true,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev04",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "SELF_REPORTED",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev05",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "SELF_REPORTED",
+        "c2": "MISSING",
+        "c3": "SELF_REPORTED",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev06",
+      "mixedBangla": true,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev07",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "SELF_REPORTED",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev08",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "SELF_REPORTED",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev09",
+      "mixedBangla": true,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "SELF_REPORTED",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev10",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "SELF_REPORTED",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev11",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "SELF_REPORTED",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "SELF_REPORTED"
+      }
+    },
+    {
+      "id": "ev12",
+      "mixedBangla": true,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev13",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "SELF_REPORTED",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev14",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "SELF_REPORTED",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "SELF_REPORTED"
+      }
+    },
+    {
+      "id": "ev15",
+      "mixedBangla": true,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev16",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev17",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "SELF_REPORTED",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev18",
+      "mixedBangla": true,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev19",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev20",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev21",
+      "mixedBangla": true,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "SELF_REPORTED",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev22",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev23",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "SELF_REPORTED"
+      }
+    },
+    {
+      "id": "ev24",
+      "mixedBangla": true,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "SELF_REPORTED",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev25",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "SELF_REPORTED",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev26",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "SELF_REPORTED"
+      }
+    },
+    {
+      "id": "ev27",
+      "mixedBangla": true,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev28",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev29",
+      "mixedBangla": false,
+      "statuses": {
+        "c1": "SELF_REPORTED",
+        "c2": "MISSING",
+        "c3": "SELF_REPORTED",
+        "c4": "MISSING",
+        "c5": "MISSING",
+        "c6": "MISSING"
+      }
+    },
+    {
+      "id": "ev30",
+      "mixedBangla": true,
+      "statuses": {
+        "c1": "MISSING",
+        "c2": "MISSING",
+        "c3": "MISSING",
+        "c4": "MISSING",
+        "c5": "SELF_REPORTED",
+        "c6": "MISSING"
+      }
+    }
+  ]
+}

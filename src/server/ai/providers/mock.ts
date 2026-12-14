@@ -5,13 +5,15 @@ import { HANDOVER_SPEC, LATE_SPEC, LEAVE_CHASER_SPEC } from "./fixtures";
 import type { Provider } from "./types";
 
 const OUTSIDE_EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
-const PAY = /\b(salary|salaries|pay|payroll|wage|wages)\b/i;
+const PAY = /\b(salary|salaries|pay|paid|payroll|wage|wages)\b/i;
+const WRITE_REQUEST = /^\s*(?:please\s+)?(?:approve|reject|cancel|update|change|delete|modify|assign)\b/i;
 
 export function mockCompile(request: string): CompileOut {
   const r = request.toLowerCase();
   const unsupported: string[] = [];
   if (PAY.test(r)) unsupported.push("Pay and salary data is not available to agents.");
   if (OUTSIDE_EMAIL.test(request)) unsupported.push("Agents cannot send to addresses outside the organisation.");
+  if (WRITE_REQUEST.test(request)) unsupported.push("Agents can propose actions for review. They cannot change records.");
   if (unsupported.length) return { spec: null, assumptions: [], unsupported };
 
   if (r.includes("handover")) {

@@ -1,12 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { mergeDepartmentsAction } from "./actions";
 
 const field = "h-11 w-full border border-line bg-surface px-3 text-[15px] text-ink focus-visible:outline-brand";
 type Option = { id: string; name: string; _count: { employees: number } };
 
 export function MergeDepartmentsForm({ departments }: { departments: Option[] }) {
+  const ready = useHydrated();
   const [sourceId, setSourceId] = useState("");
   const [targetId, setTargetId] = useState("");
   const source = departments.find((department) => department.id === sourceId);
@@ -17,10 +19,10 @@ export function MergeDepartmentsForm({ departments }: { departments: Option[] })
   const resetReview = () => { setConfirmation(""); setAcknowledged(false); };
   if (departments.length < 2) return <p className="text-sm text-muted">At least two active departments are needed.</p>;
   return <form action={action} className="max-w-2xl space-y-4">
-    <div className="grid gap-4 sm:grid-cols-2">
+    <fieldset disabled={!ready || pending} className="grid gap-4 sm:grid-cols-2">
       <label className="grid gap-1.5 text-sm">Source department<select aria-label="Source department" name="sourceId" required className={field} value={sourceId} onChange={(event) => { setSourceId(event.target.value); setTargetId(""); resetReview(); }}><option value="">Choose source</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
       <label className="grid gap-1.5 text-sm">Destination department<select aria-label="Destination department" name="targetId" required className={field} value={targetId} onChange={(event) => { setTargetId(event.target.value); resetReview(); }}><option value="">Choose destination</option>{departments.filter((department) => department.id !== sourceId).map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
-    </div>
+    </fieldset>
     {source && target ? <div key={`${source.id}-${target.id}`} className="space-y-4 border border-line p-4">
       <h3 className="font-semibold">{source.name} → {target.name}</h3>
       <p className="text-sm">Move {source._count.employees} employee records and all jobs assigned to {source.name}. Keep the source department in merger history; it will no longer be selectable. This cannot be undone here.</p>

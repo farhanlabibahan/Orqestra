@@ -123,7 +123,7 @@ describe("compileAgent repair loop (FR-M7-12, AI-15, AI-16)", () => {
 
   it("repairs on the second call when the model fixes the spec", async () => {
     let n = 0;
-    const run = async (_t: "compile-agent", input: CompileIn): Promise<CompileOut> => {
+    const run = async (): Promise<CompileOut> => {
       n += 1;
       return { spec: n === 1 ? badSpec : HANDOVER_SPEC, assumptions: ["fixed"], unsupported: [] };
     };

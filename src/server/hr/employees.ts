@@ -72,9 +72,9 @@ export async function createEmployee(input: EmployeeInput): Promise<{ id: string
   return { id: emp.id, ...await deliverCompanyLink(actor.id, emp.userId, "INVITE", v.email, v.onboardingEmail) };
 }
 
-async function createEmployeeIn(
+export async function createEmployeeIn(
   client: Pick<Prisma.TransactionClient, "user" | "employee" | "application">,
-  input: EmployeeInput,
+  input: Omit<EmployeeInput, "onboardingEmail" | "onboardingContactConfirmed" | "mailboxConfirmed"> & { onboardingEmail?: string },
 ) {
   const v = input;
   if (v.onboardingApplicationId) {
@@ -89,7 +89,7 @@ async function createEmployeeIn(
   }
   const user = await client.user.create({ data: {
     email: v.email, name: v.name, role: v.role, active: false,
-    onboardingEmail: v.onboardingEmail, onboardingPending: true, onboardingApplicationId: v.onboardingApplicationId ?? null,
+    onboardingEmail: v.onboardingEmail ?? null, onboardingPending: true, onboardingApplicationId: v.onboardingApplicationId ?? null,
   } });
   return client.employee.create({
     data: {

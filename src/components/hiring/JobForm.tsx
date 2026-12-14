@@ -9,6 +9,7 @@ import { StatusPill } from "@/components/ui/Status";
 import { protectedWarning } from "@/server/hiring/criteria";
 import { CriteriaEditor, type EditableCriterion } from "./CriteriaEditor";
 import { inputCls, labelCls, textareaCls } from "./fields";
+import { SuggestCriteria } from "./SuggestCriteria";
 
 type Initial = {
   id?: string;
@@ -46,7 +47,8 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
       setSaved(false);
       if (!editing) {
         const r = await createJobAction(payload());
-        if (r && !r.ok) setError(r.error);
+        if (!r.ok) setError(r.error);
+        else router.push("/hiring");
         return;
       }
       const r = await updateJobAction(initial.id!, payload());
@@ -98,6 +100,14 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
         </div>
       </div>
 
+      {!closed ? (
+        <SuggestCriteria
+          jobTitle={v.title}
+          description={v.description}
+          current={v.criteria}
+          onDraft={(criteria) => setV((prev) => ({ ...prev, criteria }))}
+        />
+      ) : null}
       <CriteriaEditor value={v.criteria} onChange={(criteria) => setV({ ...v, criteria })} />
 
       {error ? <p role="alert" className="text-[14px] text-danger">{error}</p> : null}

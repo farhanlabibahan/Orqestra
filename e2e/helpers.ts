@@ -28,7 +28,7 @@ function entranceForEmail(email: string): string {
 
 /** A fresh browser session signed in as `email`. Each person gets their own context, so cookies never mix. */
 export async function signedIn(browser: Browser, email: string): Promise<{ ctx: BrowserContext; page: Page }> {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
   const page = await ctx.newPage();
   await page.goto(`${BASE}${entranceForEmail(email)}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.fill("#email", email);

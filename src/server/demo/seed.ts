@@ -46,7 +46,7 @@ function people(today: DateTime, r: () => number): Person[] {
         dept: d.name,
         title: owner ? "Managing Director" : d.titles[Math.min(i, d.titles.length - 1)],
         start: today.minus({ days: 40 + Math.floor(r() * 1400) }),
-        role: owner ? "SUPER_ADMIN" : d.name === "People" && head ? "ADMIN" : "EMPLOYEE",
+        role: owner ? "SUPER_ADMIN" : d.name === "People" && (head || name === "Sajid Reza") ? "ADMIN" : "EMPLOYEE",
       });
     });
   }
