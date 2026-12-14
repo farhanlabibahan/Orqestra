@@ -61,12 +61,15 @@ describe.skipIf(!BASE)("hiring end to end", () => {
 
     // 1. Job with criteria. The mock supports a criterion when the first three words of its label are in the résumé.
     await page.goto(`${BASE}/hiring/jobs/new`);
-    await page.getByLabel("Job title").fill(`E2E Support Lead ${stamp}`);
+    const title = `E2E Support Lead ${stamp}`;
+    await page.getByLabel("Job title").fill(title);
     await page.getByLabel("Description").fill("Lead the support team and handle escalated customer issues.");
     const labels = ["Led a support team of 5 or more", "Handled escalated delivery issues end to end", "Wrote and maintained help articles", "Manages a hiring budget"];
     const inputs = page.locator('input[aria-label^="Criterion"]');
     for (let i = 0; i < labels.length; i++) await inputs.nth(i).fill(labels[i]);
     await page.getByRole("button", { name: "Create job" }).click();
+    await page.waitForURL(`${BASE}/hiring`, { timeout: 30_000 });
+    await page.getByRole("link", { name: title, exact: true }).click();
     await page.waitForURL(/\/hiring\/jobs\/(?!new)[^/]+$/, { timeout: 30_000 });
     await page.getByRole("button", { name: "Publish" }).click();
     await page.getByText("Open", { exact: true }).first().waitFor();

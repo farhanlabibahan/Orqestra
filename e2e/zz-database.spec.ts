@@ -1,15 +1,21 @@
 // Real-database checks the PRD asks for (A-8): exit close, candidate anonymisation, double check-in.
 // They run inside `npm run e2e`, so DATABASE_URL points at the throwaway database the app is using.
 import type { Browser } from "playwright";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createClient } from "../src/server/db";
 import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
 
+vi.mock("server-only", () => ({}));
+
 describe.skipIf(!enabled)("database behaviour (A-8)", () => {
   let browser: Browser;
+  let restoreExit: (() => Promise<void>) | undefined;
   const client = createClient(process.env.DATABASE_URL ?? "");
   beforeAll(async () => { browser = await launch(); });
-  afterAll(async () => { await browser?.close(); await client.$disconnect(); });
+  afterAll(async () => {
+    try { await restoreExit?.(); }
+    finally { await browser?.close(); await client.$disconnect(); }
+  });
 
   it("two check-ins at the same moment leave exactly one attendance row (FR-M3-07)", async () => {
     const user = await client.user.findUniqueOrThrow({ where: { email: USERS.salesperson }, include: { employee: true } });
@@ -32,6 +38,13 @@ describe.skipIf(!enabled)("database behaviour (A-8)", () => {
 
   it("closing an exit case: blocked while access/knowledge tasks are open, then needs a reason for an open handover, then deactivates the login (FR-M5-05)", async () => {
     const c = await client.exitCase.findFirstOrThrow({ where: { state: "OPEN" }, include: { employee: true, tasks: true } });
+    const user = await client.user.findUniqueOrThrow({ where: { id: c.employee.userId } });
+    restoreExit = async () => {
+      await client.exitCase.update({ where: { id: c.id }, data: { state: c.state } });
+      await client.employee.update({ where: { id: c.employeeId }, data: { status: c.employee.status, endDate: c.employee.endDate } });
+      await client.user.update({ where: { id: user.id }, data: { active: user.active } });
+      for (const task of c.tasks) await client.exitTask.update({ where: { id: task.id }, data: { state: task.state } });
+    };
     const { ctx, page } = await signedIn(browser, USERS.admin);
     await page.goto(`${BASE}/exit/${c.id}`);
     const close = page.getByRole("button", { name: "Close case and mark as exited" });

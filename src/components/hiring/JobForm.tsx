@@ -48,7 +48,7 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
       if (!editing) {
         const r = await createJobAction(payload());
         if (!r.ok) setError(r.error);
-        else router.push(`/hiring/jobs/${r.id}`);
+        else router.push("/hiring");
         return;
       }
       const r = await updateJobAction(initial.id!, payload());
