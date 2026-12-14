@@ -23,7 +23,7 @@ Manager and recruiter remain job functions or employee record attributes, not lo
 
 ## First company setup
 
-Before opening `/setup`, provision a PostgreSQL database, set its `DATABASE_URL` and deployment secrets on the server, and apply migrations. On a hosted deployment, use HTTPS for setup. The wizard asks the founding Super Admin to confirm that exact connection URL before creating the company; it neither stores the submitted URL nor connects to another host. It also accepts the AI provider, service endpoint and model for agent and hiring calls. AI tokens stay in server configuration (`AI_SERVICE_TOKEN`). A workspace may use the server settings or the local mock instead.
+On a local development installation, open `/setup` on loopback and enter the URL of an existing local PostgreSQL database. Setup checks the target, applies migrations without resetting it, and saves the chosen connection in the server storage directory with owner-only file permissions. Existing companies cannot switch databases from this wizard. On a hosted installation, configure `DATABASE_URL` and deployment secrets on the server and apply migrations before using setup over HTTPS. Entering an AI service URL automatically lists available model IDs if the service exposes its models endpoint; manual entry is available. API keys remain on the server and are sent only to the matching provider endpoint.
 
 The workspace header has a direct Log out action. Opening `/sign-in` while already signed in offers both Continue to workspace and Log out.
 

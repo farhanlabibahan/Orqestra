@@ -1,6 +1,10 @@
 "use server";
 // Server action behind the /setup form. Owner: Person A.
-import { createHash, timingSafeEqual } from "node:crypto";
+import { modelBase } from "@/lib/model-discovery";
+import { trustedModelService } from "@/lib/trusted-model-service";
+import { databaseUrl, saveOfficeDatabase } from "@/server/database-config";
+import { createClient } from "@/server/db";
+import { isLocalSetup, migrateOfficeDatabase, OfficeDatabaseError, parseLocalDatabase } from "@/server/office-bootstrap";
 import { SetupConnectionsSchema } from "@/lib/setup-connections";
 import { redirect } from "next/navigation";
 import { SetupSchema } from "@/lib/setup-schema";
@@ -8,23 +12,33 @@ import { completeSetup, isSetupComplete, SetupError } from "@/server/org/setup";
 import { startSession } from "@/server/session";
 import { setWorkspace } from "@/server/workspace";
 
-export type SetupState = { error?: string; fieldErrors?: Record<string, string> };
+type SetupState = { error?: string; fieldErrors?: Record<string, string> };
+const boot = globalThis as typeof globalThis & { orqSetupRunning?: boolean };
 
-export async function submitSetup(_prev: SetupState, formData: FormData): Promise<SetupState> {
+export async function submitSetup(previous: SetupState, formData: FormData): Promise<SetupState> {
+  if (boot.orqSetupRunning) return { error: "Company setup is already running." };
+  boot.orqSetupRunning = true;
+  try { return await performSetup(previous, formData); }
+  finally { boot.orqSetupRunning = false; }
+}
+
+async function performSetup(_prev: SetupState, formData: FormData): Promise<SetupState> {
   if (await isSetupComplete()) return { error: "Setup is already complete." };
 
   const raw = Object.fromEntries(
     [...formData.entries()].filter(([k, v]) => k !== "logo" && typeof v === "string"),
   );
-  // Prove possession of the provisioned database connection, without dialing any user-supplied host.
+  const local = await isLocalSetup();
   const supplied = typeof raw.databaseUrl === "string" ? raw.databaseUrl.trim() : "";
-  const configured = process.env.DATABASE_URL?.trim();
-  const hash = (value: string) => createHash("sha256").update(value).digest();
-  if (!configured || !supplied || supplied.length > 4096 || !timingSafeEqual(hash(supplied), hash(configured))) {
-    return { error: "Check the connection settings.", fieldErrors: { databaseUrl: "Enter the PostgreSQL connection URL configured on this server." } };
-  }
-  const connections = SetupConnectionsSchema.safeParse({ aiProvider: raw.aiProvider, aiUrl: raw.aiUrl ?? "", aiModel: raw.aiModel ?? "" });
+  const target = local ? parseLocalDatabase(supplied) : databaseUrl();
+  if (!target) return { error: "Check the connection settings.", fieldErrors: { databaseUrl: local ? "Enter a URL for an existing local PostgreSQL database." : "Configure the PostgreSQL connection on the server." } };
+  const base = typeof raw.aiUrl === "string" ? modelBase(raw.aiUrl) : null;
+  const connections = SetupConnectionsSchema.safeParse({ aiProvider: raw.aiProvider, aiUrl: base?.href ?? raw.aiUrl ?? "", aiModel: raw.aiModel ?? "" });
   if (!connections.success) return { error: "Check the connection settings.", fieldErrors: Object.fromEntries(connections.error.issues.map((i) => [String(i.path[0]), i.message])) };
+  const provider = connections.data.aiProvider;
+  if (!local && base && provider !== "mock" && provider !== "configured" && !trustedModelService(base, provider)) {
+    return { error: "Check the connection settings.", fieldErrors: { aiUrl: "Configure this AI service on the server first." } };
+  }
   const parsed = SetupSchema.safeParse(raw);
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -44,11 +58,22 @@ export async function submitSetup(_prev: SetupState, formData: FormData): Promis
   let ownerId: string;
   let adminEmployeeId: string | null;
   setWorkspace("real");
+  let client: ReturnType<typeof createClient> | undefined;
   try {
-    ({ ownerId, adminEmployeeId } = await completeSetup(parsed.data, logo, connections.data));
+    if (local) {
+      await migrateOfficeDatabase(target);
+      client = createClient(target);
+      ({ ownerId, adminEmployeeId } = await completeSetup(parsed.data, logo, connections.data, client));
+      saveOfficeDatabase(target);
+    } else {
+      ({ ownerId, adminEmployeeId } = await completeSetup(parsed.data, logo, connections.data));
+    }
   } catch (e) {
+    if (e instanceof OfficeDatabaseError) return { error: "Check the connection settings.", fieldErrors: { databaseUrl: e.message } };
     if (e instanceof SetupError) return { error: e.message };
-    throw e;
+    return { error: "Company setup could not finish. Check the database and server configuration." };
+  } finally {
+    await client?.$disconnect().catch(() => {});
   }
   await startSession({ id: ownerId, role: "SUPER_ADMIN", locale: "en" });
   // With a second admin, land on their page: that is where the Owner gets their invite link.

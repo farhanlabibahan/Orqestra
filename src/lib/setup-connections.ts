@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { modelBase } from "./model-discovery";
+import { modelServiceToken } from "./trusted-model-service";
 
 const serviceUrl = z.string().trim().max(512).refine((value) => {
   try {
@@ -21,6 +23,7 @@ export type SetupConnections = z.infer<typeof SetupConnectionsSchema>;
 export function aiEnvironment(config: SetupConnections, env: Record<string, string | undefined>): Record<string, string | undefined> {
   if (config.aiProvider === "configured") return env;
   if (config.aiProvider === "mock") return { ...env, AI_PROVIDER: "mock" };
-  return { ...env, AI_PROVIDER: config.aiProvider, AI_SERVICE_URL: config.aiUrl,
+  const base = modelBase(config.aiUrl);
+  return { ...env, AI_PROVIDER: config.aiProvider, AI_SERVICE_URL: config.aiUrl, AI_SERVICE_TOKEN: base ? modelServiceToken(base, config.aiProvider, env) : undefined,
     AI_MODEL_COMPILE: config.aiModel, AI_MODEL_EVALUATE: config.aiModel, AI_MODEL_CRITERIA: config.aiModel };
 }

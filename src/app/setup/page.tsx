@@ -1,3 +1,4 @@
+import { isLocalSetup } from "@/server/office-bootstrap";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { isSetupComplete } from "@/server/org/setup";
@@ -13,5 +14,5 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   await connection();
   if (await isSetupComplete()) redirect("/sign-in");
   const { demo } = await searchParams;
-  return <SetupFlow demo={demoEnabled()} demoUnavailable={demo === "unavailable"} />;
+  return <SetupFlow localDatabase={await isLocalSetup()} demo={demoEnabled()} demoUnavailable={demo === "unavailable"} />;
 }

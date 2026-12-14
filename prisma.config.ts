@@ -1,3 +1,4 @@
+import { databaseUrl } from "./src/server/database-config";
 import { defineConfig } from "prisma/config";
 
 // The real URL comes from DATABASE_URL (see .env.example). The fallback
@@ -9,6 +10,6 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env.DATABASE_URL ?? "postgresql://farhanlabibahan@localhost:5432/orqestra",
+    url: process.env.DATABASE_URL ?? databaseUrl() ?? "postgresql://unused@127.0.0.1:1/unconfigured",
   },
 });

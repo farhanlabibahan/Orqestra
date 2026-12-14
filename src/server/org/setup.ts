@@ -1,9 +1,10 @@
 // Organisation profile and first-run setup (Plan 5.1). Owner: Person A.
 import type { SetupConnections } from "@/lib/setup-connections";
 import { hash } from "bcryptjs";
+import { databaseUrl } from "@/server/database-config";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { dbForWorkspace } from "@/server/db";
 import { getWorkspace, type Workspace } from "@/server/workspace";
-import { emit } from "@/server/events";
 import { saveLogo } from "@/server/storage";
 import { DEFAULT_POLICY } from "@/lib/hr-policy";
 import { DEFAULT_LEAVE_TYPES } from "@/lib/leave-rules";
@@ -11,11 +12,21 @@ import { sniffLogo, LOGO_MAX_BYTES, type LogoKind, type SetupInput } from "@/lib
 
 /** True once the real company has been set up. */
 export async function isSetupComplete(): Promise<boolean> {
-  return (await dbForWorkspace("real").organisation.count()) > 0;
+  if (!databaseUrl()) return false;
+  try { return (await dbForWorkspace("real").organisation.count()) > 0; }
+  catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2021") return false;
+    throw err;
+  }
 }
 
 export async function getOrganisation(workspace: Workspace = getWorkspace()) {
-  return dbForWorkspace(workspace).organisation.findFirst({ select: { name: true, logoPath: true, legalName: true } });
+  if (!databaseUrl()) return null;
+  try { return await dbForWorkspace(workspace).organisation.findFirst({ select: { name: true, logoPath: true, legalName: true } }); }
+  catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2021") return null;
+    throw err;
+  }
 }
 
 export class SetupError extends Error {}
@@ -24,7 +35,7 @@ export class SetupError extends Error {}
  * Creates the organisation, its policy row and the Owner account in one transaction.
  * Refuses when setup is already complete. The password is stored only as a bcrypt hash.
  */
-export async function completeSetup(input: SetupInput, logo: { bytes: Uint8Array } | null, connections?: SetupConnections) {
+export async function completeSetup(input: SetupInput, logo: { bytes: Uint8Array } | null, connections?: SetupConnections, client: PrismaClient = dbForWorkspace("real")) {
   let logoKind: LogoKind | null = null;
   if (logo) {
     if (logo.bytes.length > LOGO_MAX_BYTES) throw new SetupError("The logo must be 2 MB or smaller.");
@@ -34,7 +45,7 @@ export async function completeSetup(input: SetupInput, logo: { bytes: Uint8Array
 
   const passwordHash = await hash(input.password, 12);
 
-  const result = await dbForWorkspace("real").$transaction(async (tx) => {
+  const result = await client.$transaction(async (tx) => {
     // Serialize setup submissions so two tabs cannot create two companies.
     await tx.$executeRaw`LOCK TABLE "Organisation" IN SHARE ROW EXCLUSIVE MODE`;
     if (await tx.organisation.count()) throw new SetupError("Setup is already complete.");
@@ -84,10 +95,10 @@ export async function completeSetup(input: SetupInput, logo: { bytes: Uint8Array
       adminUserId = admin.id;
       adminEmployeeId = adminEmp.id;
     }
+    if (adminUserId) await tx.event.create({ data: { actorId: owner.id, verb: "user.invited", subjectType: "User", subjectId: adminUserId, meta: { role: "ADMIN", at: "setup" } } });
+    await tx.event.create({ data: { actorId: owner.id, verb: "organisation.setup", subjectType: "Organisation", subjectId: org.id, meta: { hasLogo: Boolean(logoPath) } } });
     return { orgId: org.id, ownerId: owner.id, adminEmployeeId, adminUserId, hasLogo: Boolean(logoPath) };
   });
 
-  if (result.adminUserId) await emit(result.ownerId, "user.invited", "User", result.adminUserId, { role: "ADMIN", at: "setup" });
-  await emit(result.ownerId, "organisation.setup", "Organisation", result.orgId, { hasLogo: result.hasLogo });
   return result;
 }

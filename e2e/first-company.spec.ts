@@ -11,7 +11,8 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
   it("rejects the wrong DB connection and creates the founding Super Admin with AI settings", async () => {
     const page = await browser.newPage();
     const db = createClient(process.env.DATABASE_URL!);
-    const endpoint = "https://ai.example.test/v1";
+    const endpoint = process.env.E2E_MODEL_URL!;
+    const office = createClient(process.env.E2E_OFFICE_URL!);
     const company = "First company browser fixture";
     const email = "founder@example.test";
     try {
@@ -23,7 +24,8 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
       await page.getByLabel("PostgreSQL connection URL").fill("postgresql://wrong@localhost/not-the-configured-database");
       await page.getByLabel("Agent / AI provider").selectOption("http");
       await page.getByLabel("Agent / AI service URL").fill(endpoint);
-      await page.getByLabel("AI model", { exact: true }).fill("setup-fixture-model");
+      await page.getByText("2 models found.", { exact: false }).waitFor();
+      await page.getByLabel("Available AI models").selectOption("setup-fixture-model");
       await next.click();
       await page.locator("#ownerName").fill("First Super Admin");
       await page.locator("#ownerEmail").fill(email);
@@ -31,15 +33,15 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
       await page.locator("#confirmPassword").fill("first-company-test-123");
       await next.click();
       await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-      await page.getByText("Enter the PostgreSQL connection URL configured on this server.", { exact: true }).waitFor();
+      await page.getByText("Could not connect to that PostgreSQL database. Check that it exists and the credentials are correct.", { exact: true }).waitFor();
       expect(await db.organisation.count()).toBe(0);
-      await page.getByLabel("PostgreSQL connection URL").fill(process.env.DATABASE_URL!);
+      await page.getByLabel("PostgreSQL connection URL").fill(process.env.E2E_OFFICE_URL!);
       await next.click();
       await next.click();
       await page.getByRole("button", { name: "Skip for now", exact: true }).click();
       await page.waitForURL("**/dashboard");
-      expect(await db.user.findUnique({ where: { email }, select: { role: true } })).toEqual({ role: "SUPER_ADMIN" });
-      expect(await db.organisation.findFirst({ select: { name: true, aiConnection: true } })).toEqual({ name: company, aiConnection: { aiProvider: "http", aiUrl: endpoint, aiModel: "setup-fixture-model" } });
+      expect(await office.user.findUnique({ where: { email }, select: { role: true } })).toEqual({ role: "SUPER_ADMIN" });
+      expect(await office.organisation.findFirst({ select: { name: true, aiConnection: true } })).toEqual({ name: company, aiConnection: { aiProvider: "http", aiUrl: endpoint, aiModel: "setup-fixture-model" } });
 
       for (const [role, home] of [["EMPLOYEE", "/portal"], ["ADMIN", "/dashboard"]]) {
         const companyEmail = `${role.toLowerCase()}@example.test`;
@@ -55,7 +57,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
         await page.getByRole("button", { name: "Issue account and send activation" }).click();
         const link = page.getByLabel("Invite link", { exact: true });
         await link.waitFor();
-        expect(await db.user.findUnique({ where: { email: companyEmail }, select: { active: true, onboardingPending: true } })).toEqual({ active: false, onboardingPending: true });
+        expect(await office.user.findUnique({ where: { email: companyEmail }, select: { active: true, onboardingPending: true } })).toEqual({ active: false, onboardingPending: true });
         const recipient = await browser.newPage();
         try {
           const activation = await link.inputValue();
@@ -74,6 +76,8 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
       }
     } finally {
       await page.close();
+      expect(await db.organisation.count()).toBe(0);
+      await office.$disconnect();
       await db.$disconnect();
     }
   });
