@@ -52,7 +52,7 @@ export function AccountMenu({ account, collapsed }: { account: SidebarAccount; c
         <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-tint text-xs font-bold text-brand-strong">{initials(name)}</span>
         {collapsed ? null : <>
           <span className="min-w-0 flex-1 leading-tight">
-            <span className="line-clamp-2 break-words text-[13px] font-bold text-ink" title={name}>{name}</span>
+            <span className="line-clamp-2 break-words text-[13px] font-normal text-ink" title={name}>{name}</span>
             <span className="mt-0.5 line-clamp-2 break-words text-xs font-bold text-sidebar-text" title={title}>{title}</span>
           </span>
           <ChevronsUpDown size={14} aria-hidden className="shrink-0 text-sidebar-muted" />
@@ -60,8 +60,8 @@ export function AccountMenu({ account, collapsed }: { account: SidebarAccount; c
       </button>
       <div id={settingsId} hidden={!open} className={`absolute z-30 rounded-icon border border-line bg-surface p-2 shadow-float ${collapsed ? "bottom-2 left-full ml-3 w-56" : "inset-x-0 bottom-full mb-2"}`}>
         <div className="px-2 py-2">
-          <p className="break-words text-sm font-bold text-ink">{name}</p>
-          <p className="text-xs font-bold text-ink">{title}</p>
+          <p className="break-words text-sm font-normal text-ink">{name}</p>
+          <p className="text-xs font-bold text-sidebar-text">{title}</p>
           {title !== accessRole && <p className="mt-1 text-xs text-muted">{accessRole}</p>}
           <p className="mt-1 break-all text-xs text-muted">{email}</p>
           {demo && collapsed ? <p className="mt-1 text-xs text-brand-strong">{t("account.demo")}</p> : null}

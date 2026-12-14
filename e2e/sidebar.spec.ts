@@ -23,11 +23,16 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       expect(await active.innerText()).toBe("Database");
       const footer = sidebar.locator("[data-sidebar-account]");
       const account = footer.getByRole("button", { name: "Account menu" });
-      for (const label of ["Amina Rahman", "Managing Director"]) {
+      for (const [label, weight] of [["Amina Rahman", "400"], ["Managing Director", "700"]]) {
         const text = account.getByText(label, { exact: true });
         await text.waitFor();
-        expect(await text.evaluate((node) => getComputedStyle(node).fontWeight)).toBe("700");
+        expect(await text.evaluate((node) => getComputedStyle(node).fontWeight)).toBe(weight);
       }
+      const brand = (await sidebar.locator("[data-sidebar-brand]").boundingBox())!;
+      expect(brand.y).toBeGreaterThanOrEqual(38);
+      expect(await active.evaluate((node) => getComputedStyle(node).paddingLeft)).toBe(
+        await sidebar.locator("[data-sidebar-brand]").evaluate((node) => getComputedStyle(node).paddingLeft),
+      );
       expect(await page.getByRole("button", { name: "Log out", exact: true }).count()).toBe(1);
       expect(await footer.evaluate((node) => Math.abs(node.getBoundingClientRect().bottom - innerHeight))).toBeLessThanOrEqual(1);
       expect(await sidebar.getByRole("button", { name: "Collapse sidebar" }).innerText()).toBe("");

@@ -127,8 +127,8 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
 
   const render = (collapsed: boolean, docked: boolean) => (
     <nav aria-label="Main" className="flex h-full flex-col text-sidebar-text">
-      <div aria-hidden className="h-7 shrink-0" />
-      <div className={`flex shrink-0 items-center pb-5 ${collapsed ? "flex-col justify-center gap-1 px-2" : "gap-2.5 px-4"}`}>
+      <div aria-hidden className={docked ? "h-[38px] shrink-0" : "h-6 shrink-0"} />
+      <div data-sidebar-brand className={`flex shrink-0 items-center pb-5 ${collapsed ? "flex-col justify-center gap-1 px-2" : "gap-2.5 px-5"}`}>
         {brand.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={brand.logoUrl} alt="" className="size-7 shrink-0 rounded-full object-cover" />
