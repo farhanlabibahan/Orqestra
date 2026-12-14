@@ -39,8 +39,8 @@ export async function signIn(expectedRole: RoleName | null, _prev: SignInState, 
   if (!user || !user.active || user.onboardingPending || !user.passwordHash || !ok) {
     signInThrottle.fail(emailKey(email));
     if (ip) signInThrottle.fail(ipKey(ip));
-    const reference = await recordLogbookEvent("auth.sign_in_denied");
-    return { error: `That email and password do not match.${reference ? ` Reference: ${reference}` : ""}`, email };
+    await recordLogbookEvent("auth.sign_in_denied");
+    return { error: "That email and password do not match.", email };
   }
   signInThrottle.clear(emailKey(email));
   if (!matchesEntry(user.role, expectedRole)) {
