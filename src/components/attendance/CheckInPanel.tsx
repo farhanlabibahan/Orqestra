@@ -1,7 +1,7 @@
 "use client";
 import { LogIn, LogOut } from "lucide-react";
 import { useState, useTransition } from "react";
-import { checkInAction, checkOutAction } from "@/app/(app)/attendance/actions";
+import { checkInAction, checkOutAction } from "@/app/(app)/portal/attendance/actions";
 import { useLocale, useT } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Status";

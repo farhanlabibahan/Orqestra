@@ -37,6 +37,8 @@
     "**/*.mts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".next-portal-check-50630",
+    ".next-hierarchy-build"
   ]
 }

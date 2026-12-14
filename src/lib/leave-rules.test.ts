@@ -75,13 +75,13 @@ describe("balance (FR-M4-05)", () => {
 
 describe("deciding leave (FR-M4-04)", () => {
   const req = { requesterUserId: "u-emp", requesterManagerUserId: "u-mgrA", state: "PENDING" as const };
-  it("lets the requester's manager and admins decide", () => {
-    expect(checkDecision({ ...req, actorUserId: "u-mgrA", actorRole: "MANAGER" })).toBeNull();
+  it("lets HR and Super Admin decide, not a reporting manager", () => {
+    expect(checkDecision({ ...req, actorUserId: "u-mgrA", actorRole: "EMPLOYEE" })).toMatch(/Admin/);
     expect(checkDecision({ ...req, actorUserId: "u-admin", actorRole: "ADMIN" })).toBeNull();
-    expect(checkDecision({ ...req, actorUserId: "u-owner", actorRole: "OWNER" })).toBeNull();
+    expect(checkDecision({ ...req, actorUserId: "u-owner", actorRole: "SUPER_ADMIN" })).toBeNull();
   });
   it("refuses another manager (manager of A cannot decide for B's report)", () => {
-    expect(checkDecision({ ...req, actorUserId: "u-mgrB", actorRole: "MANAGER" })).toMatch(/manager or an admin/);
+    expect(checkDecision({ ...req, actorUserId: "u-mgrB", actorRole: "MANAGER" })).toMatch(/Admin/);
   });
   it("refuses the requester, even an admin or manager deciding their own", () => {
     expect(checkDecision({ ...req, actorUserId: "u-emp", actorRole: "EMPLOYEE" })).toMatch(/own leave/);
@@ -95,9 +95,9 @@ describe("deciding leave (FR-M4-04)", () => {
 
 describe("leave reason visibility (FR-M4-07)", () => {
   const r = { requesterUserId: "u-emp", requesterManagerUserId: "u-mgrA" };
-  it("is visible to the requester, their manager and admins only", () => {
+  it("is visible to the requester, and admins only", () => {
     expect(canSeeReason({ ...r, viewerUserId: "u-emp", viewerRole: "EMPLOYEE" })).toBe(true);
-    expect(canSeeReason({ ...r, viewerUserId: "u-mgrA", viewerRole: "MANAGER" })).toBe(true);
+    expect(canSeeReason({ ...r, viewerUserId: "u-mgrA", viewerRole: "EMPLOYEE" })).toBe(false);
     expect(canSeeReason({ ...r, viewerUserId: "u-admin", viewerRole: "ADMIN" })).toBe(true);
     expect(canSeeReason({ ...r, viewerUserId: "u-other", viewerRole: "EMPLOYEE" })).toBe(false);
     expect(canSeeReason({ ...r, viewerUserId: "u-mgrB", viewerRole: "MANAGER" })).toBe(false);

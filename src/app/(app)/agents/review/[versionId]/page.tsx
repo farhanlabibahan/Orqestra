@@ -7,7 +7,7 @@ import { AgentRuleSummary, DryRunSample } from "@/components/agents/AgentRuleSum
 import { NoAccess } from "@/components/ui/NoAccess";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
-import { ADMIN_ROLES } from "@/lib/roles";
+import { rolesFor } from "@/lib/roles";
 import { AgentSpecSchema, type AgentSpec } from "@/lib/agent-spec";
 import { db } from "@/server/db";
 import { Forbidden, requireRole } from "@/server/guard";
@@ -28,7 +28,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ version
   await connection();
   let actor;
   try {
-    actor = await requireRole(...ADMIN_ROLES);
+    actor = await requireRole(...rolesFor("agents.manage"));
   } catch (error) {
     if (error instanceof Forbidden) return <NoAccess />;
     throw error;

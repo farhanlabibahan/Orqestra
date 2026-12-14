@@ -28,7 +28,7 @@ function failure(e: unknown): Response {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+    const user = await requireRole("ADMIN", "SUPER_ADMIN");
     let body: unknown;
     try {
       body = await req.json();

@@ -9,8 +9,8 @@ import { STAGES, type Stage } from "./stages";
 
 export const FLOW: Stage[] = ["APPLIED", "SCREEN", "INTERVIEW", "OFFER", "HIRED"];
 export const MAX_REASON = 500;
-export const MOVE_ROLES = ["RECRUITER", "ADMIN", "OWNER"] as const;
-export const BOARD_ROLES = ["RECRUITER", "ADMIN", "OWNER", "MANAGER"] as const;
+export const MOVE_ROLES = ["ADMIN", "SUPER_ADMIN"] as const;
+export const BOARD_ROLES = ["ADMIN", "SUPER_ADMIN"] as const;
 
 export const PIPE_MSG = {
   badStage: "Choose one of the six stages.",

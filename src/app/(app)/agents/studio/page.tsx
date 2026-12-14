@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { AgentStudio } from "@/components/agents/AgentStudio";
-import { ADMIN_ROLES } from "@/lib/roles";
+import { rolesFor } from "@/lib/roles";
 import { COMPILE_EXAMPLES } from "@/server/ai/providers/fixtures";
 import { db } from "@/server/db";
 import { Forbidden, requireRole } from "@/server/guard";
@@ -15,7 +15,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   await connection();
   let locale = "en";
   try {
-    locale = (await requireRole(...ADMIN_ROLES)).locale;
+    locale = (await requireRole(...rolesFor("agents.manage"))).locale;
   } catch (error) {
     if (error instanceof Forbidden) return <NoAccess />;
     throw error;

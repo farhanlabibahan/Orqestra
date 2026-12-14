@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { CsvImportForm } from "@/components/agents/CsvImportForm";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { ADMIN_ROLES } from "@/lib/roles";
+import { rolesFor } from "@/lib/roles";
 import { IMPORT_HEADERS } from "@/server/agents/imports";
 import { Forbidden, requireRole } from "@/server/guard";
 
@@ -14,7 +14,7 @@ export default async function ImportPage() {
   await connection();
   let locale = "en";
   try {
-    locale = (await requireRole(...ADMIN_ROLES)).locale;
+    locale = (await requireRole(...rolesFor("agents.manage"))).locale;
   } catch (error) {
     if (error instanceof Forbidden) return <NoAccess />;
     throw error;

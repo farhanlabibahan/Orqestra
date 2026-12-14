@@ -7,7 +7,6 @@ import { getEnv } from "@/env";
 import { db } from "@/server/db";
 import { requireRole } from "@/server/guard";
 import { hashToken, newToken } from "@/server/auth-tokens";
-import { descendants } from "@/lib/org-tree";
 
 const FAR = new Date("2100-01-01T00:00:00Z");
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -38,8 +37,7 @@ export async function renderFeed(rawToken: string): Promise<string | null> {
   const all = await db.employee.findMany({ select: { id: true, userId: true, managerId: true } });
   const mine = all.find((e) => e.userId === user.id);
   let ids: Set<string>;
-  if (user.role === "OWNER" || user.role === "ADMIN") ids = new Set(all.map((e) => e.id));
-  else if (user.role === "MANAGER" && mine) ids = new Set([mine.id, ...descendants(mine.id, all)]);
+  if (user.role === "SUPER_ADMIN" || user.role === "ADMIN") ids = new Set(all.map((e) => e.id));
   else ids = new Set(mine ? [mine.id] : []);
 
   const since = new Date(Date.now() - 30 * 86_400_000);
@@ -53,7 +51,7 @@ export async function renderFeed(rawToken: string): Promise<string | null> {
 
   // Interviews: for the people who run hiring, and for anyone named as an interviewer.
   const interviews = await db.interview.findMany({
-    where: { scheduledAt: { gte: since }, ...(["OWNER", "ADMIN", "RECRUITER"].includes(user.role) ? {} : { interviewerIds: { has: user.id } }) },
+    where: { scheduledAt: { gte: since }, ...(["SUPER_ADMIN", "ADMIN"].includes(user.role) ? {} : { interviewerIds: { has: user.id } }) },
     include: { application: { select: { job: { select: { title: true } } } } },
   });
   for (const i of interviews) {

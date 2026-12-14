@@ -1,10 +1,11 @@
 import { ArrowUpRight, Briefcase, CalendarClock, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AttendanceChart } from "@/components/dashboard/AttendanceChart";
 import { CountUp } from "@/components/dashboard/CountUp";
 import { Greeting } from "@/components/dashboard/Greeting";
-import { auth } from "@/server/auth";
+import { getSignedInUser } from "@/server/current-user";
 import { getDashboard } from "@/server/dashboard";
 
 // Gated on the database, so the route is rendered per request.
@@ -68,8 +69,10 @@ function sentence(a: { verb: string; actor: string; meta: Record<string, unknown
 
 export default async function DashboardPage() {
   await connection();
-  const session = await auth();
-  const d = await getDashboard(session?.user.id ?? "");
+  const user = await getSignedInUser();
+  if (!user) redirect("/");
+  if (user.role === "EMPLOYEE") redirect("/portal");
+  const d = await getDashboard(user.id);
   const first = d.me.name.split(" ")[0];
   const maxDept = Math.max(1, ...d.departments.map((x) => x.count));
 
@@ -129,14 +132,14 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <Panel title="Waiting for you" href="/leave" delay={440}>
+        <Panel title="Waiting for you" href="/leave/team" delay={440}>
           {d.pending.length === 0 ? (
             <Empty>Nothing needs a decision.</Empty>
           ) : (
             <ul className="-mx-2 flex flex-col">
               {d.pending.map((p) => (
                 <li key={p.id}>
-                  <Link href="/leave" className="group flex items-center gap-3 rounded-control px-2 py-2.5 transition-colors duration-fast hover:bg-tint">
+                  <Link href="/leave/team" className="group flex items-center gap-3 rounded-control px-2 py-2.5 transition-colors duration-fast hover:bg-tint">
                     <Avatar name={p.name} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-medium text-ink">{p.name}</p>

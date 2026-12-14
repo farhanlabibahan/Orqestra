@@ -13,10 +13,8 @@ datasource db {
 // ---------- enums (one value per line, Plan section 4 note) ----------
 
 enum Role {
-  OWNER
+  SUPER_ADMIN
   ADMIN
-  MANAGER
-  RECRUITER
   EMPLOYEE
 }
 
@@ -101,6 +99,7 @@ model Organisation {
   logoPath   String?    // relative to the storage folder, e.g. branding/logo.png
   country    String     @default("BD")
   createdAt  DateTime   @default(now())
+  aiConnection Json?     // Non-secret provider configuration from first-run setup
   policy     OrgPolicy?
 }
 
@@ -127,8 +126,11 @@ model User {
   id           String    @id @default(cuid())
   email        String    @unique
   name         String
-  passwordHash String?
-  role         Role      @default(EMPLOYEE)
+  passwordHash            String?
+  onboardingPending       Boolean   @default(false)
+  onboardingEmail         String?
+  onboardingApplicationId String?   @unique
+  role                    Role      @default(EMPLOYEE)
   active       Boolean   @default(true)
   locale       String    @default("en")
   timeZone     String?
@@ -138,9 +140,15 @@ model User {
 }
 
 model Department {
-  id        String     @id @default(cuid())
-  name      String     @unique
-  employees Employee[]
+  id             String       @id @default(cuid())
+  name           String       @unique
+  employees      Employee[]
+  mergedIntoId   String?
+  mergedAt       DateTime?
+  mergedInto     Department?  @relation("DepartmentMergers", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedSources  Department[] @relation("DepartmentMergers")
+
+  @@index([mergedIntoId])
 }
 
 model Employee {

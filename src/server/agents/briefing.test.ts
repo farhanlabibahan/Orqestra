@@ -36,8 +36,8 @@ describe.skipIf(!url)("weekly briefing with a test database", () => {
     const east = `briefing-east-${crypto.randomUUID()}@test.invalid`;
     const west = `briefing-west-${crypto.randomUUID()}@test.invalid`;
     const [owner] = await Promise.all([
-      db.user.create({ data: { email: east, name: "Eastern Owner", role: "OWNER", timeZone: "Asia/Dhaka" } }),
-      db.user.create({ data: { email: west, name: "Western Owner", role: "OWNER", timeZone: "America/Los_Angeles" } }),
+      db.user.create({ data: { email: east, name: "Eastern Owner", role: "SUPER_ADMIN", timeZone: "Asia/Dhaka" } }),
+      db.user.create({ data: { email: west, name: "Western Owner", role: "SUPER_ADMIN", timeZone: "America/Los_Angeles" } }),
     ]);
     const mail = vi.fn(async (_to: string, _subject: string, _message: string) => ({ sent: true }));
     const morning = new Date("2026-12-20T03:00:00Z");

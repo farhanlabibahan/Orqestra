@@ -33,7 +33,7 @@ async function briefingText(sunday: DateTime, now: Date, policy: Policy, holiday
 
 export async function sendWeeklyBriefing(now = new Date(), send = sendMail): Promise<{ sent: number }> {
   const [owners, policy, holidays] = await Promise.all([
-    db.user.findMany({ where: { role: "OWNER", active: true }, select: { id: true, email: true, timeZone: true } }),
+    db.user.findMany({ where: { role: "SUPER_ADMIN", active: true }, select: { id: true, email: true, timeZone: true } }),
     getPolicy(), getHolidaySet(),
   ]);
   const textByDate = new Map<string, string>();

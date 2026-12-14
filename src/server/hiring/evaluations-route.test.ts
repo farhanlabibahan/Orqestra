@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ role: "RECRUITER" as string | null, evaluate: vi.fn(), latest: vi.fn() }));
+const state = vi.hoisted(() => ({ role: "ADMIN" as string | null, evaluate: vi.fn(), latest: vi.fn() }));
 
 vi.mock("@/server/guard", async () => {
   class Forbidden extends Error {}
@@ -27,7 +27,7 @@ const get = (q = "?applicationId=a1") => GET(new Request(`http://x/api/evaluatio
 
 describe("/api/evaluations", () => {
   beforeEach(() => {
-    state.role = "RECRUITER";
+    state.role = "ADMIN";
     state.evaluate.mockReset();
     state.latest.mockReset();
   });
@@ -41,7 +41,7 @@ describe("/api/evaluations", () => {
   });
 
   it("POST refuses Managers (403) and signed-out callers (401)", async () => {
-    state.role = "MANAGER";
+    state.role = "EMPLOYEE";
     expect((await post({ applicationId: "a1" })).status).toBe(403);
     state.role = null;
     expect((await post({ applicationId: "a1" })).status).toBe(401);
@@ -68,7 +68,7 @@ describe("/api/evaluations", () => {
   });
 
   it("GET returns the latest review for a Manager, 404 when none, 400 without an id", async () => {
-    state.role = "MANAGER";
+    state.role = "EMPLOYEE";
     state.latest.mockResolvedValueOnce({ id: "ev1", criteria: [] });
     const r = await get();
     expect(r.status).toBe(200);

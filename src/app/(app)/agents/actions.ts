@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ADMIN_ROLES } from "@/lib/roles";
+import { rolesFor } from "@/lib/roles";
 import { agentText } from "@/lib/agent-text";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
@@ -48,7 +48,7 @@ export async function changeAgentPause(agentId: string, paused: boolean): Promis
 
 export async function compileAgentAction(agentId: string | undefined, _previous: CompileState, form: FormData): Promise<CompileState> {
   try {
-    const actor = await requireRole(...ADMIN_ROLES);
+    const actor = await requireRole(...rolesFor("agents.manage"));
     const request = String(form.get("request") ?? "").trim();
     const selected = form.get("example");
     const example = selected !== null ? COMPILE_EXAMPLES[Number(selected)] : undefined;
@@ -74,7 +74,7 @@ export async function compileAgentAction(agentId: string | undefined, _previous:
 export async function previewDryRun(token: string, previous: DryRunState): Promise<DryRunState> {
   let versionId = previous.versionId;
   try {
-    const actor = await requireRole(...ADMIN_ROLES);
+    const actor = await requireRole(...rolesFor("agents.manage"));
     const preview = openPreview(actor.id, token);
     if (!preview) return { error: "Compile your request again before running a preview." };
     if (versionId) {
@@ -125,7 +125,7 @@ export async function decideAgentVersion(
 
 export async function refreshAgentDryRun(versionId: string): Promise<AgentActionState> {
   try {
-    const actor = await requireRole(...ADMIN_ROLES);
+    const actor = await requireRole(...rolesFor("agents.manage"));
     const version = await db.agentVersion.findUniqueOrThrow({ where: { id: versionId }, include: { agent: true } });
     const details = readVersionDetails(version.assumptions, version.agent.authorId);
     if (version.publishedAt || details.authorId !== actor.id || details.reviewState === "rejected") {
@@ -142,7 +142,7 @@ export async function refreshAgentDryRun(versionId: string): Promise<AgentAction
 
 export async function runPublishedAgent(versionId: string): Promise<AgentActionState> {
   try {
-    const actor = await requireRole(...ADMIN_ROLES);
+    const actor = await requireRole(...rolesFor("agents.manage"));
     const run = await runAgentVersion(versionId, { trigger: "manual" });
     await recordAgentRunEvents(actor.id, run);
     revalidatePath("/agents");

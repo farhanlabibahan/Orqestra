@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { ADMIN_ROLES } from "@/lib/roles";
+import { rolesFor } from "@/lib/roles";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
@@ -41,7 +41,7 @@ export function readVersionDetails(value: Prisma.JsonValue, authorId: string): z
 }
 
 export async function createDraftVersion(input: z.input<typeof DraftSchema>, agentId?: string) {
-  const actor = await requireRole(...ADMIN_ROLES);
+  const actor = await requireRole(...rolesFor("agents.manage"));
   const parsed = DraftSchema.safeParse(input);
   if (!parsed.success) throw new AgentVersionError("Check the agent request and try again.");
   const draft = parsed.data;
@@ -98,7 +98,7 @@ async function requireRecentDryRun(tx: Prisma.TransactionClient, versionId: stri
 }
 
 export async function submitVersionForReview(versionId: string) {
-  const actor = await requireRole(...ADMIN_ROLES);
+  const actor = await requireRole(...rolesFor("agents.manage"));
   return db.$transaction(async (tx) => {
     const { details } = await currentDraft(tx, versionId);
     if (actor.id !== details.authorId || details.reviewState === "rejected") {
@@ -113,7 +113,7 @@ export async function submitVersionForReview(versionId: string) {
 }
 
 export async function publishVersion(versionId: string, now = new Date()) {
-  const actor = await requireRole(...ADMIN_ROLES);
+  const actor = await requireRole(...rolesFor("agents.manage"));
   const published = await db.$transaction(async (tx) => {
     const { version, details } = await currentDraft(tx, versionId);
     if (actor.id === details.authorId) throw new AgentVersionError("A different admin must approve.");
@@ -132,7 +132,7 @@ export async function publishVersion(versionId: string, now = new Date()) {
 }
 
 export async function rejectVersion(versionId: string, note: string) {
-  const actor = await requireRole(...ADMIN_ROLES);
+  const actor = await requireRole(...rolesFor("agents.manage"));
   const reviewNote = note.trim();
   if (!reviewNote || reviewNote.length > 1_000) throw new AgentVersionError("Enter a review note of up to 1,000 characters.");
   return db.$transaction(async (tx) => {
@@ -147,7 +147,7 @@ export async function rejectVersion(versionId: string, note: string) {
 }
 
 export async function setAgentPaused(agentId: string, paused: boolean) {
-  await requireRole(...ADMIN_ROLES);
+  await requireRole(...rolesFor("agents.manage"));
   const status = paused ? "PAUSED" : "PUBLISHED";
   const changed = await db.agentDefinition.updateMany({
     where: {
@@ -162,7 +162,7 @@ export async function setAgentPaused(agentId: string, paused: boolean) {
 }
 
 export async function copyBuiltinAgent(agentId: string) {
-  await requireRole(...ADMIN_ROLES);
+  await requireRole(...rolesFor("agents.manage"));
   const source = await db.agentVersion.findFirst({
     where: { agentId, agent: { builtin: true, status: { in: ["PUBLISHED", "PAUSED"] } }, publishedAt: { not: null } },
     orderBy: { number: "desc" },

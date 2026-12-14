@@ -13,11 +13,11 @@ test.use({ channel: process.env.AGENT_E2E_CHANNEL });
 async function signIn(browser: Browser, email: string) {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto(`${base}/sign-in`);
+  await page.goto(`${base}/${email.startsWith("manager-") ? "employee" : "super-admin"}`);
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.waitForURL("**/dashboard");
+  await page.waitForURL(email.startsWith("manager-") ? "**/portal" : "**/dashboard");
   return { context, page };
 }
 
@@ -36,9 +36,9 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     const policy = await client.orgPolicy.findFirst() ?? await client.orgPolicy.create({ data: { orgId: org.id } });
     const passwordHash = await hash(password, 4);
     const [author, reviewer, manager, employee] = await Promise.all([
-      client.user.create({ data: { name: "Studio author", email: `author-${suffix}@test.invalid`, passwordHash, role: "ADMIN" } }),
-      client.user.create({ data: { name: "Studio reviewer", email: `reviewer-${suffix}@test.invalid`, passwordHash, role: "ADMIN" } }),
-      client.user.create({ data: { name: "Studio manager", email: `manager-${suffix}@test.invalid`, passwordHash, role: "MANAGER" } }),
+      client.user.create({ data: { name: "Studio author", email: `author-${suffix}@test.invalid`, passwordHash, role: "SUPER_ADMIN" } }),
+      client.user.create({ data: { name: "Studio reviewer", email: `reviewer-${suffix}@test.invalid`, passwordHash, role: "SUPER_ADMIN" } }),
+      client.user.create({ data: { name: "Studio manager", email: `manager-${suffix}@test.invalid`, passwordHash, role: "EMPLOYEE" } }),
       client.user.create({ data: { name: "Studio leaver", email: `leaver-${suffix}@test.invalid`, role: "EMPLOYEE" } }),
     ]);
     userIds.push(author.id, reviewer.id, manager.id, employee.id);
@@ -118,7 +118,7 @@ test("renders Bangla navigation and a keyboard-accessible Studio", async ({ brow
   const client = createClient(url!);
   const email = `bangla-admin-${crypto.randomUUID()}@test.invalid`;
   try {
-    await client.user.create({ data: { email, name: "Bangla fixture", locale: "bn", role: "ADMIN", passwordHash: await hash(password, 4) } });
+    await client.user.create({ data: { email, name: "Bangla fixture", locale: "bn", role: "SUPER_ADMIN", passwordHash: await hash(password, 4) } });
     const { page } = await signIn(browser, email);
     for (const [route, title] of [
       ["agents", "এজেন্ট"], ["agents/studio", "এজেন্ট স্টুডিও"], ["agents/import", "CSV আমদানি"],

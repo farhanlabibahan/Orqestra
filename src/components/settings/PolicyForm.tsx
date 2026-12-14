@@ -6,7 +6,7 @@ import { WEEKDAYS, type PolicyInput } from "@/lib/policy-schema";
 
 const field = "h-11 w-full rounded-control border border-line bg-surface px-3 text-[15px] text-ink outline-none transition-colors duration-fast focus:border-brand aria-[invalid=true]:border-danger";
 
-export function PolicyForm({ policy }: { policy: PolicyInput }) {
+export function PolicyForm({ policy, showAiCap }: { policy: PolicyInput; showAiCap: boolean }) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(savePolicyAction, {});
   const fe = state.fieldErrors ?? {};
   const label = "mb-1.5 block text-[13px] font-medium text-ink";
@@ -20,7 +20,7 @@ export function PolicyForm({ policy }: { policy: PolicyInput }) {
       <div><label className={label} htmlFor="workStart">Work starts</label><input id="workStart" name="workStart" type="time" defaultValue={policy.workStart} aria-invalid={Boolean(fe.workStart)} className={field} />{err("workStart")}</div>
       <div><label className={label} htmlFor="graceMinutes">Grace period (minutes)</label><input id="graceMinutes" name="graceMinutes" type="number" defaultValue={policy.graceMinutes} aria-invalid={Boolean(fe.graceMinutes)} className={field} />{err("graceMinutes")}</div>
       <div><label className={label} htmlFor="standardHours">Standard hours per day</label><input id="standardHours" name="standardHours" type="number" defaultValue={policy.standardHours} aria-invalid={Boolean(fe.standardHours)} className={field} />{err("standardHours")}</div>
-      <div><label className={label} htmlFor="aiDailyCallCap">AI calls per day</label><input id="aiDailyCallCap" name="aiDailyCallCap" type="number" defaultValue={policy.aiDailyCallCap} aria-invalid={Boolean(fe.aiDailyCallCap)} className={field} />{err("aiDailyCallCap")}</div>
+      {showAiCap ? <div><label className={label} htmlFor="aiDailyCallCap">AI calls per day</label><input id="aiDailyCallCap" name="aiDailyCallCap" type="number" defaultValue={policy.aiDailyCallCap} aria-invalid={Boolean(fe.aiDailyCallCap)} className={field} />{err("aiDailyCallCap")}</div> : null}
       <fieldset className="sm:col-span-2">
         <legend className={label}>Weekend</legend>
         <div className="flex flex-wrap gap-2">

@@ -10,7 +10,7 @@ export const MODE_LABEL: Record<(typeof MODES)[number], string> = { video: "Vide
 export const MAX_INTERVIEWERS = 5;
 export const DURATION_MIN = 60;
 export const LOAD_DAYS = 14;
-export const INTERVIEWER_ROLES = ["MANAGER", "RECRUITER", "ADMIN", "OWNER"] as const;
+export const INTERVIEWER_ROLES = ["ADMIN", "SUPER_ADMIN"] as const;
 const DHAKA_OFFSET_MIN = 6 * 60; // Asia/Dhaka is UTC+6 all year (no daylight saving).
 
 export const INTERVIEW_MSG = {
@@ -88,7 +88,7 @@ export const prismaInterviewStore: InterviewStore = {
 
 /** Recruiter, Admin and Owner. */
 export async function scheduleInterview(input: InterviewInput): Promise<InterviewResult> {
-  const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+  const user = await requireRole("ADMIN", "SUPER_ADMIN");
   return scheduleInterviewWith({ store: prismaInterviewStore, emit: emitHiring }, user, input);
 }
 
@@ -108,7 +108,7 @@ export function loadFrom(interviews: { scheduledAt: Date; interviewerIds: string
 
 /** Everyone who can interview, with their interview count for the next 14 days. */
 export async function interviewerLoad(now = new Date()) {
-  await requireRole("RECRUITER", "ADMIN", "OWNER", "MANAGER");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   const [people, upcoming] = await Promise.all([
     db.user.findMany({ where: { active: true, role: { in: [...INTERVIEWER_ROLES] } }, select: { id: true, name: true, role: true }, orderBy: { name: "asc" } }),
     db.interview.findMany({
@@ -121,7 +121,7 @@ export async function interviewerLoad(now = new Date()) {
 }
 
 export async function listInterviews(applicationId: string) {
-  await requireRole("RECRUITER", "ADMIN", "OWNER", "MANAGER");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   const rows = await db.interview.findMany({ where: { applicationId }, orderBy: { scheduledAt: "asc" } });
   const ids = [...new Set(rows.flatMap((r) => r.interviewerIds))];
   const names = ids.length ? Object.fromEntries((await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })).map((u) => [u.id, u.name])) : {};

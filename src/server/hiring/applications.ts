@@ -5,7 +5,7 @@ import { requireRole } from "@/server/guard";
 import { db } from "@/server/db";
 
 export async function upsertCandidate(input: { email: string; name: string; phone?: string }): Promise<{ id: string }> {
-  await requireRole("RECRUITER", "ADMIN", "OWNER");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   return upsertCandidateIn(db, input);
 }
 
@@ -27,7 +27,7 @@ export async function upsertCandidateIn(
 
 /** One application per job and candidate: a second call returns the existing one. */
 export async function createApplication(input: { jobId: string; candidateId: string; source?: string }): Promise<{ id: string }> {
-  await requireRole("RECRUITER", "ADMIN", "OWNER");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   return createApplicationIn(db, input);
 }
 

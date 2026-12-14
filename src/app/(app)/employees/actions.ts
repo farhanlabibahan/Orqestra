@@ -1,27 +1,25 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { createDepartment, createEmployee, EmployeeError, resendInvite, setActive, updateEmployee } from "@/server/hr/employees";
+import { createDepartment, createEmployee, EmployeeError, resendInvite, setActive, updateEmployee, type EmployeeInput } from "@/server/hr/employees";
 
-export type FormState = { error?: string; link?: string; emailed?: boolean; ok?: boolean };
+export type FormState = { error?: string; link?: string; emailed?: boolean; ok?: boolean; employeeId?: string };
 
 export async function createEmployeeAction(_p: FormState, fd: FormData): Promise<FormState> {
   const s = (k: string) => String(fd.get(k) ?? "");
-  let id: string;
   try {
     const r = await createEmployee({
       name: s("name"), email: s("email"), title: s("title"), startDate: s("startDate"),
-      role: s("role") as "EMPLOYEE", departmentId: s("departmentId") || undefined, managerId: s("managerId") || undefined,
+      role: s("role") as EmployeeInput["role"], departmentId: s("departmentId") || undefined, managerId: s("managerId") || undefined,
+      onboardingEmail: s("onboardingEmail"), onboardingApplicationId: s("onboardingApplicationId") || undefined,
+      onboardingContactConfirmed: fd.get("onboardingContactConfirmed") === "on",
+      mailboxConfirmed: fd.get("mailboxConfirmed") === "on",
     });
-    id = r.id;
     revalidatePath("/employees");
-    // The invite link is shown once on the detail page only when no mail server sent it.
-    if (!r.emailed) return { ok: true, link: r.inviteLink, emailed: false };
+    return { ok: true, employeeId: r.id, emailed: r.emailed, ...(r.emailed ? {} : { link: r.link, error: r.error }) };
   } catch (e) {
     if (e instanceof EmployeeError) return { error: e.message };
     throw e;
   }
-  redirect(`/employees/${id}`);
 }
 
 export async function updateEmployeeAction(id: string, _p: FormState, fd: FormData): Promise<FormState> {
@@ -55,7 +53,7 @@ export async function setActiveAction(userId: string, employeeId: string, active
 export async function resendInviteAction(userId: string): Promise<FormState> {
   try {
     const r = await resendInvite(userId);
-    return { ok: true, link: r.emailed ? undefined : r.link, emailed: r.emailed };
+    return r.emailed ? { ok: true, emailed: true } : { ok: Boolean(r.link), link: r.link, error: r.error, emailed: false };
   } catch (e) {
     if (e instanceof EmployeeError) return { error: e.message };
     throw e;

@@ -1,3 +1,4 @@
+import { databaseUrl } from "./server/database-config";
 import { z } from "zod";
 
 // Plan 5.3 and Appendix A. Owner: Person A.
@@ -31,7 +32,7 @@ let cached: Env | undefined;
 
 export function getEnv(): Env {
   if (!cached) {
-    const parsed = envSchema.safeParse(process.env);
+    const parsed = envSchema.safeParse({ ...process.env, DATABASE_URL: databaseUrl() });
     if (!parsed.success) {
       const names = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
       throw new Error(`Missing or invalid environment: ${names}`);

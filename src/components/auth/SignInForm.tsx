@@ -1,13 +1,14 @@
 "use client";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { useActionState, useState } from "react";
+import type { RoleName } from "@/lib/roles";
 import { signIn, type SignInState } from "@/app/session-actions";
 
 const field =
   "h-12 w-full rounded-control border border-line bg-surface px-4 text-[16px] text-ink outline-none transition-colors duration-fast ease-standard placeholder:text-muted/70 hover:border-muted/40 focus:border-brand aria-[invalid=true]:border-danger";
 
-export function SignInForm() {
-  const [state, action, pending] = useActionState<SignInState, FormData>(signIn, {});
+export function SignInForm({ role }: { role?: RoleName }) {
+  const [state, action, pending] = useActionState<SignInState, FormData>(signIn.bind(null, role ?? null), {});
   const [show, setShow] = useState(false);
   return (
     <form action={action} className="flex flex-col gap-4">

@@ -39,7 +39,7 @@ async function main() {
   const employees = await db.employee.findMany({ where: { status: "ACTIVE" }, take: users, select: { user: { select: { id: true, role: true, locale: true } } } });
   const exp = Date.now() + 11 * 3600 * 1000;
   const cookies = employees.map(({ user }) => signSession({ uid: user.id, role: user.role as never, locale: user.locale, ws: "real", exp }, secret));
-  const admin = await db.user.findFirst({ where: { role: { in: ["ADMIN", "OWNER"] }, active: true }, select: { id: true, role: true, locale: true } });
+  const admin = await db.user.findFirst({ where: { role: { in: ["ADMIN", "SUPER_ADMIN"] }, active: true }, select: { id: true, role: true, locale: true } });
   if (!admin) throw new Error("The database has no Admin or Owner to browse the agents page with");
   const adminCookie = signSession({ uid: admin.id, role: admin.role as never, locale: admin.locale, ws: "real", exp }, secret);
   // A load test must not depend on the calendar: in this disposable database every day is a work day

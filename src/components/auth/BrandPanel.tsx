@@ -8,11 +8,11 @@ export function BrandPanel({
   className = "",
 }: {
   brand?: { name: string; logoUrl?: string };
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
 }) {
   return (
-    <aside className={`panel-in relative isolate flex min-h-[200px] flex-col overflow-hidden text-on-action md:min-h-dvh ${className}`}>
+    <aside data-brand-art className={`panel-in relative isolate flex ${children ? "min-h-[200px]" : "min-h-28"} flex-col overflow-hidden text-on-action md:min-h-dvh ${className}`}>
       {/* The shape: a flat colour with a soft, hand-drawn right edge. */}
       <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 -z-10 h-full w-full">
         <path d="M0 0H84C98 8 91 30 95.5 48C100 68 87 90 73 100H0Z" fill="var(--color-brand)" />
@@ -41,7 +41,7 @@ export function BrandPanel({
             O
           </span>
         )}
-        <div className="pb-6 md:pb-24 md:pr-[18%]">{children}</div>
+        {children ? <div className="pb-6 md:pb-24 md:pr-[18%]">{children}</div> : null}
       </div>
     </aside>
   );

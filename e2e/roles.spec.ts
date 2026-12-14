@@ -1,15 +1,16 @@
 // A-8: the roles matrix in a browser. Each role opens only the pages its role allows (Plan 5.2).
+import { createClient } from "../src/server/db";
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { enabled, launch, signedIn, text, USERS } from "./helpers";
+import { BASE, enabled, futureSunday, launch, signedIn, text, USERS } from "./helpers";
 
 const DENIED = "No access";
 
 const MATRIX: { who: keyof typeof USERS; open: string[]; denied: string[] }[] = [
-  { who: "owner", open: ["/employees", "/settings", "/audit", "/leave/team", "/settings/data", "/exit", "/exit/new"], denied: [] },
-  { who: "admin", open: ["/employees", "/settings", "/audit", "/leave/team"], denied: [] },
-  { who: "engManager", open: ["/employees", "/leave/team", "/attendance"], denied: ["/settings", "/audit", "/settings/data"] },
-  { who: "engineer", open: ["/leave", "/attendance", "/dashboard"], denied: ["/employees", "/settings", "/audit", "/leave/team", "/settings/data"] },
+  { who: "owner", open: ["/employees", "/departments", "/settings", "/agents", "/audit", "/logbook", "/hiring", "/leave/team", "/settings/data"], denied: [] },
+  { who: "admin", open: ["/employees", "/departments", "/settings", "/attendance", "/hiring", "/leave/team"], denied: ["/agents", "/agents/studio", "/audit", "/logbook", "/settings/data", "/employees/new"] },
+  { who: "engManager", open: ["/portal/tasks", "/portal/leave", "/portal/attendance"], denied: ["/employees", "/departments", "/settings", "/audit", "/logbook", "/settings/data", "/leave/team"] },
+  { who: "engineer", open: ["/portal", "/portal/leave", "/portal/attendance"], denied: ["/employees", "/settings", "/agents", "/audit", "/logbook", "/leave/team", "/settings/data"] },
 ];
 
 describe.skipIf(!enabled)("roles matrix in the browser", () => {
@@ -25,6 +26,48 @@ describe.skipIf(!enabled)("roles matrix in the browser", () => {
       await ctx.close();
     });
   }
+
+  it("keeps team workflows in management and personal workflows in the employee portal", async () => {
+    const admin = await signedIn(browser, USERS.admin);
+    admin.page.setDefaultNavigationTimeout(60_000);
+    expect(new URL(admin.page.url()).pathname).toBe("/dashboard");
+    await admin.page.goto(`${BASE}/attendance`);
+    await admin.page.getByRole("heading", { name: "Team attendance" }).waitFor();
+    expect(await admin.page.getByRole("button", { name: /^Check (in|out)$/ }).count()).toBe(0);
+    await admin.page.goto(`${BASE}/leave`);
+    await admin.page.getByRole("heading", { name: "Team leave" }).waitFor();
+    expect(await admin.page.getByRole("button", { name: "Request leave" }).count()).toBe(0);
+    await admin.page.getByRole("navigation").getByRole("link", { name: "Employee portal" }).filter({ visible: true }).click();
+    await admin.page.getByRole("heading", { name: "Employee portal" }).waitFor();
+    await admin.page.getByRole("link", { name: "Management dashboard" }).filter({ visible: true }).click();
+    await admin.page.waitForURL("**/dashboard");
+    await admin.ctx.close();
+
+    const employee = await signedIn(browser, USERS.engineer);
+    employee.page.setDefaultNavigationTimeout(60_000);
+    expect(new URL(employee.page.url()).pathname).toBe("/portal");
+    await employee.page.getByRole("main").getByRole("link", { name: /^Attendance/ }).click();
+    await employee.page.waitForURL("**/portal/attendance");
+    await employee.page.getByRole("heading", { name: "Attendance", exact: true }).waitFor();
+    expect(await employee.page.locator('input[name="date"]').count()).toBe(0);
+    await employee.page.goto(`${BASE}/portal/leave`);
+    await employee.page.getByRole("button", { name: "Request leave" }).waitFor();
+    expect(await employee.page.getByRole("link", { name: "Management dashboard" }).count()).toBe(0);
+    const day = futureSunday(40);
+    const reason = "Employee portal smoke test";
+    await employee.page.locator("#startDate").fill(day);
+    await employee.page.locator("#endDate").fill(day);
+    await employee.page.locator("#reason").fill(reason);
+    await employee.page.getByRole("button", { name: "Request leave" }).click();
+    const db = createClient(process.env.DATABASE_URL!);
+    try {
+      await expect.poll(async () => ({
+        recorded: Boolean(await db.leaveRequest.findFirst({ where: { reason, employee: { user: { email: USERS.engineer } } } })),
+        error: await employee.page.getByRole("alert").allTextContents(),
+      }), { timeout: 10000 }).toMatchObject({ recorded: true });
+    } finally { await db.$disconnect(); }
+    await employee.ctx.close();
+  });
 
   it("the seeded exit case opens and shows its tasks (A-7)", async () => {
     const { ctx, page } = await signedIn(browser, USERS.admin);
@@ -52,7 +95,11 @@ describe.skipIf(!enabled)("roles matrix in the browser", () => {
     expect(await page.locator("body").innerText()).not.toContain("This page couldn’t load");
 
     const res = await page.request.get(`${base}/api/rights?applicationId=does-not-exist`);
-    expect([403, 404]).toContain(res.status());
+    expect(res.status()).toBe(403);
+    const owner = await signedIn(browser, USERS.owner);
+    const unknown = await owner.ctx.request.get(`${base}/api/rights?applicationId=does-not-exist`);
+    expect(unknown.status()).toBe(404);
+    await owner.ctx.close();
     await ctx.close();
 
     const anon = await browser.newContext();

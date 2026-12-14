@@ -79,7 +79,7 @@ jobs:
           DATABASE_URL: postgresql://orqestra:orqestra@localhost:5432/orqestra_test
       - run: npx vitest run src/server/hiring
 
-  e2e:
+  hiring_e2e:
     # C-12: hiring end to end in a real browser (FR-M12-01), with the mock AI, on a throwaway database.
     runs-on: ubuntu-latest
     timeout-minutes: 25

@@ -182,7 +182,7 @@ export function prismaEvidenceStore(): EvidenceStore {
 
 /** Recruiter, Admin or Owner. Throws AiUnavailable when the model cannot answer; the page offers the manual path. */
 export async function evaluateApplication(applicationId: string, actorId: string): Promise<{ evaluationId: string }> {
-  await requireRole("RECRUITER", "ADMIN", "OWNER");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   return evaluateApplicationWith(
     {
       store: prismaEvidenceStore(),
@@ -196,7 +196,7 @@ export async function evaluateApplication(applicationId: string, actorId: string
 
 /** Recruiter, Admin or Owner (permission matrix: "Verify AI evidence"). */
 export async function verifyCriterion(evaluationId: string, criterionId: string, actorId: string): Promise<void> {
-  await requireRole("RECRUITER", "ADMIN", "OWNER");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   await verifyCriterionWith(
     { store: prismaEvidenceStore(), emit: (verb, type, id, meta) => emit(actorId, verb, type, id, meta) },
     evaluationId,
@@ -207,7 +207,7 @@ export async function verifyCriterion(evaluationId: string, criterionId: string,
 
 /** Latest evaluation for an application, with its criteria validated on read (FR-M10-06). */
 export async function getLatestEvaluation(applicationId: string) {
-  await requireRole("RECRUITER", "ADMIN", "OWNER", "MANAGER");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   const ev = await db.aiEvaluation.findFirst({ where: { applicationId }, orderBy: { createdAt: "desc" } });
   if (!ev) return null;
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);

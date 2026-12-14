@@ -13,7 +13,7 @@ import { StageChip } from "@/components/hiring/StageChip";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
-import { auth } from "@/server/auth";
+import { getSignedInUser } from "@/server/current-user";
 import { getLatestEvaluation, hasActiveConsent, EVIDENCE_MSG } from "@/server/evidence";
 import { orRedirect } from "@/server/hiring/access";
 import { getApplication } from "@/server/hiring/documents";
@@ -32,9 +32,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const app = await orRedirect(() => getApplication(id));
   if (!app) notFound();
-  const session = await auth();
-  const role = session?.user?.role;
-  const canEdit = role === "RECRUITER" || role === "ADMIN" || role === "OWNER";
+  const user = await getSignedInUser();
+  const role = user?.role;
+  const canEdit = role === "ADMIN" || role === "SUPER_ADMIN";
   const [evaluation, interviews, scorecards, people, offer] = await Promise.all([
     getLatestEvaluation(id),
     listInterviews(id),
@@ -120,7 +120,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <span>
                   {formatDhaka(iv.scheduledAt, true)} · {MODE_LABEL[iv.mode as keyof typeof MODE_LABEL] ?? iv.mode} · {iv.interviewers.join(", ")}
                 </span>
-                {canEdit || (session?.user?.id && iv.interviewerIds.includes(session.user.id)) ? (
+                {canEdit || (user?.id && iv.interviewerIds.includes(user!.id)) ? (
                   <a href={`/api/interviews/${iv.id}/ics`} className="text-[14px] text-brand-strong underline">Add to calendar (.ics)</a>
                 ) : null}
               </li>

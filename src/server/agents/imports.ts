@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { ApplicationStage, type Prisma } from "@prisma/client";
 import { z } from "zod";
 import { wouldCreateLoop } from "@/lib/org-tree";
-import { ADMIN_ROLES } from "@/lib/roles";
+import { rolesFor } from "@/lib/roles";
 import { db } from "@/server/db";
 import { requireRole } from "@/server/guard";
 import { createEmployeeIn, updateImportedEmployeeIn } from "@/server/hr/employees";
@@ -183,7 +183,7 @@ type ReviewedImport = { kind: ImportKind; input: string; digest: string; expires
 const digestPlan = (plan: ImportPlan) => createHash("sha256").update(JSON.stringify(plan)).digest("hex");
 
 export async function previewImport(kind: ImportKind, input: string) {
-  const actor = await requireRole(...ADMIN_ROLES);
+  const actor = await requireRole(...rolesFor("agents.manage"));
   if (!Object.hasOwn(IMPORT_HEADERS, kind)) throw new ImportError("Choose an import type.");
   const plan = await planImport(db, kind, input);
   const token = sealPayload("csv-import", actor.id, { kind, input, digest: digestPlan(plan), expiresAt: Date.now() + 15 * 60_000 });
@@ -243,7 +243,7 @@ async function applyCandidates(tx: Prisma.TransactionClient, rows: CandidateRow[
 }
 
 export async function applyImport(token: string) {
-  const actor = await requireRole(...ADMIN_ROLES);
+  const actor = await requireRole(...rolesFor("agents.manage"));
   const reviewed = openPayload<ReviewedImport>("csv-import", actor.id, token, MAX_IMPORT_BYTES * 4);
   if (!reviewed || reviewed.expiresAt < Date.now()) throw new ImportError("This preview has expired. Preview the CSV again.");
   return db.$transaction(async (tx) => {

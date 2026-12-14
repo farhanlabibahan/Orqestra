@@ -28,7 +28,7 @@ function parseJob(input: JobInput): { ok: true; fields: z.infer<typeof jobFields
 
 /** Creates a DRAFT job. */
 export async function createJob(input: JobInput): Promise<JobResult> {
-  const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+  const user = await requireRole("ADMIN", "SUPER_ADMIN");
   const p = parseJob(input);
   if (!p.ok) return p;
   const job = await db.job.create({
@@ -40,7 +40,7 @@ export async function createJob(input: JobInput): Promise<JobResult> {
 }
 
 export async function updateJob(id: string, input: JobInput): Promise<JobResult> {
-  const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+  const user = await requireRole("ADMIN", "SUPER_ADMIN");
   const p = parseJob(input);
   if (!p.ok) return p;
   const existing = await db.job.findUnique({ where: { id }, select: { id: true, status: true } });
@@ -53,7 +53,7 @@ export async function updateJob(id: string, input: JobInput): Promise<JobResult>
 
 /** DRAFT becomes OPEN. Criteria are checked again so a job never opens with an invalid list. */
 export async function publishJob(id: string): Promise<JobResult> {
-  const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+  const user = await requireRole("ADMIN", "SUPER_ADMIN");
   const job = await db.job.findUnique({ where: { id }, select: { status: true, criteria: true } });
   if (!job) return { ok: false, error: "This job could not be found." };
   if (job.status !== "DRAFT") return { ok: false, error: "Only a draft job can be published." };
@@ -64,7 +64,7 @@ export async function publishJob(id: string): Promise<JobResult> {
   return { ok: true, id };
 }
 
-const VIEW_ROLES = ["RECRUITER", "ADMIN", "OWNER", "MANAGER"] as const;
+const VIEW_ROLES = ["ADMIN", "SUPER_ADMIN"] as const;
 
 export async function listJobs() {
   await requireRole(...VIEW_ROLES);

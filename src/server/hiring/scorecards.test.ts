@@ -34,35 +34,35 @@ describe("checkRatings", () => {
 describe("addScorecardWith", () => {
   it("stores one scorecard with its author", async () => {
     const { rows, deps } = world();
-    const r = await addScorecardWith(deps, { id: "mgr1", role: "MANAGER" }, good);
+    const r = await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, good);
     expect(r).toEqual({ ok: true, id: "s1" });
     expect(rows[0]).toMatchObject({ interviewerId: "mgr1", ratings: { c1: 3, c2: 4 }, recommendation: 3 });
     expect(deps.emit).toHaveBeenCalledWith("mgr1", "scorecard.added", "Application", "a1", { scorecardId: "s1" });
   });
   it("refuses a second scorecard by the same interviewer", async () => {
     const { rows, deps } = world();
-    await addScorecardWith(deps, { id: "mgr1", role: "MANAGER" }, good);
-    expect(await addScorecardWith(deps, { id: "mgr1", role: "MANAGER" }, good)).toEqual({ ok: false, error: SCORE_MSG.duplicate });
+    await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, good);
+    expect(await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, good)).toEqual({ ok: false, error: SCORE_MSG.duplicate });
     expect(rows).toHaveLength(1);
     // A different interviewer can still add theirs.
-    expect((await addScorecardWith(deps, { id: "rec1", role: "RECRUITER" }, good)).ok).toBe(true);
+    expect((await addScorecardWith(deps, { id: "rec1", role: "ADMIN" }, good)).ok).toBe(true);
   });
   it("refuses a duplicate that slips past the first check (race)", async () => {
     const { deps } = world();
-    await addScorecardWith(deps, { id: "mgr1", role: "MANAGER" }, good);
+    await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, good);
     const racing = { ...deps, store: { ...deps.store, hasScorecard: async () => false } };
-    expect(await addScorecardWith(racing, { id: "mgr1", role: "MANAGER" }, good)).toEqual({ ok: false, error: SCORE_MSG.duplicate });
+    expect(await addScorecardWith(racing, { id: "mgr1", role: "EMPLOYEE" }, good)).toEqual({ ok: false, error: SCORE_MSG.duplicate });
   });
   it("lets only the hiring team or an interviewer on the application score", async () => {
     const { deps } = world();
-    expect(await addScorecardWith(deps, { id: "mgr2", role: "MANAGER" }, good)).toEqual({ ok: false, error: SCORE_MSG.notInterviewer });
-    expect((await addScorecardWith(deps, { id: "own1", role: "OWNER" }, good)).ok).toBe(true);
+    expect(await addScorecardWith(deps, { id: "mgr2", role: "EMPLOYEE" }, good)).toEqual({ ok: false, error: SCORE_MSG.notInterviewer });
+    expect((await addScorecardWith(deps, { id: "own1", role: "SUPER_ADMIN" }, good)).ok).toBe(true);
   });
   it("checks the recommendation and the application", async () => {
     const { deps } = world();
-    expect(await addScorecardWith(deps, { id: "mgr1", role: "MANAGER" }, { ...good, recommendation: 7 })).toEqual({ ok: false, error: SCORE_MSG.recommendation });
-    expect(await addScorecardWith(deps, { id: "mgr1", role: "MANAGER" }, { ...good, applicationId: "zz" })).toEqual({ ok: false, error: SCORE_MSG.notFound });
-    expect(await addScorecardWith(deps, { id: "mgr1", role: "MANAGER" }, { ...good, notes: "x".repeat(4001) })).toEqual({ ok: false, error: SCORE_MSG.notes });
+    expect(await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, { ...good, recommendation: 7 })).toEqual({ ok: false, error: SCORE_MSG.recommendation });
+    expect(await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, { ...good, applicationId: "zz" })).toEqual({ ok: false, error: SCORE_MSG.notFound });
+    expect(await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, { ...good, notes: "x".repeat(4001) })).toEqual({ ok: false, error: SCORE_MSG.notes });
   });
 });
 
@@ -72,9 +72,9 @@ describe("redactNotes", () => {
     { id: "s2", interviewerId: "mgr2", notes: "Also sensitive" },
   ];
   it("shows notes to the hiring team", () => {
-    expect(redactNotes(cards, { id: "rec1", role: "RECRUITER" }).map((c) => c.notes)).toEqual(["Sensitive", "Also sensitive"]);
+    expect(redactNotes(cards, { id: "rec1", role: "ADMIN" }).map((c) => c.notes)).toEqual(["Sensitive", "Also sensitive"]);
   });
   it("shows a manager only their own notes", () => {
-    expect(redactNotes(cards, { id: "mgr1", role: "MANAGER" }).map((c) => c.notes)).toEqual(["Sensitive", null]);
+    expect(redactNotes(cards, { id: "mgr1", role: "EMPLOYEE" }).map((c) => c.notes)).toEqual(["Sensitive", null]);
   });
 });

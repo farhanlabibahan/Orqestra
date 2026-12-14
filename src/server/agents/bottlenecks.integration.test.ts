@@ -22,8 +22,8 @@ describe.skipIf(!url)("application stage-age findings", () => {
     const now = new Date((oldest?.stageChangedAt.getTime() ?? Date.now()) - 2 * DAY_MS);
     const cutoff = new Date(now.getTime() - 3 * DAY_MS);
     const suffix = crypto.randomUUID();
-    const owner = await db.user.findFirst({ where: { role: "OWNER", active: true }, orderBy: { id: "asc" } }) ??
-      await db.user.create({ data: { role: "OWNER", email: `stage-owner-${suffix}@test.invalid`, name: "Stage fixture Owner" } });
+    const owner = await db.user.findFirst({ where: { role: "SUPER_ADMIN", active: true }, orderBy: { id: "asc" } }) ??
+      await db.user.create({ data: { role: "SUPER_ADMIN", email: `stage-owner-${suffix}@test.invalid`, name: "Stage fixture Owner" } });
     const job = await db.job.create({ data: { title: `Stage finding ${suffix}`, description: "Stage finding fixture", criteria: [] } });
     const item = (name: string, stage: "INTERVIEW" | "HIRED", stageChangedAt: Date) => db.application.create({
       data: { job: { connect: { id: job.id } }, stage, stageChangedAt, candidate: { create: { email: `${name}-${suffix}@test.invalid`, name } } },

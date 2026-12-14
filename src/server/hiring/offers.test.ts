@@ -12,10 +12,10 @@ function world(stage = "OFFER") {
   const app = { id: "a1", stage, candidate: { name: "Nusrat Jahan", email: "nusrat@example.com" }, jobTitle: "Support Lead" };
   let offer: (OfferRow & { approvals: ApprovalRow[] }) | null = null;
   const people = [
-    { id: "rec1", role: "RECRUITER" as const },
+    { id: "rec1", role: "ADMIN" as const },
     { id: "adm1", role: "ADMIN" as const },
     { id: "adm2", role: "ADMIN" as const },
-    { id: "own1", role: "OWNER" as const },
+    { id: "own1", role: "SUPER_ADMIN" as const },
   ];
   const store: OfferStore = {
     application: async (id) => (id === app.id ? app : null),
@@ -42,7 +42,7 @@ function world(stage = "OFFER") {
       if (extra === "accept" && app.stage === "OFFER") app.stage = "HIRED";
       return true;
     },
-    eligibleApprovers: async () => people.filter((p) => p.role === "ADMIN" || p.role === "OWNER"),
+    eligibleApprovers: async () => people.filter((p) => p.role === "ADMIN" || p.role === "SUPER_ADMIN"),
     decide: async (id, state, note) => {
       const a = offer?.approvals.find((x) => x.id === id && x.state === "PENDING");
       if (!a) return false;
@@ -52,7 +52,7 @@ function world(stage = "OFFER") {
   };
   return { app, get offer() { return offer; }, deps: { store, emit: vi.fn(async () => null) } };
 }
-const rec = { id: "rec1", role: "RECRUITER" as const };
+const rec = { id: "rec1", role: "ADMIN" as const };
 const adm1 = { id: "adm1", role: "ADMIN" as const };
 const adm2 = { id: "adm2", role: "ADMIN" as const };
 
@@ -77,15 +77,15 @@ describe("amounts", () => {
     expect(formatAmount("1200", "USD")).toBe("$1,200");
   });
   it("lets only Recruiter, Admin and Owner read the amount", () => {
-    expect(["RECRUITER", "ADMIN", "OWNER"].every((r) => canReadAmount(r as never))).toBe(true);
-    expect(canReadAmount("MANAGER")).toBe(false);
+    expect(["ADMIN", "ADMIN", "SUPER_ADMIN"].every((r) => canReadAmount(r as never))).toBe(true);
+    expect(canReadAmount("EMPLOYEE")).toBe(false);
     expect(canReadAmount("EMPLOYEE")).toBe(false);
   });
 });
 
 describe("approvers", () => {
   it("are the Admins other than the creator, with Owners only as a fallback", () => {
-    const people = [{ id: "adm1", role: "ADMIN" as const }, { id: "own1", role: "OWNER" as const }];
+    const people = [{ id: "adm1", role: "ADMIN" as const }, { id: "own1", role: "SUPER_ADMIN" as const }];
     expect(pickApprovers(people, "rec1")).toEqual(["adm1"]);
     expect(pickApprovers(people, "adm1")).toEqual(["own1"]);
     expect(pickApprovers([{ id: "adm1", role: "ADMIN" }], "adm1")).toEqual([]);
@@ -120,7 +120,7 @@ describe("offer flow", () => {
     const w = world();
     await createOfferWith(w.deps, adm1, "a1", { currency: "BDT", amount: "85000" });
     await submitOfferWith(w.deps, adm1, "o1");
-    expect(w.offer!.approvals.map((a) => a.approverId)).toEqual(["adm2"]);
+    expect(w.offer!.approvals.map((a) => a.approverId)).toEqual(["rec1", "adm2"]);
     expect(await decideApprovalWith(w.deps, adm1, "o1", "APPROVED")).toEqual({ ok: false, error: OFFER_MSG.self });
   });
 

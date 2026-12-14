@@ -46,6 +46,6 @@ export async function draftCriteriaWith(
 
 /** Recruiter, Admin or Owner. Returns a draft; nothing is saved. */
 export async function draftCriteria(jobTitle: string, description: string): Promise<DraftResult> {
-  await requireRole("RECRUITER", "ADMIN", "OWNER");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   return draftCriteriaWith((input) => runTask<DraftCriteriaOut>("draft-criteria", input), jobTitle, description);
 }

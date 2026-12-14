@@ -185,8 +185,8 @@ describe("role checks", () => {
     vi.doMock("./guard", () => ({
       Forbidden,
       requireRole: async (...roles: string[]) => {
-        if (!roles.includes("MANAGER")) throw new Forbidden("role");
-        return { id: "m1", role: "MANAGER", locale: "en" };
+        if (!roles.includes("EMPLOYEE")) throw new Forbidden("role");
+        return { id: "m1", role: "EMPLOYEE", locale: "en" };
       },
     }));
     const mod = await import("./evidence");

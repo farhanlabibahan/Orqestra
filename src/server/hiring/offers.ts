@@ -12,7 +12,7 @@ export const CURRENCIES = ["BDT", "USD"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 export const MAX_AMOUNT = 9_999_999_999.99;
 export const MAX_NOTE = 1000;
-export const AMOUNT_ROLES: RoleName[] = ["RECRUITER", "ADMIN", "OWNER"];
+export const AMOUNT_ROLES: RoleName[] = ["ADMIN", "SUPER_ADMIN"];
 export const OFFER_STATES = ["DRAFT", "PENDING_APPROVAL", "APPROVED", "SENT", "ACCEPTED", "DECLINED"] as const;
 export type OfferState = (typeof OFFER_STATES)[number];
 export type ApprovalState = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
@@ -61,7 +61,7 @@ export function canReadAmount(role: RoleName): boolean {
 export function pickApprovers(people: { id: string; role: RoleName }[], creatorId: string): string[] {
   const admins = people.filter((p) => p.role === "ADMIN" && p.id !== creatorId).map((p) => p.id);
   if (admins.length) return admins;
-  return people.filter((p) => p.role === "OWNER" && p.id !== creatorId).map((p) => p.id);
+  return people.filter((p) => p.role === "SUPER_ADMIN" && p.id !== creatorId).map((p) => p.id);
 }
 
 /** The offer state once every live approval is decided, or null while some are still pending. */
@@ -237,13 +237,13 @@ export const prismaOfferStore: OfferStore = {
       return true;
     }),
   eligibleApprovers: async () =>
-    (await db.user.findMany({ where: { active: true, role: { in: ["ADMIN", "OWNER"] } }, select: { id: true, role: true } })) as { id: string; role: RoleName }[],
+    (await db.user.findMany({ where: { active: true, role: { in: ["ADMIN", "SUPER_ADMIN"] } }, select: { id: true, role: true } })) as { id: string; role: RoleName }[],
   decide: async (approvalId, state, note) =>
     (await db.offerApproval.updateMany({ where: { id: approvalId, state: "PENDING" }, data: { state, note, decidedAt: new Date() } })).count === 1,
 };
 
 const deps: Deps = { store: prismaOfferStore, emit: emitHiring };
-const TEAM = ["RECRUITER", "ADMIN", "OWNER"] as const;
+const TEAM = ["ADMIN", "SUPER_ADMIN"] as const;
 
 export async function createOffer(applicationId: string, input: { currency: string; amount: unknown }) {
   return createOfferWith(deps, await requireRole(...TEAM), applicationId, input);
@@ -255,7 +255,7 @@ export async function submitOffer(offerId: string) {
   return submitOfferWith(deps, await requireRole(...TEAM), offerId);
 }
 export async function decideApproval(offerId: string, decision: "APPROVED" | "REJECTED", note?: string | null) {
-  return decideApprovalWith(deps, await requireRole("ADMIN", "OWNER"), offerId, decision, note);
+  return decideApprovalWith(deps, await requireRole("ADMIN", "SUPER_ADMIN"), offerId, decision, note);
 }
 export async function markSent(offerId: string) {
   return markWith(deps, await requireRole(...TEAM), offerId, "SENT");
@@ -269,7 +269,7 @@ export async function markDeclined(offerId: string) {
 
 /** What the application page shows. The amount is null and `hidden` is true for roles that may not read it. */
 export async function getOffer(applicationId: string) {
-  const viewer = await requireRole("RECRUITER", "ADMIN", "OWNER", "MANAGER");
+  const viewer = await requireRole("ADMIN", "SUPER_ADMIN");
   const o = await db.offer.findUnique({ where: { applicationId }, include: { approvals: true } });
   if (!o) return null;
   const ids = [...new Set([...o.approvals.map((a) => a.approverId), ...(o.createdById ? [o.createdById] : [])])];

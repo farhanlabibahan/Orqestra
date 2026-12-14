@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { StatusPill } from "@/components/ui/Status";
 import { AgentFormAction } from "@/components/agents/AgentFormAction";
-import { ADMIN_ROLES } from "@/lib/roles";
+import { rolesFor } from "@/lib/roles";
 import { db } from "@/server/db";
 import { Forbidden, requireRole } from "@/server/guard";
 import { getPolicy } from "@/server/hr/policy";
@@ -20,7 +20,7 @@ export default async function AgentsPage() {
   await connection();
   let locale = "en";
   try {
-    locale = (await requireRole(...ADMIN_ROLES)).locale;
+    locale = (await requireRole(...rolesFor("agents.manage"))).locale;
   } catch (error) {
     if (error instanceof Forbidden) return <NoAccess />;
     throw error;

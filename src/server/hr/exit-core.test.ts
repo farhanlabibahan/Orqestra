@@ -24,7 +24,7 @@ function memStore(emps: EmployeeInfo[]) {
   return { store, employees, cases };
 }
 const admin: Viewer = { role: "ADMIN", employeeId: "adm", reportIds: new Set() };
-const mgr: Viewer = { role: "MANAGER", employeeId: "mgr", reportIds: new Set(["leaver"]) };
+const mgr: Viewer = { role: "EMPLOYEE", employeeId: "mgr", reportIds: new Set(["leaver"]) };
 const emp = (id: string): Viewer => ({ role: "EMPLOYEE", employeeId: id, reportIds: new Set() });
 const people: EmployeeInfo[] = ["adm", "mgr", "leaver", "succ", "other"].map((id) => ({ id, status: "ACTIVE", role: "EMPLOYEE" }));
 const input = { employeeId: "leaver", lastWorkingDay: "2026-12-17", reasonCode: "resignation", responsibilities: ["Client portal"] };
@@ -43,7 +43,7 @@ describe("openCase", () => {
     expect(m.employees.get("leaver")!.status).toBe("ON_NOTICE");
   });
   it("is Admin only, and rejects bad input, past dates, duplicates, the Owner and people who left", async () => {
-    const m = memStore([...people, { id: "own", status: "ACTIVE", role: "OWNER" }, { id: "gone", status: "EXITED", role: "EMPLOYEE" }]);
+    const m = memStore([...people, { id: "own", status: "ACTIVE", role: "SUPER_ADMIN" }, { id: "gone", status: "EXITED", role: "EMPLOYEE" }]);
     await expect(openCase(m.store, mgr, input, "2026-12-09")).rejects.toThrow(ExitError);
     await expect(openCase(m.store, admin, { ...input, reasonCode: "nope" }, "2026-12-09")).rejects.toThrow(ExitError);
     await expect(openCase(m.store, admin, input, "2026-12-18")).rejects.toThrow(/past/);
@@ -55,11 +55,11 @@ describe("openCase", () => {
 });
 
 describe("successor", () => {
-  it("manager or Admin assigns; the departing person cannot be successor; employees cannot assign", async () => {
+  it("Admin assigns; the departing person cannot be successor; employees cannot assign", async () => {
     const { store, handover } = await opened();
-    await expect(assignSuccessorCore(store, mgr, handover.id, "leaver")).rejects.toThrow(/own successor/);
+    await expect(assignSuccessorCore(store, admin, handover.id, "leaver")).rejects.toThrow(/own successor/);
     await expect(assignSuccessorCore(store, emp("other"), handover.id, "succ")).rejects.toThrow(/Admin or the manager/);
-    await assignSuccessorCore(store, mgr, handover.id, "succ");
+    await assignSuccessorCore(store, admin, handover.id, "succ");
     expect((await store.loadCaseByTask(handover.id))!.tasks[0].successorId).toBe("succ");
   });
   it("only handover tasks take a successor", async () => {

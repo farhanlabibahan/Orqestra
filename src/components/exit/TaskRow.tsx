@@ -22,7 +22,7 @@ export function TaskRow({ caseId, task, candidates }: { caseId: string; task: Ta
   const handover = task.kind === "HANDOVER";
 
   return (
-    <li className="flex flex-col gap-2 py-3">
+    <li id={`task-${task.id}`} className="flex flex-col gap-2 py-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-ink">{task.title}</p>

@@ -39,7 +39,7 @@ export function prismaIntakeStore(): IntakeStore {
 
 /** Recruiters, admins and owners only. */
 export async function submitApplication(input: IntakeInput): Promise<IntakeResult> {
-  const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+  const user = await requireRole("ADMIN", "SUPER_ADMIN");
   const deps: IntakeDeps = {
     store: prismaIntakeStore(),
     limiter: sharedLimiter(),

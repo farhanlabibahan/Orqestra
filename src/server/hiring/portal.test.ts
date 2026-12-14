@@ -144,3 +144,5 @@ describe("portal text in English and Bangla (C-17)", () => {
     expect((en as Record<string, string>)["portal.next.WITHDRAWN"]).toBe(nextStep("APPLIED", true));
   });
 });
+
+vi.mock("server-only", () => ({}));

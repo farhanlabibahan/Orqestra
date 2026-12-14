@@ -1,6 +1,8 @@
 // AI runtime (Plan 8.11, AI-20..22). Owner: Person B.
 // runTask: daily cap -> breaker -> up to two attempts (timeout each) -> schema check -> one log row.
 // Pages catch AiUnavailable and offer the manual path; nothing else on a critical path waits on a model.
+import { db } from "@/server/db";
+import { aiEnvironment, SetupConnectionsSchema } from "@/lib/setup-connections";
 import { ZodError } from "zod";
 import { DEFAULT_DAILY_CAP, DEFAULT_TIMEZONE, dbStore, hashInput, startOfLocalDay, type AiStore } from "./log";
 import { PROMPTS } from "./prompts";
@@ -135,7 +137,12 @@ export async function isOverDailyCap(store: AiStore = dbStore, now: () => number
 }
 
 export async function runTask<T = unknown>(task: TaskName, input: unknown, deps: RunDeps = {}): Promise<T> {
-  const env = deps.env ?? process.env;
+  let env = deps.env ?? process.env;
+  if (!deps.env && !deps.store && !deps.provider) {
+    const saved = await db.organisation.findFirst({ select: { aiConnection: true } });
+    const config = SetupConnectionsSchema.safeParse(saved?.aiConnection);
+    if (config.success) env = aiEnvironment(config.data, env);
+  }
   const now = deps.now ?? Date.now;
   const store = deps.store ?? dbStore;
   const breaker = deps.breaker ?? defaultBreaker;

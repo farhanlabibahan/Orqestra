@@ -13,7 +13,7 @@ export const RATING_MAX = 4;
 export const MAX_NOTES = 4000;
 export const RATING_LABEL: Record<number, string> = { 1: "No evidence", 2: "Some evidence", 3: "Good evidence", 4: "Strong evidence" };
 export const RECOMMENDATION_LABEL: Record<number, string> = { 1: "Do not hire", 2: "Lean no", 3: "Lean yes", 4: "Hire" };
-const TEAM: RoleName[] = ["RECRUITER", "ADMIN", "OWNER"];
+const TEAM: RoleName[] = ["ADMIN", "SUPER_ADMIN"];
 
 export const SCORE_MSG = {
   notFound: "This application could not be found.",
@@ -119,7 +119,7 @@ export const prismaScoreStore: ScoreStore = {
 
 /** Hiring team, and Managers who interview. */
 export async function addScorecard(input: ScorecardInput): Promise<ScoreResult> {
-  const user = await requireRole("RECRUITER", "ADMIN", "OWNER", "MANAGER");
+  const user = await requireRole("ADMIN", "SUPER_ADMIN");
   return addScorecardWith({ store: prismaScoreStore, emit: emitHiring }, user, input);
 }
 
@@ -129,7 +129,7 @@ export function redactNotes<T extends { interviewerId: string; notes: string | n
 }
 
 export async function listScorecards(applicationId: string) {
-  const viewer = await requireRole("RECRUITER", "ADMIN", "OWNER", "MANAGER");
+  const viewer = await requireRole("ADMIN", "SUPER_ADMIN");
   const [rows, app] = await Promise.all([
     db.scorecard.findMany({ where: { applicationId }, orderBy: { createdAt: "asc" } }),
     db.application.findUnique({ where: { id: applicationId }, select: { job: { select: { criteria: true } }, interviews: { select: { interviewerIds: true } } } }),

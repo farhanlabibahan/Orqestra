@@ -3,24 +3,22 @@ import { NoAccess } from "@/components/ui/NoAccess";
 import { allowed } from "@/server/page-access";
 import { EmployeeForm } from "@/components/employees/EmployeeForm";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { assignableRoles } from "@/lib/roles";
-import { auth } from "@/server/auth";
-import { listDepartments, listEmployees } from "@/server/hr/employees";
+import { COMPANY_ACCOUNT_ROLES, listDepartments, listEmployees, listHiredOnboardingApplications } from "@/server/hr/employees";
 
 export const instant = false;
 
 export default async function NewEmployeePage() {
   await connection();
-  if (!(await allowed("employees.manage"))) return <NoAccess />;
-  const session = await auth();
-  const [departments, people] = await Promise.all([listDepartments(), listEmployees()]);
+  if (!(await allowed("users.invite"))) return <NoAccess />;
+  const [departments, people, applications] = await Promise.all([listDepartments(), listEmployees(), listHiredOnboardingApplications()]);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Add employee" />
+      <PageHeader title="Issue company account" />
       <EmployeeForm
         departments={departments.map((d) => ({ id: d.id, label: d.name }))}
         managers={people.map((p) => ({ id: p.id, label: p.name }))}
-        roles={assignableRoles(session?.user.role as never)}
+        roles={COMPANY_ACCOUNT_ROLES}
+        applications={applications.map((a) => ({ id: a.id, label: `${a.candidate.name} · ${a.job.title}`, email: a.candidate.email }))}
       />
     </div>
   );

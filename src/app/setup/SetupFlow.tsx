@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { INDUSTRIES, LOGO_MAX_BYTES, SIZE_BANDS } from "@/lib/setup-schema";
 import { BrandPanel, headlineSize } from "@/components/auth/BrandPanel";
 import { DemoButton } from "@/components/auth/DemoButton";
+import { ModelPicker } from "./ModelPicker";
 import { submitSetup } from "./actions";
 
 type Values = {
@@ -18,6 +19,10 @@ type Values = {
   phone: string;
   address: string;
   workStart: string;
+  databaseUrl: string;
+  aiProvider: string;
+  aiUrl: string;
+  aiModel: string;
   ownerName: string;
   ownerEmail: string;
   password: string;
@@ -35,6 +40,10 @@ const EMPTY: Values = {
   phone: "",
   address: "",
   workStart: "09:30",
+  databaseUrl: "",
+  aiProvider: "configured",
+  aiUrl: "",
+  aiModel: "",
   ownerName: "",
   ownerEmail: "",
   password: "",
@@ -43,8 +52,8 @@ const EMPTY: Values = {
   adminEmail: "",
 };
 
-type StepId = "hello" | "intro" | "name" | "about" | "contact" | "logo" | "owner" | "admin";
-const STEPS: StepId[] = ["hello", "intro", "name", "about", "contact", "logo", "owner", "admin"];
+type StepId = "hello" | "intro" | "name" | "about" | "contact" | "logo" | "connections" | "owner" | "admin";
+const STEPS: StepId[] = ["hello", "intro", "name", "about", "contact", "logo", "connections", "owner", "admin"];
 
 // Which step holds each server-validated field, so an error returns the person to it.
 const FIELD_STEP: Record<string, StepId> = {
@@ -57,6 +66,10 @@ const FIELD_STEP: Record<string, StepId> = {
   address: "contact",
   workStart: "about",
   logo: "logo",
+  databaseUrl: "connections",
+  aiProvider: "connections",
+  aiUrl: "connections",
+  aiModel: "connections",
   ownerName: "owner",
   ownerEmail: "owner",
   password: "owner",
@@ -103,7 +116,7 @@ function Err({ children }: { children?: React.ReactNode }) {
   );
 }
 
-export function SetupFlow({ demo }: { demo: boolean }) {
+export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: boolean; demoUnavailable: boolean; localDatabase: boolean }) {
   const [step, setStep] = useState<StepId>("hello");
   const [dir, setDir] = useState<"forward" | "back">("forward");
   const [v, setV] = useState<Values>(EMPTY);
@@ -140,6 +153,7 @@ export function SetupFlow({ demo }: { demo: boolean }) {
     const e: Record<string, string> = {};
     if (step === "name" && v.name.trim().length < 2) e.name = "Enter the company name";
     if (step === "about" && !/^\d{2}:\d{2}$/.test(v.workStart)) e.workStart = "Choose a start time";
+    if (step === "connections" && localDatabase && !v.databaseUrl.trim()) e.databaseUrl = "Enter the configured PostgreSQL URL";
     if (step === "contact" && v.website.trim()) {
       try {
         new URL(v.website.trim());
@@ -267,6 +281,7 @@ export function SetupFlow({ demo }: { demo: boolean }) {
 
           {step === "intro" ? (
             <div className="flex flex-col items-center">
+              <p className="mb-3 text-[15px] font-medium text-muted">Welcome to Orqestra</p>
               <h1 className="rise font-display text-[52px] font-normal leading-[60px] tracking-[-0.01em] text-ink max-md:text-[38px] max-md:leading-[46px]">
                 Let&rsquo;s set up your company
               </h1>
@@ -278,6 +293,11 @@ export function SetupFlow({ demo }: { demo: boolean }) {
                 <div className="rise mt-3" style={{ animationDelay: "500ms" }}>
                   <DemoButton variant="link" />
                 </div>
+              ) : null}
+              {demoUnavailable ? (
+                <p role="alert" className="mt-3 text-[13px] text-danger">
+                  The demo company is unavailable. You can still set up your company.
+                </p>
               ) : null}
             </div>
           ) : null}
@@ -433,6 +453,25 @@ export function SetupFlow({ demo }: { demo: boolean }) {
                   </button>
                 ) : null}
               </div>
+            </div>
+          ) : null}
+
+          {step === "connections" ? (
+            <div>
+              <h2 className="font-display text-[36px] leading-[44px] text-ink">Connect your workspace</h2>
+              <p className="mt-2 text-sm text-muted">{localDatabase ? "Choose the PostgreSQL database for this company and the AI service for agents and hiring." : "This installation uses its server database. Choose the AI service for agents and hiring."}</p>
+              <div className="mt-5 grid gap-4">
+                {localDatabase ? <div><Label htmlFor="databaseUrl">PostgreSQL connection URL</Label><input id="databaseUrl" type="password" autoComplete="off" maxLength={4096} className={field} value={v.databaseUrl} onChange={(e) => set("databaseUrl", e.target.value)} /><Err>{errors.databaseUrl}</Err></div> : null}
+                <div><Label htmlFor="aiProvider">Agent / AI provider</Label><select id="aiProvider" className={field} value={v.aiProvider} onChange={(e) => { set("aiProvider", e.target.value); set("aiModel", ""); }}>
+                  <option value="configured">Use server configuration</option><option value="mock">Mock (no external service)</option><option value="http">OpenAI-compatible HTTP</option><option value="ollama">Ollama</option><option value="anthropic">Anthropic</option>
+                </select><Err>{errors.aiProvider}</Err></div>
+                {v.aiProvider !== "configured" && v.aiProvider !== "mock" ? <>
+                  <div><Label htmlFor="aiUrl">Agent / AI service URL</Label><input id="aiUrl" type="url" maxLength={512} className={field} value={v.aiUrl} onChange={(e) => { set("aiUrl", e.target.value); set("aiModel", ""); }} /><Err>{errors.aiUrl}</Err></div>
+                  <div><Label htmlFor="aiModel">AI model</Label><ModelPicker provider={v.aiProvider} url={v.aiUrl} field={field} value={v.aiModel} change={(value) => set("aiModel", value)} /><Err>{errors.aiModel}</Err></div>
+                  <p className="text-xs text-muted">Configure API tokens on the server; do not paste tokens into the URL.</p>
+                </> : null}
+              </div>
+              <button type="button" onClick={next} className={`${primary} mt-6`}>Continue <ArrowRight size={16} aria-hidden /></button>
             </div>
           ) : null}
 

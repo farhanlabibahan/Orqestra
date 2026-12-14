@@ -213,7 +213,7 @@ export async function anonymiseWithdrawn(now = new Date()) {
             select: { id: true },
           })
         ).map((a) => a.id),
-      anonymise: startAnonymisation,
+      anonymise: async (id) => { await startAnonymisation(id); },
     },
     now,
   );

@@ -43,10 +43,10 @@ export async function getDashboard(userId: string) {
     days.length
       ? db.attendance.findMany({ where: { workDate: { gte: dateOnly(days[0]), lte: todayDate } }, select: { workDate: true, late: true } })
       : Promise.resolve([] as { workDate: Date; late: boolean }[]),
-    db.department.findMany({ orderBy: { name: "asc" }, select: { name: true, _count: { select: { employees: true } } } }),
+    db.department.findMany({ where: { mergedIntoId: null }, orderBy: { name: "asc" }, select: { name: true, _count: { select: { employees: true } } } }),
     db.job.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, select: { title: true, department: true, workMode: true, _count: { select: { applications: true } } } }),
     db.holiday.findMany({ where: { date: { gte: todayDate } }, orderBy: { date: "asc" }, take: 2 }),
-    db.event.findMany({ orderBy: { at: "desc" }, take: 6, select: { verb: true, at: true, meta: true, actor: { select: { name: true } } } }),
+    db.event.findMany({ where: { subjectType: { not: "Logbook" } }, orderBy: { at: "desc" }, take: 6, select: { verb: true, at: true, meta: true, actor: { select: { name: true } } } }),
   ]);
 
   const perDay = new Map<string, { present: number; late: number }>();

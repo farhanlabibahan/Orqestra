@@ -28,7 +28,7 @@ async function guarded<T>(fn: () => Promise<T>): Promise<T | typeof NO_ACCESS | 
 
 export async function createJobAction(input: JobInput): Promise<{ ok: false; error: string }> {
   const r = await guarded(() => createJob(input));
-  if (r.ok) redirect(`/hiring/jobs/${r.id}`);
+  if (r.ok) { revalidatePath("/hiring"); redirect("/hiring"); }
   return r;
 }
 
@@ -65,7 +65,7 @@ async function evidenceGuarded(fn: () => Promise<unknown>): Promise<EvidenceActi
 
 export async function runEvidenceCheckAction(applicationId: string): Promise<EvidenceActionResult> {
   return evidenceGuarded(async () => {
-    const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+    const user = await requireRole("ADMIN", "SUPER_ADMIN");
     await evaluateApplication(applicationId, user.id);
     revalidatePath(`/hiring/applications/${applicationId}`);
   });
@@ -73,7 +73,7 @@ export async function runEvidenceCheckAction(applicationId: string): Promise<Evi
 
 export async function verifyCriterionAction(applicationId: string, evaluationId: string, criterionId: string): Promise<EvidenceActionResult> {
   return evidenceGuarded(async () => {
-    const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+    const user = await requireRole("ADMIN", "SUPER_ADMIN");
     await verifyCriterion(evaluationId, criterionId, user.id);
     revalidatePath(`/hiring/applications/${applicationId}`);
   });
@@ -155,7 +155,7 @@ export async function offerStepAction(
 /** A fresh 7-day portal link, for recruiters to pass on when email is not set up. */
 export async function portalLinkAction(applicationId: string): Promise<{ ok: true; link: string } | { ok: false; error: string }> {
   return guarded(async () => {
-    await requireRole("RECRUITER", "ADMIN", "OWNER");
+    await requireRole("ADMIN", "SUPER_ADMIN");
     return { ok: true as const, link: await createPortalLink(applicationId) };
   });
 }

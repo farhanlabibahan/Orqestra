@@ -7,7 +7,7 @@ import { requireRole } from "@/server/guard";
 export const MAX_PASTED_CHARS = 60000;
 
 export async function getApplication(id: string) {
-  await requireRole("RECRUITER", "ADMIN", "OWNER", "MANAGER");
+  await requireRole("ADMIN", "SUPER_ADMIN");
   return db.application.findUnique({
     where: { id },
     include: {
@@ -23,7 +23,7 @@ export type AddTextResult = { ok: true; chunks: number } | { ok: false; error: s
 
 /** Replaces a document's text with text typed or pasted by a recruiter, and rebuilds its chunks. */
 export async function addDocumentText(documentId: string, text: string): Promise<AddTextResult> {
-  const user = await requireRole("RECRUITER", "ADMIN", "OWNER");
+  const user = await requireRole("ADMIN", "SUPER_ADMIN");
   const clean = text.trim();
   if (clean.length < 20) return { ok: false, error: "Paste at least a few lines of text." };
   if (clean.length > MAX_PASTED_CHARS) return { ok: false, error: "That is too long. Paste the main parts only." };

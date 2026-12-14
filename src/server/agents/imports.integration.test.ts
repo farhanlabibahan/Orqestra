@@ -74,3 +74,5 @@ describe.skipIf(!url)("transactional CSV imports", () => {
     expect(result.applications[0]).toMatchObject({ stage: "INTERVIEW", consents: [] });
   });
 });
+
+vi.mock("server-only", () => ({}));

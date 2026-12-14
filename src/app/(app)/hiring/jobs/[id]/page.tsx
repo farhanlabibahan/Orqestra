@@ -1,3 +1,4 @@
+import { listManagedDepartments } from "@/server/hr/departments";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Users } from "lucide-react";
@@ -7,7 +8,7 @@ import { JobForm } from "@/components/hiring/JobForm";
 import { JobStatusPill } from "@/components/hiring/StageChip";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { auth } from "@/server/auth";
+import { getSignedInUser } from "@/server/current-user";
 import { orRedirect } from "@/server/hiring/access";
 import { readNotice } from "@/server/hiring/consent";
 import { getJob } from "@/server/hiring/jobs";
@@ -30,9 +31,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const sort = sortKeyOf(sp.sort);
   const job = await orRedirect(() => getJob(id));
   if (!job) notFound();
-  const session = await auth();
-  const role = session?.user?.role;
-  const canEdit = role === "RECRUITER" || role === "ADMIN" || role === "OWNER";
+  const role = (await getSignedInUser())?.role;
+  const canEdit = role === "ADMIN" || role === "SUPER_ADMIN";
   const [en, bn, columns] = await Promise.all([loadNotice("en"), loadNotice("bn"), orRedirect(() => getBoard(job.id, sort))]);
 
   return (
@@ -60,7 +60,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <Card>
         <h2 className="mb-4 text-[18px] font-semibold text-ink">Job details</h2>
         {canEdit ? (
-          <JobForm
+          <JobForm departments={await listManagedDepartments()}
             initial={{
               id: job.id, title: job.title, department: job.department ?? "", workMode: job.workMode,
               description: job.description, criteria: job.criteria, status: job.status,

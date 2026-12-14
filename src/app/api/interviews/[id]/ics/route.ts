@@ -7,7 +7,7 @@ import { getOrganisation } from "@/server/org/setup";
 // Hiring team and the interview's own interviewers only.
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireRole("RECRUITER", "ADMIN", "OWNER", "MANAGER");
+    const user = await requireRole("EMPLOYEE", "ADMIN", "SUPER_ADMIN");
     const { id } = await params;
     const iv = await db.interview.findUnique({
       where: { id },
@@ -16,7 +16,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         application: { select: { id: true, candidate: { select: { name: true } }, job: { select: { title: true } } } },
       },
     });
-    const team = user.role === "RECRUITER" || user.role === "ADMIN" || user.role === "OWNER";
+    const team = user.role === "ADMIN" || user.role === "SUPER_ADMIN";
     if (!iv || (!team && !iv.interviewerIds.includes(user.id))) return new Response("Not found", { status: 404 });
     const [me, org] = await Promise.all([db.user.findUnique({ where: { id: user.id }, select: { name: true, email: true } }), getOrganisation()]);
     const base = process.env.APP_URL?.replace(/\/$/, "");

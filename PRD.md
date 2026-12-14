@@ -126,41 +126,23 @@ Conflict flag: the Plan excludes vector search, while the submission form ticks 
 
 ## 3. Users and roles
 
-Six personas. Five are system roles in the Role enum (OWNER, ADMIN, MANAGER, RECRUITER, EMPLOYEE); Candidate is an external party with no account (Plan p.9, p.20, p.30).
+Orqestra has three internal roles in the target architecture: **Super Admin**, **Admin (HR)** and **Employee**. Super Admin inherits all HR and Employee permissions; Admin inherits employee self-service. Manager and recruiter are job functions, not login roles. Candidates remain external.
 
-| Persona | Description | Access |
+The [access architecture](docs/access-architecture.md) defines the full permission matrix, project structure and rollout. Its rules supersede conflicting role assignments in earlier Plan references. The branch implements the three account roles. Existing installations must apply the role migration and sign in again at cutover; it refuses to migrate a configured company without an active legacy Owner.
+
+### 3.1 Permission summary
+
+| Role | Workspace | Scope |
 |---|---|---|
-| Owner | Firm founder or head. Receives the weekly briefing in own time zone | Role OWNER |
-| Admin | Runs HR and settings. Separate from Owner so a different Admin can approve an agent its author wrote | Role ADMIN |
-| Manager | Leads a team; sees and decides for own reports | Role MANAGER |
-| Recruiter | Runs jobs, candidates, pipeline and offers | Role RECRUITER |
-| Employee | Checks in, requests leave, sees own exit case and own proposals | Role EMPLOYEE |
-| Candidate | Applies; sees status through a magic link | No account; LoginToken kind PORTAL |
+| Super Admin | HR and Platform | All HR functions plus agents, database operations, credentials, privileged roles and system audit |
+| Admin (HR) | HR | Departments, employee records, job creation and publication, hiring, organisation-wide attendance, leave decisions and offboarding |
+| Employee | Employee portal | Assigned tasks, own attendance check-in/out and history, own leave and assigned handovers |
 
-### 3.1 Permission matrix (Plan p.20)
+Where agent publication requires a reviewer distinct from the author, that reviewer must be another Super Admin. An HR Admin does not inherit agent-management permissions.
 
-| Action | Owner | Admin | Manager | Recruiter | Employee |
-|---|---|---|---|---|---|
-| Organisation settings and policy | yes | yes | no | no | no |
-| Invite or deactivate users | yes | yes | no | no | no |
-| View all employees | yes | yes | own reports | no | self |
-| Check in or out | yes | yes | yes | yes | yes |
-| Request leave | yes | yes | yes | yes | yes |
-| Decide leave | yes | yes | own reports | no | no |
-| Open and manage exit cases | yes | yes | own reports (view, no update of tasks) | no | own case (view) |
-| Compile and dry-run agents | yes | yes | no | no | no |
-| Publish agents (must differ from author) | yes | yes | no | no | no |
-| Accept or dismiss agent proposals addressed to them | yes | yes | yes | yes | yes |
-| Jobs, candidates, pipeline | yes | yes | view | yes | no |
-| Verify AI evidence | yes | yes | no | yes | no |
-| Offers: create | yes | yes | no | yes | no |
-| Offers: approve | yes | yes | no | no | no |
-| API keys and webhooks | yes | yes | no | no | no |
-| Audit log | yes | yes | no | no | no |
+A confirmed hire starts Employee onboarding. A Super Admin provisions the new Employee’s company identity and also provisions HR Admin accounts. Both sign in with their issued company email after setting their password via a single-use activation link or completing the company identity provider’s setup. See [company account provisioning](docs/access-architecture.md#company-account-provisioning); it supersedes the onboarding actor in FR-M1-04.
 
-A single-person firm needs two accounts to publish an agent; the setup page offers to create a second Admin (Plan p.20).
-
-Notes on matrix gaps: the Plan shows Manager task update on exit cases as "no" in the matrix, while section 6.5 has the Manager or Admin assign a successor (p.26). Treated as an internal inconsistency of the Plan (section 14.3, row P-06).
+The Super Admin web workspace includes a private [`/logbook`](docs/access-architecture.md#web-logbook) for tracing provisioning, sign-in and operational failures by reference ID without exposing credentials or raw request data. Acceptance: an HR Admin and an Employee are denied even when opening the route directly; a Super Admin can find a failed invite delivery by its reference ID and sees neither the invite link nor any secret.
 
 ### 3.2 Candidate rights (Plan p.30)
 
@@ -239,7 +221,7 @@ Format: ID, requirement, acceptance criterion. Every acceptance criterion is tes
 | FR-M1-01 | First-run page `/setup` is available only while Organisation has zero rows; it creates the organisation, the policy row with defaults, and the Owner account; afterwards the route returns 404 | On an empty database `/setup` works once; on a second request it returns 404 |
 | FR-M1-02 | The setup page offers to create a second Admin | Second Admin can be created at setup |
 | FR-M1-03 | Credentials sign-in through Auth.js with bcryptjs at cost 12, signed JWT sessions of 12 hours, with user id, role and locale in the token | Token carries id, role, locale; session expires at 12 hours |
-| FR-M1-04 | Invite flow: Admin adds an employee; server creates a User with no password and a LoginToken of kind INVITE (random 32 bytes, only SHA-256 stored, 72-hour expiry); the link `/set-password?token=...` sets the password and marks the token used. Reset reuses the same table with kind RESET | An expired or used token is rejected; only the hash is in the database |
+| FR-M1-04 | Company account onboarding: HR confirms a hire and requests provisioning; a Super Admin provisions the company identity and issues the Employee invite. A Super Admin also provisions HR Admin accounts directly. For app-managed passwords, `/set-password?token=...` consumes an INVITE LoginToken (random 32 bytes, only SHA-256 stored, 72-hour expiry). Reset uses kind RESET. See [company account provisioning](docs/access-architecture.md#company-account-provisioning) for SSO and mailbox setup. | Both roles sign in with the issued company email; an expired, revoked, or used activation link is rejected; no reusable password is emailed |
 | FR-M1-05 | Throttle: five failed sign-ins per email and per IP in 15 minutes produce a short lock. In-memory counter is acceptable for one deployment and is noted in the deploy doc | Sixth attempt inside the window is refused; deploy doc contains the note |
 | FR-M1-06 | Users are deactivated, never deleted; `active = false` blocks sign-in and records stay for the audit log | Deactivated user cannot sign in; their events remain |
 | FR-M1-07 | Organisation settings and work policy: timezone, workStart, graceMinutes, standardHours, weekendDays, aiDailyCallCap. Defaults: Asia/Dhaka, 09:30, 15, 8, Friday and Saturday (days 5 and 6), 200 | Defaults seeded as stated; Admin and Owner can edit; others cannot |
@@ -799,7 +781,9 @@ The Plan says to use the current stable release of each and to pin exact version
 
 The stack conflicts with the form on the database (row C-03).
 
-### 10.2 Repository layout (Plan p.7-8)
+### 10.2 Repository layout
+
+The [three-workspace directory map](docs/access-architecture.md#project-structure) is the target for signed-in routes and server modules. The original plan layout below records the starting point; the role change does not require separate web or desktop apps.
 
 ```
 orqestra/

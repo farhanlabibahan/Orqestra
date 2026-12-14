@@ -146,10 +146,9 @@ export type TeamRow = LeaveLine & { employeeId: string; name: string; canDecide:
 /** Pending first, then recent. Managers see their direct reports, Admin and Owner see everyone. Reason is shown only where FR-M4-07 allows. */
 export async function listTeamLeave(): Promise<TeamRow[]> {
   const actor = await requireRole(...rolesFor("leave.decide"));
-  const where = actor.role === "MANAGER" ? { employee: { manager: { userId: actor.id } } } : {};
   const since = DateTime.now().minus({ days: 60 }).toJSDate();
   const rows = await db.leaveRequest.findMany({
-    where: { ...where, OR: [{ state: "PENDING" }, { endDate: { gte: since } }] },
+    where: { OR: [{ state: "PENDING" }, { endDate: { gte: since } }] },
     include: { type: { select: { name: true } }, employee: { select: { id: true, userId: true, user: { select: { name: true } }, manager: { select: { userId: true } } } } },
   });
   const out = rows.map((r) => {
@@ -159,7 +158,7 @@ export async function listTeamLeave(): Promise<TeamRow[]> {
       id: r.id, employeeId: r.employee.id, name: r.employee.user.name, type: r.type.name,
       start: iso(r.startDate), end: iso(r.endDate), days: r.days, state: r.state as LeaveState,
       reason: see ? r.reason : null, note: see ? r.decisionNote : null, createdAt: r.createdAt.toISOString(),
-      canDecide: r.state === "PENDING" && r.employee.userId !== actor.id && (actor.role !== "MANAGER" || mgr === actor.id),
+      canDecide: r.state === "PENDING" && r.employee.userId !== actor.id,
     };
   });
   return out.sort((a, b) => (a.state === "PENDING" ? 0 : 1) - (b.state === "PENDING" ? 0 : 1) || (a.state === "PENDING" ? a.start.localeCompare(b.start) : b.start.localeCompare(a.start)));
@@ -169,13 +168,12 @@ export type AwayDay = { date: string; people: string[] };
 
 /** Who is away on each of the next `days` days (approved leave only; names, never reasons or types). Weekends and holidays are skipped. */
 export async function whoIsAway(days = 14): Promise<AwayDay[]> {
-  const actor = await requireRole(...rolesFor("leave.decide"));
+  await requireRole(...rolesFor("leave.decide"));
   const [policy, holidays] = await Promise.all([getPolicy(), getHolidaySet()]);
   const from = DateTime.now().setZone(policy.timezone).startOf("day");
   const to = from.plus({ days: days - 1 });
-  const where = actor.role === "MANAGER" ? { employee: { manager: { userId: actor.id } } } : {};
   const rows = await db.leaveRequest.findMany({
-    where: { ...where, state: "APPROVED", endDate: { gte: asDate(from.toISODate()!) }, startDate: { lte: asDate(to.toISODate()!) } },
+    where: { state: "APPROVED", endDate: { gte: asDate(from.toISODate()!) }, startDate: { lte: asDate(to.toISODate()!) } },
     include: { employee: { select: { user: { select: { name: true } } } } },
   });
   const out: AwayDay[] = [];

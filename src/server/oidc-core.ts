@@ -1,3 +1,4 @@
+import { isRole, type RoleName } from "@/lib/roles";
 // Generic OpenID Connect (authorization code + PKCE S256). Pure, injectable functions:
 // no database, no Next.js, only fetch and node:crypto. Owner: Person A (FR-M22-01).
 import { createHash, createHmac, createPublicKey, randomBytes, timingSafeEqual, verify } from "node:crypto";
@@ -80,7 +81,7 @@ export function buildAuthRequest(cfg: OidcConfig, d: Discovery, rand: (n: number
 // ---- short-lived signed flow cookie (state, nonce, PKCE verifier) ----
 export const FLOW_COOKIE = "orq_oidc";
 export const FLOW_MINUTES = 10;
-export type FlowPayload = { state: string; nonce: string; verifier: string; exp: number };
+export type FlowPayload = { state: string; nonce: string; verifier: string; exp: number; entryRole?: RoleName };
 
 const hmac = (body: string, secret: string) => createHmac("sha256", secret).update(body).digest("base64url");
 
@@ -99,6 +100,7 @@ export function verifyFlow(token: string | undefined, secret: string, now = Date
   try {
     const p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as FlowPayload;
     if (!isStr(p.state) || !isStr(p.nonce) || !isStr(p.verifier) || typeof p.exp !== "number" || p.exp <= now) return null;
+    if (p.entryRole !== undefined && !isRole(p.entryRole)) return null;
     return p;
   } catch {
     return null;

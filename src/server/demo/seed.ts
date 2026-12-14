@@ -31,7 +31,7 @@ const DEPTS: { name: string; titles: string[]; people: string[] }[] = [
   { name: "People", titles: ["Head of People", "HR Executive", "Talent Partner", "Recruiter"], people: ["Rukhsana Parvin", "Tariq Aziz", "Mitu Kabir", "Sajid Reza", "Dilruba Yasmin", "Kamrul Islam", "Priya Das", "Jubayer Ahmed", "Nabila Karim"] },
 ];
 
-type Person = { name: string; email: string; dept: string; title: string; start: DateTime; role: "OWNER" | "ADMIN" | "MANAGER" | "RECRUITER" | "EMPLOYEE" };
+type Person = { name: string; email: string; dept: string; title: string; start: DateTime; role: "SUPER_ADMIN" | "ADMIN" | "EMPLOYEE" };
 
 function people(today: DateTime, r: () => number): Person[] {
   const out: Person[] = [];
@@ -46,7 +46,7 @@ function people(today: DateTime, r: () => number): Person[] {
         dept: d.name,
         title: owner ? "Managing Director" : d.titles[Math.min(i, d.titles.length - 1)],
         start: today.minus({ days: 40 + Math.floor(r() * 1400) }),
-        role: owner ? "OWNER" : d.name === "People" && head ? "ADMIN" : d.name === "People" && i === 3 ? "RECRUITER" : head ? "MANAGER" : "EMPLOYEE",
+        role: owner ? "SUPER_ADMIN" : d.name === "People" && head ? "ADMIN" : "EMPLOYEE",
       });
     });
   }
@@ -120,7 +120,7 @@ export async function seedDemo(client: PrismaClient): Promise<void> {
       data: {
         userId: user.id,
         departmentId: depts[p.dept],
-        managerId: p.role === "OWNER" ? null : headByDept[p.dept] ?? null,
+        managerId: p.role === "SUPER_ADMIN" ? null : headByDept[p.dept] ?? null,
         title: p.title,
         startDate: dateOnly(p.start),
       },
@@ -128,7 +128,7 @@ export async function seedDemo(client: PrismaClient): Promise<void> {
     if (!headByDept[p.dept]) headByDept[p.dept] = e.id;
     emp.push({ id: e.id, userId: user.id, p });
   }
-  const ownerRec = emp.find((e) => e.p.role === "OWNER")!;
+  const ownerRec = emp.find((e) => e.p.role === "SUPER_ADMIN")!;
 
   // Leave: two people are away today, three requests wait for a decision.
   const away = [emp[2], emp[17]];

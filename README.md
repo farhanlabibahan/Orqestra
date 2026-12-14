@@ -59,4 +59,4 @@ Per-area notes and the requirement rows each one covers are in `docs/results/`:
 
 ## Layout
 
-See `task_distribution and phase.md` section 3 for who owns each folder. Design tokens (aqua blue palette) are in `src/app/globals.css` and `design.md`.
+The [three-role access architecture](docs/access-architecture.md) maps the target Employee portal, HR workspace and Super Admin controls to routes and server modules. It also documents the migration from the current role model. See `task_distribution and phase.md` section 3 for who owns each folder. Design tokens (aqua blue palette) are in `src/app/globals.css` and `design.md`.

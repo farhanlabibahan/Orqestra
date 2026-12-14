@@ -22,7 +22,7 @@ export type CompileDeps = {
 
 const defaultDepartmentIds = async () => {
   const { db } = await import("@/server/db");
-  return (await db.department.findMany({ select: { id: true } })).map((d) => d.id);
+  return (await db.department.findMany({ where: { mergedIntoId: null }, select: { id: true } })).map((d) => d.id);
 };
 
 const fail = (errors: string[], assumptions: string[] = [], unsupported: string[] = []): CompileResult => ({

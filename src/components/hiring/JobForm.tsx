@@ -26,7 +26,7 @@ const BLANK: Initial = {
   criteria: [1, 2, 3, 4].map(() => ({ label: "", must: false })),
 };
 
-export function JobForm({ initial = BLANK }: { initial?: Initial }) {
+export function JobForm({ initial = BLANK, departments }: { initial?: Initial; departments: { id: string; name: string }[] }) {
   const router = useRouter();
   const [v, setV] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +83,7 @@ export function JobForm({ initial = BLANK }: { initial?: Initial }) {
         </div>
         <div>
           <label className={labelCls} htmlFor="department">Department</label>
-          <input id="department" className={inputCls} value={v.department} maxLength={80} disabled={closed} onChange={(e) => setV({ ...v, department: e.target.value })} />
+          <select id="department" className={inputCls} value={v.department} disabled={closed} onChange={(e) => setV({ ...v, department: e.target.value })}><option value="">Select department</option>{initial.department && !departments.some((d) => d.name === initial.department) ? <option value={initial.department}>{initial.department} (previous)</option> : null}{departments.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}</select>
         </div>
         <div>
           <label className={labelCls} htmlFor="workMode">Work mode</label>

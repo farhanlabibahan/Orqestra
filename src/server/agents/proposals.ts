@@ -53,13 +53,13 @@ function readPath(row: SubjectRow, column: string): unknown {
 
 export async function loadRecipientContext(client: Prisma.TransactionClient) {
   const users = await client.user.findMany({
-    where: { active: true, role: { in: ["ADMIN", "OWNER"] } },
+    where: { active: true, role: { in: ["ADMIN", "SUPER_ADMIN"] } },
     select: { id: true, role: true },
     orderBy: { id: "asc" },
   });
   return {
     adminIds: users.filter(({ role }) => role === "ADMIN").map(({ id }) => id),
-    ownerIds: users.filter(({ role }) => role === "OWNER").map(({ id }) => id),
+    ownerIds: users.filter(({ role }) => role === "SUPER_ADMIN").map(({ id }) => id),
   };
 }
 

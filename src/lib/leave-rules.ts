@@ -75,15 +75,14 @@ export type DecideCheck = {
 export function checkDecision(c: DecideCheck): string | null {
   if (c.state !== "PENDING") return "This request has already been decided.";
   if (c.actorUserId === c.requesterUserId) return "You cannot decide your own leave.";
-  const isAdmin = c.actorRole === "OWNER" || c.actorRole === "ADMIN";
+  const isAdmin = c.actorRole === "SUPER_ADMIN" || c.actorRole === "ADMIN";
   if (isAdmin) return null;
-  if (c.actorRole === "MANAGER" && c.requesterManagerUserId === c.actorUserId) return null;
-  return "Only the person's manager or an admin can decide this.";
+  return "Only an HR Admin or Super Admin can decide this.";
 }
 
 /** FR-M4-07: who may read the free-text reason and the decision note. */
 export function canSeeReason(c: { viewerUserId: string; viewerRole: string; requesterUserId: string; requesterManagerUserId: string | null }): boolean {
   if (c.viewerUserId === c.requesterUserId) return true;
-  if (c.viewerRole === "OWNER" || c.viewerRole === "ADMIN") return true;
-  return c.viewerRole === "MANAGER" && c.requesterManagerUserId === c.viewerUserId;
+  if (c.viewerRole === "SUPER_ADMIN" || c.viewerRole === "ADMIN") return true;
+  return false;
 }

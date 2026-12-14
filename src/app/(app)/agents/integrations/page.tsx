@@ -6,7 +6,7 @@ import { ApiKeyForm } from "@/components/agents/ApiKeyForm";
 import { WebhookForm } from "@/components/agents/WebhookForm";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { ADMIN_ROLES } from "@/lib/roles";
+import { rolesFor } from "@/lib/roles";
 import { API_SCOPES } from "@/server/agents/api-keys";
 import { db } from "@/server/db";
 import { EVENT_VERBS } from "@/server/events";
@@ -19,7 +19,7 @@ export default async function IntegrationsPage() {
   await connection();
   let locale = "en";
   try {
-    locale = (await requireRole(...ADMIN_ROLES)).locale;
+    locale = (await requireRole(...rolesFor("agents.manage"))).locale;
   } catch (error) {
     if (error instanceof Forbidden) return <NoAccess />;
     throw error;

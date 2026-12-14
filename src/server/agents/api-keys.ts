@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
-import { ADMIN_ROLES } from "@/lib/roles";
+import { rolesFor } from "@/lib/roles";
 import { db } from "@/server/db";
 import { requireRole } from "@/server/guard";
 
@@ -17,7 +17,7 @@ export class ApiKeyError extends Error {}
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export async function createApiKey(input: unknown) {
-  const actor = await requireRole(...ADMIN_ROLES);
+  const actor = await requireRole(...rolesFor("agents.manage"));
   const parsed = KeyInput.safeParse(input);
   if (!parsed.success) throw new ApiKeyError("Give the key a name and choose at least one scope.");
   const random = randomBytes(24).toString("base64url");
@@ -31,7 +31,7 @@ export async function createApiKey(input: unknown) {
 }
 
 export async function revokeApiKey(id: string) {
-  await requireRole(...ADMIN_ROLES);
+  await requireRole(...rolesFor("agents.manage"));
   await db.apiKey.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date() } });
 }
 

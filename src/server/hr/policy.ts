@@ -50,7 +50,8 @@ export async function listHolidays() {
 
 export async function updatePolicy(raw: unknown): Promise<void> {
   const actor = await requireRole(...rolesFor("settings.edit"));
-  const parsed = PolicySchema.safeParse(raw);
+  const input = raw && typeof raw === "object" ? raw : {};
+  const parsed = PolicySchema.safeParse(actor.role === "SUPER_ADMIN" ? raw : { ...input, aiDailyCallCap: DEFAULT_AI_CAP });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
     for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] ??= i.message;
@@ -58,8 +59,10 @@ export async function updatePolicy(raw: unknown): Promise<void> {
   }
   const row = await db.orgPolicy.findFirst({ select: { id: true } });
   if (!row) throw new PolicyError("The company is not set up yet.");
-  await db.orgPolicy.update({ where: { id: row.id }, data: parsed.data });
-  await emit(actor.id, "settings.updated", "OrgPolicy", row.id, { fields: Object.keys(parsed.data) });
+  const { aiDailyCallCap, ...workPolicy } = parsed.data;
+  const data = actor.role === "SUPER_ADMIN" ? { ...workPolicy, aiDailyCallCap } : workPolicy;
+  await db.orgPolicy.update({ where: { id: row.id }, data });
+  await emit(actor.id, "settings.updated", "OrgPolicy", row.id, { fields: Object.keys(data) });
 }
 
 export async function addHoliday(name: string, isoDate: string): Promise<void> {
