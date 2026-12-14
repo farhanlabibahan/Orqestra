@@ -132,7 +132,9 @@ test("renders Bangla navigation and a keyboard-accessible Studio", async ({ brow
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`${base}/agents/studio`);
-    await page.getByLabel("এজেন্ট কী খুঁজবে?").focus();
+    const request = page.getByLabel("এজেন্ট কী খুঁজবে?");
+    await expect(request).toBeEnabled();
+    await request.focus();
     await page.keyboard.press("Tab");
     const compile = page.getByRole("button", { name: "নিয়ম তৈরি করুন", exact: true });
     await expect(compile).toBeFocused();

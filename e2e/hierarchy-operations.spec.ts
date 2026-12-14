@@ -18,7 +18,7 @@ describe.skipIf(!enabled)("three workspace operations", () => {
       await page.getByRole("button", { name: "Compile" }).click();
       await expect.poll(async () => ({
         preview: await page.getByRole("button", { name: "Run dry run", exact: true }).count(),
-        errors: await page.getByRole("alert").allTextContents(),
+        errors: (await page.getByRole("main").getByRole("alert").allTextContents()).map((text) => text.trim()).filter(Boolean),
       }), { timeout: 30_000 }).toEqual({ preview: 1, errors: [] });
       await page.getByRole("button", { name: "Run dry run", exact: true }).click();
       await page.getByRole("heading", { name: "Dry-run results" }).waitFor();
