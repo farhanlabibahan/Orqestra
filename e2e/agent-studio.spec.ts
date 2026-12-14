@@ -126,13 +126,16 @@ test("renders Bangla navigation and a keyboard-accessible Studio", async ({ brow
     ]) {
       await page.goto(`${base}/${route}`);
       await expect(page.getByRole("heading", { name: title, level: 1, exact: true })).toBeVisible();
+      if (route === "agents/studio") await expect(page.getByLabel("এজেন্ট কী খুঁজবে?")).toBeEnabled();
       const result = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(result.violations.filter(({ impact }) => impact === "serious" || impact === "critical"), route).toEqual([]);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`${base}/agents/studio`);
-    await page.getByLabel("এজেন্ট কী খুঁজবে?").focus();
+    const request = page.getByLabel("এজেন্ট কী খুঁজবে?");
+    await expect(request).toBeEnabled();
+    await request.focus();
     await page.keyboard.press("Tab");
     const compile = page.getByRole("button", { name: "নিয়ম তৈরি করুন", exact: true });
     await expect(compile).toBeFocused();

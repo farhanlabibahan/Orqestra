@@ -83,6 +83,18 @@ async function main() {
         child.once("error", () => resolve(1));
         child.on("exit", (c) => resolve(c ?? 1));
       });
+      // Agent Studio uses Playwright Test rather than Vitest, against the same disposable app.
+      if (process.env.E2E_EMPTY !== "1" && process.argv.slice(2).length === 0) {
+        const agentCode = await new Promise<number>((resolve) => {
+          const child = spawn("npx", ["playwright", "test", "--config", "playwright.agent.config.ts"], {
+            stdio: "inherit",
+            env: { ...env, AGENT_TEST_DATABASE_URL: url.toString(), AGENT_E2E_BASE_URL: base },
+          });
+          child.once("error", () => resolve(1));
+          child.on("exit", (c) => resolve(c ?? 1));
+        });
+        if (agentCode !== 0) code = agentCode;
+      }
     } catch {
       code = 1;
     }
