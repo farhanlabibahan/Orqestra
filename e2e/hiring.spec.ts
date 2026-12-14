@@ -11,7 +11,7 @@ import { createClient } from "../src/server/db";
 
 const BASE = process.env.E2E_BASE_URL ?? "";
 const PASSWORD = process.env.E2E_PASSWORD ?? "Correct-horse-12";
-const RECRUITER = process.env.E2E_RECRUITER ?? "sajid.reza@brightwave.example";
+const RECRUITER = process.env.E2E_RECRUITER ?? "rukhsana.parvin@brightwave.example";
 const MANAGER = process.env.E2E_MANAGER ?? "tanvir.ahmed@brightwave.example";
 const RESUME = path.join(__dirname, "..", "prisma", "fixtures", "resumes", "01-nusrat-jahan.pdf");
 

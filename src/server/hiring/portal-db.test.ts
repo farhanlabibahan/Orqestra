@@ -1,5 +1,8 @@
 // C-16: portal links against a real database (FR-M16-04). Runs only with TEST_DATABASE_URL.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 
 const URL_ = process.env.TEST_DATABASE_URL;
 
@@ -22,6 +25,7 @@ describe.skipIf(!URL_)("portal tokens (database)", () => {
     }
   });
   afterAll(async () => {
+    if (!client) return;
     const appIds = [ids.a, ids.b].filter(Boolean);
     await client.loginToken.deleteMany({ where: { applicationId: { in: appIds } } });
     await client.consentRecord.deleteMany({ where: { applicationId: { in: appIds } } });
