@@ -16,10 +16,7 @@ export function ComingSoon({ title, module, phase }: { title: string; module: st
     <div>
       <PageHeader title={title} />
       <div className="rounded-card border border-dashed border-line bg-bg p-6">
-        <p className="text-ink">This page is a placeholder.</p>
-        <p className="mt-1 text-muted">
-          Module {module} is built in {phase}. The route, navigation and access rules already exist.
-        </p>
+        <p className="text-ink" title={`${module} · ${phase}`}>Not available yet.</p>
       </div>
     </div>
   );

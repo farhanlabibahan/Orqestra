@@ -75,9 +75,9 @@ Note on the source documents: they name no font. These two were chosen by the te
 | Token | Value |
 |---|---|
 | Spacing scale | 4, 8, 12, 16, 24, 32, 48 px |
-| Radius | 8 px inputs and small buttons; 12 px icon buttons; 20 px cards; 28 px app frame and pill toolbar |
+| Radius | 0 px throughout product UI. Uploaded logos and organic brand artwork retain their shape. |
 | Border | 1 px `line` |
-| Shadow | None on cards. One soft shadow (`0 8px 24px rgba(20,18,31,0.10)`) for the floating toolbar, menus and dialogs |
+| Shadow | None on product UI. Hairline borders separate menus, dialogs and toolbars. |
 | Motion | See section 7: three durations, two easings, all animations on every screen, reduced-motion respected |
 
 ## 6. Layout
@@ -98,7 +98,7 @@ Use the [three-role access architecture](docs/access-architecture.md) to group d
 | Collapse control | A bare chevron beside the company name on desktop, with an accessible label and `aria-expanded`. `Ctrl/Cmd+B` also works. |
 | Open and collapsed | 240 px and 64 px. The user's choice is saved and restored. |
 | Collapsed behaviour | Icons are centred; labels stay accessible to screen readers. Icons expose their labels on hover. |
-| Item states | Warm neutral rail with a subtle inset hover. The current item has a solid, pale aqua background and darker aqua label. No notches, decorative line, or shadow. Focus uses the aqua outline. |
+| Item states | Warm neutral rail with an edge-to-edge hover. The current item has an edge-to-edge, square selected background and darker aqua label. No notches, decorative line, or shadow. Focus uses the aqua outline. |
 | Compact windows | Modal drawer over a scrim. It closes on selection, scrim click or `Esc`; focus remains inside until it closes. |
 | Nested items | None in version 1; one level only, to stay minimal |
 

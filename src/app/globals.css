@@ -64,10 +64,10 @@
   --color-warning: #9a5b08;
   --color-danger: #b03a22;
 
-  --radius-control: 8px;
-  --radius-icon: 12px;
-  --radius-card: 20px;
-  --radius-frame: 28px;
+  --radius-control: 0px;
+  --radius-icon: 0px;
+  --radius-card: 0px;
+  --radius-frame: 0px;
 
   --breakpoint-md: 720px;
   --breakpoint-xl: 1100px;
@@ -78,7 +78,7 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 
-  --shadow-float: 0 8px 24px rgba(14, 42, 51, 0.12);
+  --shadow-float: none;
 
   --font-sans: "Haffer", "Noto Sans Bengali", system-ui, sans-serif;
   --font-display: "Perfectly Nineties", "Iowan Old Style", Georgia, "Noto Serif Bengali", serif;
@@ -151,11 +151,11 @@
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.rise { animation: rise 640ms var(--ease-out-soft) both; }
+.rise { animation: none; }
 .hello { animation: hello 2600ms var(--ease-out-soft) both; }
 .step-forward { animation: step-forward var(--duration-slow) var(--ease-out-soft) both; }
 .step-back { animation: step-back var(--duration-slow) var(--ease-out-soft) both; }
-.pop { animation: pop var(--duration-slow) var(--ease-out-soft) both; }
+.pop { animation: none; }
 
 
 .spinner {
@@ -183,6 +183,16 @@
 @keyframes pill-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes float-a { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 .panel-in { animation: panel-in 700ms var(--ease-out-soft) both; }
-.pill-in { animation: pill-in 700ms var(--ease-out-soft) 500ms both; }
+.pill-in { animation: none; }
 .float-slow { animation: float-a 7s ease-in-out infinite; }
 .float-slower { animation: float-a 9s ease-in-out 1s infinite; }
+
+/* Product UI is square and flat, including arbitrary Tailwind radius/shadow
+   utilities in feature pages. Brand artwork and uploaded logos retain their
+   original shape; loading rings are functional rather than UI containers. */
+:where([class*="rounded"]):not(img, [data-brand-art], [data-brand-art] *) {
+  border-radius: 0;
+}
+:where([class*="shadow-"]):not([data-brand-art], [data-brand-art] *) {
+  box-shadow: none;
+}
