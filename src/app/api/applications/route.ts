@@ -1,6 +1,7 @@
 import { Forbidden } from "@/server/guard";
 import { MAX_UPLOAD_BYTES, MSG } from "@/server/hiring/intake";
 import { submitApplication } from "@/server/hiring/intake-server";
+import { requestIp } from "@/server/throttle";
 
 // Multipart intake for the admin application form (FR-M9-04..06). A route handler, not a server action,
 // because the server-action body limit (4 MB) is below the 5 MB file limit.
@@ -9,11 +10,6 @@ const BODY_CEILING = MAX_UPLOAD_BYTES + 512 * 1024;
 
 const json = (body: unknown, status: number, headers?: Record<string, string>) =>
   Response.json(body, { status, headers });
-
-function clientIp(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  return (fwd?.split(",")[0] ?? req.headers.get("x-real-ip") ?? "local").trim() || "local";
-}
 
 export async function POST(req: Request) {
   try {
@@ -46,7 +42,7 @@ export async function POST(req: Request) {
       },
       honeypot: str("website"),
       file: upload ? { name: upload.name, type: upload.type, size: upload.size, bytes: async () => new Uint8Array(await upload.arrayBuffer()) } : null,
-      ip: clientIp(req),
+      ip: requestIp(req.headers) ?? "local",
     });
 
     if (!result.ok) {

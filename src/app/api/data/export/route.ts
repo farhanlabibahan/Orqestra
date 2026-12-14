@@ -1,12 +1,15 @@
 import { connection } from "next/server";
 import { Forbidden } from "@/server/guard";
 import { exportApplicationData, exportCandidateData } from "@/server/rights";
+import { exportThrottle, ipKey, requestIp, tooManyResponse } from "@/server/throttle";
 
 // Plain JSON download of everything held about a candidate (FR-M17-01). Owner/Admin only.
 // GET /api/data/export?applicationId=...  or  ?candidateId=...  Owner: Person A.
 
 export async function GET(request: Request) {
   await connection();
+  const rate = exportThrottle.hit(ipKey(requestIp(request.headers) ?? "local"));
+  if (!rate.allowed) return tooManyResponse(rate.retryAfterMs);
   const url = new URL(request.url);
   const applicationId = url.searchParams.get("applicationId");
   const candidateId = url.searchParams.get("candidateId");

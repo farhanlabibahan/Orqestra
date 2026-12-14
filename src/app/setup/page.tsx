@@ -6,13 +6,13 @@ import { demoEnabled } from "@/server/workspace";
 import { SetupFlow } from "./SetupFlow";
 
 // /setup (Plan 5.1): the first thing a new installation shows. Once the
-// Organisation exists, this route goes to sign-in.
+// Organisation exists, this route goes to the role chooser.
 // Gated on the database (first-run check), so the route is rendered per request.
 export const instant = false;
 
 export default async function SetupPage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
   await connection();
-  if (await isSetupComplete()) redirect("/sign-in");
+  if (await isSetupComplete()) redirect("/");
   const { demo } = await searchParams;
   return <SetupFlow localDatabase={await isLocalSetup()} demo={demoEnabled()} demoUnavailable={demo === "unavailable"} />;
 }

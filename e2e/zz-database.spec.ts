@@ -74,12 +74,12 @@ describe.skipIf(!enabled)("database behaviour (A-8)", () => {
     // The person can no longer sign in.
     const anon = await browser.newContext();
     const p = await anon.newPage();
-    await p.goto(`${BASE}/sign-in`);
+    await p.goto(`${BASE}/employee`);
     await p.fill("#email", (await client.user.findUniqueOrThrow({ where: { id: c.employee.userId } })).email);
     await p.fill("#password", "Correct-horse-12");
     await p.click('button[type="submit"]');
     await p.waitForTimeout(4000);
-    expect(p.url()).toContain("/sign-in");
+    expect(p.url()).toContain("/employee");
     await anon.close();
   });
 

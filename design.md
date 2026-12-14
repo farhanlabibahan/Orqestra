@@ -1,6 +1,6 @@
 # Orqestra Design System
 
-Version 3.5 (grey page with one large rounded white content card, an aqua brand panel on welcome and sign-in, a floating quick-action pill; aqua blue as the accent on neutral backgrounds; typefaces Haffer and Perfectly Nineties, as used by Micro). Applies to every screen. Goal: calm, minimal, professional, and usable as a desktop app (Tauri shell around the Next.js app) as well as in a browser. The product handles people's records, so the interface stays quiet and trustworthy, and AI-written content is always labelled.
+Version 3.5 (grey page with one large rounded white content card, an aqua brand panel on welcome and sign-in, a floating quick-action pill; aqua blue as the accent on neutral backgrounds; typefaces Inter for the interface and Instrument Serif for every heading). Applies to every screen. Goal: calm, minimal, professional, and usable as a desktop app (Tauri shell around the Next.js app) as well as in a browser. The product handles people's records, so the interface stays quiet and trustworthy, and AI-written content is always labelled.
 
 ## 1. Reference and what is taken from it
 
@@ -66,7 +66,7 @@ Rules: no other hues; never `ink` on `brand` (2.75, fails); placeholders use `mu
 | Caption | 12 px, 400 | 16 px |
 | Mono | 13 px | 20 px |
 
-**Typefaces: as used by Micro.** Interface and body text use **Haffer** (weights 400, 600 and 700 as listed in the roles above). Display headlines (sign-in, setup, empty states) use **Perfectly Nineties** (400). Font stack: `Haffer`, then Noto Sans Bengali (Bangla text), then the system font; display stack: `Perfectly Nineties`, then Haffer. Bangla text gets 4 px more line height (PRD NFR-20). The font files are bundled with the app (`public/fonts`), licensed by the team, and not fetched from a font service, so the desktop app works offline and looks the same on all three systems. Tabular figures in tables.
+**Typefaces.** Interface and body text use **Inter** (variable, 100–900, so the 400/500/600 weights listed above all come from one file). Every heading — the sign-in and super-admin headlines, page titles, section titles and card titles — uses **Instrument Serif** (400), which gives the app one continuous display voice and is what the super-admin and sign-in header already used. Font stack: `Inter`, then Noto Sans Bengali (Bangla text), then the system font; display stack: `Instrument Serif`, then the system serif. Bangla headings stay in Noto Sans Bengali, since the serif has no Bangla glyphs. Bangla text gets 4 px more line height (PRD NFR-20). Both families are bundled through Fontsource (`@fontsource-variable/inter`, `@fontsource/instrument-serif`), installed with npm, and served by the app, so the desktop app works offline and looks the same on all three systems. Tabular figures in tables.
 
 Note on the source documents: they name no font. These two were chosen by the team to match the Micro product; they replace the earlier default of Inter and the placeholder micro1.
 
@@ -75,10 +75,10 @@ Note on the source documents: they name no font. These two were chosen by the te
 | Token | Value |
 |---|---|
 | Spacing scale | 4, 8, 12, 16, 24, 32, 48 px |
-| Radius | 0 px throughout product UI. Uploaded logos and organic brand artwork retain their shape. |
+| Radius | 0 px throughout controls, cards, badges, menus, dialogs and toolbars. Uploaded logos and organic brand artwork retain their shape. |
 | Border | 1 px `line` |
-| Shadow | None on product UI. Hairline borders separate menus, dialogs and toolbars. |
-| Motion | See section 7: three durations, two easings, all animations on every screen, reduced-motion respected |
+| Shadow | None on product UI. Use a hairline border to separate menus, dialogs and toolbars. |
+| Motion | Short color transitions and functional chart, loading and drawer feedback. No delayed content entrance, pop scaling, or floating action-button lift. Brand artwork is separate. Reduced-motion respected. |
 
 ## 6. Layout
 
@@ -98,7 +98,7 @@ Use the [three-role access architecture](docs/access-architecture.md) to group d
 | Collapse control | A bare chevron beside the company name on desktop, with an accessible label and `aria-expanded`. `Ctrl/Cmd+B` also works. |
 | Open and collapsed | 240 px and 64 px. The user's choice is saved and restored. |
 | Collapsed behaviour | Icons are centred; labels stay accessible to screen readers. Icons expose their labels on hover. |
-| Item states | Warm neutral rail with an edge-to-edge hover. The current item has an edge-to-edge, square selected background and darker aqua label. No notches, decorative line, or shadow. Focus uses the aqua outline. |
+| Item states | Warm neutral rail with a subtle inset hover. The current item has a solid, pale aqua background and darker aqua label. No notches, decorative line, or shadow. Focus uses the aqua outline. |
 | Compact windows | Modal drawer over a scrim. It closes on selection, scrim click or `Esc`; focus remains inside until it closes. |
 | Nested items | None in version 1; one level only, to stay minimal |
 
@@ -300,7 +300,7 @@ transitionTimingFunction: {
   out: 'cubic-bezier(0.22, 1, 0.36, 1)',
   standard: 'cubic-bezier(0.4, 0, 0.2, 1)',
 },
-fontFamily: { sans: ['Haffer', 'Noto Sans Bengali', 'system-ui', 'sans-serif'], display: ['Perfectly Nineties', 'Haffer', 'Noto Sans Bengali', 'system-ui', 'sans-serif'] },
+fontFamily: { sans: ['Inter Variable', 'Inter', 'Noto Sans Bengali', 'system-ui', 'sans-serif'], display: ['Instrument Serif', 'system-ui', 'serif'], serif: ['Instrument Serif', 'system-ui', 'serif'] },
 ```
 
 Ownership in the three-person build: Person A owns the tokens (including the motion tokens in section 7 and the sidebar component), `src/components/ui/*`, the layout, sidebar, pill toolbar and the desktop shell; they are created in Phase 0 and frozen after the `skeleton-v1` tag. B and C build in their own component folders from these primitives and add no colours, sizes or shadows. A change to this file goes through A.

@@ -8,10 +8,10 @@ describe.skipIf(!enabled)("single sign-on", () => {
   beforeAll(async () => { browser = await launch(); });
   afterAll(async () => { await browser?.close(); });
 
-  it("the sign-in page offers the provider and opens the employee portal as that person", async () => {
+  it("the employee entrance offers the provider and opens the employee portal as that person", async () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await page.goto(`${BASE}/sign-in`);
+    await page.goto(`${BASE}/employee`);
     const btn = page.getByRole("link", { name: /Test SSO/ }).or(page.getByRole("button", { name: /Test SSO/ }));
     await btn.first().click();
     await page.waitForURL("**/portal", { timeout: 60_000 });
@@ -26,7 +26,7 @@ describe.skipIf(!enabled)("single sign-on", () => {
     await page.goto(`${BASE}/api/auth/oidc/callback?code=bad&state=bad`);
     await page.waitForURL(/error=sso/, { timeout: 30_000 });
     await page.goto(`${BASE}/dashboard`);
-    expect(page.url()).toContain("/sign-in");
+    expect(new URL(page.url()).pathname).toBe("/");
     await ctx.close();
   });
 });

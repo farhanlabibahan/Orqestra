@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { Forbidden } from "@/server/guard";
 import { findCandidateByEmail, runRetentionNow, startAnonymisation, type CandidateLookup } from "@/server/rights";
+import { actionIp, heavyActionThrottle, ipKey } from "@/server/throttle";
 
 export type LookupState = { error?: string; candidate?: CandidateLookup | null; searched?: string };
 export type ActionResult = { ok: boolean; message: string };
@@ -30,6 +31,9 @@ export async function anonymiseCandidateAction(candidateId: string): Promise<Act
 }
 
 export async function runRetentionAction(): Promise<RetentionState> {
+  if (!heavyActionThrottle.hit(`retention:${ipKey(await actionIp())}`).allowed) {
+    return { error: "Please wait a moment before running retention again." };
+  }
   try {
     const { considered, anonymised } = await runRetentionNow();
     revalidatePath("/settings/data");

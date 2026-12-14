@@ -4,12 +4,14 @@ import { isRole } from "@/lib/roles";
 import { ROLE_ENTRY } from "@/lib/role-entry";
 import { getEnv } from "@/env";
 import { buildAuthRequest, discover, FLOW_COOKIE, FLOW_MINUTES, oidcConfig, signFlow } from "@/server/oidc";
+import { ipKey, oidcThrottle, requestIp } from "@/server/throttle";
 
 export async function GET(request: Request) {
   await connection();
   const role = new URL(request.url).searchParams.get("role");
   const entryRole = isRole(role) ? role : undefined;
-  const fail = () => NextResponse.redirect(new URL(`${entryRole ? ROLE_ENTRY[entryRole].href : "/sign-in"}?error=sso`, getEnv().APP_URL));
+  const fail = () => NextResponse.redirect(new URL(`${entryRole ? ROLE_ENTRY[entryRole].href : "/"}?error=sso`, getEnv().APP_URL));
+  if (!oidcThrottle.hit(ipKey(requestIp(request.headers) ?? "local")).allowed) return fail();
   const cfg = oidcConfig();
   if (!cfg) return fail();
   try {

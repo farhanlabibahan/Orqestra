@@ -96,11 +96,31 @@ export interface RateStore {
   add(key: string, at: number, windowStart: number): void;
 }
 
-export function memoryRateStore(): RateStore {
+export function memoryRateStore(maxKeys = 4096): RateStore {
   const hits = new Map<string, number[]>();
+  const prune = (key: string, since: number) => {
+    const active = (hits.get(key) ?? []).filter((t) => t > since);
+    if (active.length === 0) hits.delete(key);
+    else hits.set(key, active);
+    return active;
+  };
   return {
-    get: (key, since) => (hits.get(key) ?? []).filter((t) => t > since),
-    add: (key, at, since) => hits.set(key, [...(hits.get(key) ?? []).filter((t) => t > since), at]),
+    get: prune,
+    add: (key, at, since) => {
+      const active = prune(key, since);
+      if (!hits.has(key) && hits.size >= maxKeys) {
+        for (const k of hits.keys()) {
+          prune(k, since);
+          if (hits.size < maxKeys) break;
+        }
+        if (hits.size >= maxKeys) {
+          const oldest = hits.keys().next().value;
+          if (oldest !== undefined) hits.delete(oldest);
+        }
+      }
+      hits.delete(key);
+      hits.set(key, [...active, at]);
+    },
   };
 }
 

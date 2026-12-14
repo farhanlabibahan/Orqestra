@@ -41,7 +41,9 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
           const roles = page.getByRole("region", { name: "Choose a role" }).getByRole("link", { name: /^Enter as / });
           expect(await roles.allInnerTexts()).toEqual(["Super Admin", "Admin", "Employee"]);
           const icon = roles.first().locator("svg").first();
-          expect((await icon.boundingBox())?.width).toBe(36);
+          expect((await icon.boundingBox())?.width).toBe(30);
+          const colors = await roles.evaluateAll((links) => links.map((link) => getComputedStyle(link.querySelector("svg")!).color));
+          expect(new Set(colors).size).toBe(1);
           await page.keyboard.press("Tab");
           expect(await roles.first().evaluate((element) => element.matches(":focus-visible"))).toBe(true);
           const shots = process.env.ORQ_ENTRANCE_SHOTS;
@@ -56,27 +58,60 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
         await page.getByRole("link", { name: `Enter as ${label}`, exact: true }).click();
         await page.waitForURL(`${BASE}${path}`);
         await page.getByRole("heading", { name: `${label} sign in`, exact: true }).waitFor();
+        const signInMain = page.locator("main").filter({ has: page.getByRole("heading", { name: `${label} sign in`, exact: true }) });
+        expect(await signInMain.getAttribute("data-role-theme")).toBe(path === "/super-admin" ? "super-admin" : null);
         const back = page.getByRole("link", { name: "Back to role chooser" });
         expect(await back.innerText()).toBe("");
         expect(await back.getAttribute("href")).toBe("/");
-        expect(await page.locator("section p").count()).toBe(0);
+        expect(await signInMain.locator("section p").count()).toBe(0);
         const shots = process.env.ORQ_ENTRANCE_SHOTS;
         if (shots && path === "/employee") {
           await page.screenshot({ path: join(shots, "orqestra-employee-sign-in-mobile.png"), animations: "disabled" });
-          await page.setViewportSize({ width: 1280, height: 800 });
+        }
+        await page.setViewportSize({ width: 1280, height: 800 });
+        const formBox = await signInMain.locator(":scope > section").boundingBox();
+        const panelBox = await signInMain.locator(":scope > aside").boundingBox();
+        expect(formBox && panelBox).toBeTruthy();
+        if (path === "/admin") expect(panelBox!.x).toBeLessThan(formBox!.x);
+        else expect(formBox!.x).toBeLessThan(panelBox!.x);
+        if (shots && path === "/employee") {
           await page.screenshot({ path: join(shots, "orqestra-employee-sign-in-desktop.png"), animations: "disabled" });
         }
+        await page.setViewportSize({ width: 390, height: 844 });
         await submit(page, email);
         await page.waitForURL(`${BASE}${home}`);
+        const workspace = page.locator('div[lang]:visible').filter({ has: page.locator('#workspace-sidebar') });
+        await workspace.waitFor();
+        expect(await workspace.getAttribute("data-role-theme")).toBe(path === "/super-admin" ? "super-admin" : null);
+        if (path === "/super-admin") {
+          await page.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded" });
+          await page.getByRole("heading", { name: "You’re signed in" }).waitFor();
+          await page.getByText("Amina Rahman", { exact: true }).waitFor();
+          await page.getByRole("link", { name: "Continue to workspace" }).waitFor();
+          await page.getByRole("button", { name: "Log out", exact: true }).waitFor();
+          if (shots) {
+            await page.screenshot({ path: join(shots, "orq-signed-in-mobile.png"), animations: "disabled" });
+            await page.setViewportSize({ width: 1280, height: 800 });
+            await page.screenshot({ path: join(shots, "orq-signed-in-desktop.png"), animations: "disabled" });
+          }
+        }
         if (path === "/employee") {
           await page.goto(`${BASE}${path}`);
           await page.getByRole("button", { name: "Log out", exact: true }).click();
-          await page.waitForURL(`${BASE}/sign-in`);
-          await page.locator("#email").waitFor();
+          await page.waitForURL(`${BASE}/`);
+          await page.getByRole("heading", { name: "Choose a role" }).waitFor();
         }
       } finally { await page.close(); }
     });
   }
+
+  it("removes the /sign-in endpoint", async () => {
+    const page = await browser.newPage();
+    try {
+      const response = await page.request.get(`${BASE}/sign-in`, { maxRedirects: 0 });
+      expect(response.status()).toBe(404);
+    } finally { await page.close(); }
+  });
 
   it("does not start a session for a valid employee password at the Super Admin entrance", async () => {
     const page = await browser.newPage();
@@ -87,7 +122,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
       await page.getByRole("link", { name: "Back to role chooser" }).click();
       await page.waitForURL(`${BASE}/`);
       await page.goto(`${BASE}/portal`);
-      expect(new URL(page.url()).pathname).toBe("/sign-in");
+      expect(new URL(page.url()).pathname).toBe("/");
     } finally { await page.close(); }
   });
 
@@ -99,7 +134,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
       await page.waitForURL(`${BASE}/admin?error=sso**`);
       await page.getByRole("alert").filter({ hasText: "Single sign-on did not work" }).waitFor();
       await page.goto(`${BASE}/portal`);
-      expect(new URL(page.url()).pathname).toBe("/sign-in");
+      expect(new URL(page.url()).pathname).toBe("/");
       await page.goto(`${BASE}/employee`);
       await page.getByRole("link", { name: /Test SSO/ }).click();
       await page.waitForURL(`${BASE}/portal`);

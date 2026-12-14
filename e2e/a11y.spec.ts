@@ -11,14 +11,16 @@ describe.skipIf(!enabled)("accessibility (axe)", () => {
   beforeAll(async () => { browser = await launch(); });
   afterAll(async () => { await browser?.close(); });
 
-  it("sign-in has no serious problems", async () => {
+  it("role entrances have no serious problems", async () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    expect((await page.request.get(`${BASE}/sign-in`, { timeout: 120_000 })).ok()).toBe(true);
-    await page.goto(`${BASE}/sign-in`, { waitUntil: "domcontentloaded", timeout: 90_000 });
-    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-    const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(bad.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+    for (const p of ["/", "/super-admin", "/admin", "/employee"]) {
+      expect((await page.request.get(`${BASE}${p}`, { timeout: 120_000 })).ok()).toBe(true);
+      await page.goto(`${BASE}${p}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(bad.map((v) => `${p} ${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+    }
     await ctx.close();
   });
 
