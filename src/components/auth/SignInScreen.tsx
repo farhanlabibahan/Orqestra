@@ -29,7 +29,7 @@ export async function SignInScreen({ searchParams, role }: { searchParams: Promi
   const brand = { name: org.name, logoUrl: org.logoPath ? "/api/branding/logo" : undefined };
 
   return (
-    <main className="relative flex min-h-dvh flex-col bg-surface md:grid md:grid-cols-[minmax(360px,46%)_1fr]">
+    <main data-role-theme={role === "SUPER_ADMIN" ? "super-admin" : undefined} className="relative flex min-h-dvh flex-col bg-surface md:grid md:grid-cols-[minmax(360px,46%)_1fr]">
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-8" aria-hidden />
 
       <BrandPanel brand={brand}>

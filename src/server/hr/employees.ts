@@ -264,7 +264,7 @@ export async function getEmployee(id: string) {
 
 export async function listDepartments() {
   await requireRole(...rolesFor("employees.list_reports"));
-  return db.department.findMany({ orderBy: { name: "asc" } });
+  return db.department.findMany({ where: { mergedIntoId: null }, orderBy: { name: "asc" } });
 }
 
 export async function createDepartment(name: string): Promise<void> {

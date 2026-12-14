@@ -85,6 +85,25 @@
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
+/* Super Admin uses a deeper blue; errors retain their semantic red. */
+[data-role-theme="super-admin"] {
+  --color-bg: #eef2f5;
+  --color-rail: #eef2f5;
+  --color-tint: #e8eff5;
+  --color-chip: #d8e4ed;
+  --color-sidebar-selected: #e0e9f0;
+  --color-line: #d5e0e9;
+  --color-ink: #142f40;
+  --color-muted: #4d687a;
+  --color-action: #103f55;
+  --color-action-hover: #0b3043;
+  --color-brand: #184f6b;
+  --color-brand-strong: #103f55;
+  --color-brand-panel: #103f55;
+  --color-accent-soft: #a2c4d8;
+  --shadow-float: none;
+}
+
 @layer base {
   html {
     background: var(--color-bg);

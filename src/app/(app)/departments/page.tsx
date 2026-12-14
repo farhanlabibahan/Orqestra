@@ -13,5 +13,5 @@ export default async function DepartmentsPage() {
   const user = await getSignedInUser();
   if (!canSee("employees", user?.role) || !(await allowed("employees.manage"))) return <NoAccess />;
 
-  return <DepartmentsScreen departments={await listManagedDepartments()} />;
+  return <DepartmentsScreen departments={await listManagedDepartments(true)} canMerge={user?.role === "SUPER_ADMIN"} />;
 }

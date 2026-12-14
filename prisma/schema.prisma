@@ -140,9 +140,15 @@ model User {
 }
 
 model Department {
-  id        String     @id @default(cuid())
-  name      String     @unique
-  employees Employee[]
+  id             String       @id @default(cuid())
+  name           String       @unique
+  employees      Employee[]
+  mergedIntoId   String?
+  mergedAt       DateTime?
+  mergedInto     Department?  @relation("DepartmentMergers", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedSources  Department[] @relation("DepartmentMergers")
+
+  @@index([mergedIntoId])
 }
 
 model Employee {

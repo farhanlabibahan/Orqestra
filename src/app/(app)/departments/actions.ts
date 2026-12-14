@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { Forbidden } from "@/server/guard";
-import { createDepartment, DepartmentError, renameDepartment } from "@/server/hr/departments";
+import { createDepartment, DepartmentError, renameDepartment, mergeDepartments } from "@/server/hr/departments";
 
 export type DepartmentFormState = { error?: string; success?: string; name?: string };
 
@@ -27,4 +27,18 @@ export async function createDepartmentAction(_previous: DepartmentFormState, for
 
 export async function renameDepartmentAction(_previous: DepartmentFormState, form: FormData): Promise<DepartmentFormState> {
   return submit(form, form.get("id"));
+}
+
+export async function mergeDepartmentsAction(_previous: DepartmentFormState, form: FormData): Promise<DepartmentFormState> {
+  try {
+    if (form.get("acknowledged") !== "yes") return { error: "Review the departments before confirming the merger." };
+    await mergeDepartments({ sourceId: form.get("sourceId"), targetId: form.get("targetId"), confirmation: form.get("confirmation"), expectedTargetName: form.get("expectedTargetName") });
+  } catch (error) {
+    if (error instanceof Forbidden) return { error: "Only a Super Admin can merge departments." };
+    if (error instanceof DepartmentError) return { error: error.message };
+    throw error;
+  }
+  revalidatePath("/departments");
+  revalidatePath("/(app)", "layout");
+  return { success: "Departments merged. The source remains in merger history." };
 }

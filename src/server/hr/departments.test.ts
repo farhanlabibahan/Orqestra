@@ -70,7 +70,7 @@ describe("renameDepartment", () => {
     mocks.tx.department.update.mockResolvedValue({ id: "dept-1", name: "People" });
 
     await expect(renameDepartment("dept-1", "  People  ")).resolves.toEqual({ id: "dept-1", name: "People" });
-    expect(mocks.tx.department.update).toHaveBeenCalledWith({ where: { id: "dept-1" }, data: { name: "People" } });
+    expect(mocks.tx.department.update).toHaveBeenCalledWith({ where: { id: "dept-1", mergedIntoId: null }, data: { name: "People" } });
     expect(mocks.tx.event.create).toHaveBeenCalledWith({
       data: { actorId: "actor", verb: "department.updated", subjectType: "Department", subjectId: "dept-1", meta: { name: "People" } },
     });
@@ -103,8 +103,9 @@ describe("listManagedDepartments", () => {
     mocks.findMany.mockResolvedValue(rows);
     await expect(listManagedDepartments()).resolves.toEqual(rows);
     expect(mocks.findMany).toHaveBeenCalledWith({
+      where: { mergedIntoId: null },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, _count: { select: { employees: true } } },
+      select: { id: true, name: true, mergedIntoId: true, mergedAt: true, mergedInto: { select: { id: true, name: true } }, _count: { select: { employees: true } } },
     });
   });
 
