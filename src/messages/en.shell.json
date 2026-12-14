@@ -1,4 +1,11 @@
 {
+  "nav.overview": "Overview",
+  "nav.group.my_work": "My work",
+  "nav.group.time_leave": "Time & leave",
+  "portal.today_attendance": "Today's attendance",
+  "portal.attendance_history": "Attendance history",
+  "portal.quick_links": "Quick links",
+  "portal.handover_history": "Handover & exit history",
   "nav.group.people": "People",
   "nav.group.hiring": "Hiring",
   "nav.group.automation": "Automation",

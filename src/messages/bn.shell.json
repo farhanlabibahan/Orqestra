@@ -1,4 +1,11 @@
 {
+  "nav.overview": "এক নজরে",
+  "nav.group.my_work": "আমার কাজ",
+  "nav.group.time_leave": "সময় ও ছুটি",
+  "portal.today_attendance": "আজকের উপস্থিতি",
+  "portal.attendance_history": "উপস্থিতির ইতিহাস",
+  "portal.quick_links": "দ্রুত লিংক",
+  "portal.handover_history": "দায়িত্ব হস্তান্তর ও বিদায়ের ইতিহাস",
   "nav.group.people": "মানুষ",
   "nav.group.hiring": "নিয়োগ",
   "nav.group.automation": "অটোমেশন",
