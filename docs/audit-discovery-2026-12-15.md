@@ -4,6 +4,8 @@ Date: 15 December 2026. Revision audited: `1333ebe` on `main`.
 
 This is a working record, not a completed requirement audit or a showcase-readiness declaration. No implementation changes have been made. Results below distinguish tests run in this audit from historical reports.
 
+Continuation note: the Phase Two continuation was audited on the current clean checkout at `2bd7cfb` on `main`. The original discovery revision reference above is preserved as historical provenance. The finalized matrix, backlog and handoff are in `audit-requirement-matrix-2026-12-15.md`, `audit-backlog-draft-2026-12-15.md`, and `audit-final-2026-12-15.md`.
+
 ## Architecture and source boundaries
 
 Orqestra is a Next.js 16 App Router application with React 19, server actions and route handlers, Prisma 7 and PostgreSQL. A Tauri shell loads the same web application. `src/server/hr`, `src/server/hiring`, `src/server/agents`, and `src/server/ai` contain domain logic; `src/lib` holds shared rules and schemas. The signed-cookie session identifies an active user and one of three account roles. Page checks and server guards enforce access; the PRD's later three-role policy supersedes older manager/recruiter role assignments. Scheduled agent, webhook and retention work runs through an authenticated cron endpoint. File storage defaults to local disk. A separate demo database is selected using process-global state, so the deployment guide requires disabling demo mode on a shared server.
