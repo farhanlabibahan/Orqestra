@@ -1,0 +1,10 @@
+{
+  "/(auth)/sign-in/page": "app/(auth)/sign-in/page.js",
+  "/(app)/dashboard/page": "app/(app)/dashboard/page.js",
+  "/(app)/attendance/page": "app/(app)/attendance/page.js",
+  "/(app)/leave/page": "app/(app)/leave/page.js",
+  "/(app)/leave/team/page": "app/(app)/leave/team/page.js",
+  "/(app)/portal/page": "app/(app)/portal/page.js",
+  "/(app)/portal/attendance/page": "app/(app)/portal/attendance/page.js",
+  "/(app)/portal/leave/page": "app/(app)/portal/leave/page.js"
+}

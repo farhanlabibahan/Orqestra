@@ -15,7 +15,7 @@ describe.skipIf(!enabled)("language switch (FR-M20-01)", () => {
 
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("button", { name: "বাংলা" }).click();
-    await page.getByText("ছুটি").first().waitFor({ timeout: 30_000 });
+    await page.getByRole("main").getByRole("heading", { name: "আমার আবেদন", exact: true }).waitFor({ timeout: 30_000 });
     expect(await page.locator("div[lang]").first().getAttribute("lang")).toBe("bn");
     expect(await page.locator("body").innerText()).not.toContain("My requests");
 
@@ -25,7 +25,7 @@ describe.skipIf(!enabled)("language switch (FR-M20-01)", () => {
 
     await page.getByRole("button", { name: "অ্যাকাউন্ট মেনু" }).click();
     await page.getByRole("button", { name: "English" }).click();
-    await page.getByText("Attendance").first().waitFor({ timeout: 30_000 });
+    await page.getByRole("main").getByRole("heading", { name: "Attendance", exact: true }).waitFor({ timeout: 30_000 });
     await ctx.close();
   });
 });

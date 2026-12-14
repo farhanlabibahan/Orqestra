@@ -84,7 +84,7 @@ Note on the source documents: they name no font. These two were chosen by the te
 
 1. App frame: a warm-neutral rail sits beside a flat white workspace, separated by a single hairline. No floating outer card or shadow. The workspace is full-width on compact screens.
 2. Left sidebar, always present on medium and expanded widths, collapsible: 240 px open, 64 px icon rail collapsed. Only permitted destinations are shown. The current route uses a quiet aqua tint and darker aqua text; a nested route has only one selected destination. Details in 6.1.
-3. Header row: page title at left; at right the user's initials in a `tint` circle with a menu.
+3. Page titles stay in the workspace; account controls stay in the sidebar footer.
 4. Floating pill toolbar (the reference's centre pill): bottom centre of the content area, white, 28 px radius, soft shadow. Holds the page's actions as icon buttons with labels, and at most one primary `action` button. Used on list and detail pages (for example Employees: Filter, Import, Add employee). On compact widths it docks to the bottom edge, full width.
 5. Content max width 1120 px, forms 560 px.
 
@@ -94,8 +94,8 @@ Use the [three-role access architecture](docs/access-architecture.md) to group d
 
 | Part | Spec |
 |---|---|
-| Structure | Top: company mark and name. Middle: short role-aware groups with sentence-case labels and quiet line icons. Bottom: collapse control on desktop and logout in the mobile drawer; logout stays in the workspace header. |
-| Collapse control | Labelled Panel Left button with `aria-expanded`; `Ctrl/Cmd+B` also toggles the docked rail. |
+| Structure | Top: company mark and name. Middle: scrollable, role-aware navigation. Fixed footer: initials, bold full name and designation (account role if none is recorded), account settings and direct logout. The mobile drawer uses the same footer. |
+| Collapse control | A bare chevron beside the company name on desktop, with an accessible label and `aria-expanded`. `Ctrl/Cmd+B` also works. |
 | Open and collapsed | 240 px and 64 px. The user's choice is saved and restored. |
 | Collapsed behaviour | Icons are centred; labels stay accessible to screen readers. Icons expose their labels on hover. |
 | Item states | Warm neutral rail with a subtle inset hover. The current item has a solid, pale aqua background and darker aqua label. No notches, decorative line, or shadow. Focus uses the aqua outline. |

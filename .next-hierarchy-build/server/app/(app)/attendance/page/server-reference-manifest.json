@@ -1,0 +1,45 @@
+{
+  "node": {
+    "0008d11961a29ef6207c5eee963adca66851139600": {
+      "workers": {
+        "app/(app)/attendance/page": {
+          "moduleId": 46804,
+          "async": true
+        }
+      },
+      "exportedName": "enterDemo",
+      "filename": "src/app/session-actions.ts"
+    },
+    "009a900c6a3597078af080b14c2d26a69b547eb289": {
+      "workers": {
+        "app/(app)/attendance/page": {
+          "moduleId": 46804,
+          "async": true
+        }
+      },
+      "exportedName": "signOut",
+      "filename": "src/app/session-actions.ts"
+    },
+    "609939cf346666490737d68276b4a74820bb21b14c": {
+      "workers": {
+        "app/(app)/attendance/page": {
+          "moduleId": 46804,
+          "async": true
+        }
+      },
+      "exportedName": "signIn",
+      "filename": "src/app/session-actions.ts"
+    },
+    "401febee4a442c6218a9601b288f74a3c8e3ab9266": {
+      "workers": {
+        "app/(app)/attendance/page": {
+          "moduleId": 46804,
+          "async": true
+        }
+      },
+      "exportedName": "setLocaleAction",
+      "filename": "src/app/locale-actions.ts"
+    }
+  },
+  "edge": {}
+}

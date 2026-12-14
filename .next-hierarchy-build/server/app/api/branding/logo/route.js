@@ -1,0 +1,12 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/branding/logo/route.js")
+R.c("server/chunks/[root-of-the-server]__153a66_mov3-p._.js")
+R.c("server/chunks/[root-of-the-server]__0m6olaiygaka3._.js")
+R.c("server/chunks/_1190o4xd39vke._.js")
+R.c("server/chunks/node_modules_next_dist_0g6uy6nsvgg24._.js")
+R.c("server/chunks/[root-of-the-server]__0_1r9dcz6349w._.js")
+R.c("server/chunks/node_modules_next_0u3bo_4pyzqu3._.js")
+R.c("server/chunks/_1uxd81ycn18pu._.js")
+R.c("server/chunks/node_modules_zod_v4_classic_external_20lu7rh6-8zx5.js")
+R.c("server/chunks/_next-internal_server_app_api_branding_logo_route_actions_mjs_04i7nu4aos34-._.js")
+R.m(51762)
+module.exports=R.m(51762).exports

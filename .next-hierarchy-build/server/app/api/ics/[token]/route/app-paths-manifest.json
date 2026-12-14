@@ -1,0 +1,3 @@
+{
+  "/api/ics/[token]/route": "app/api/ics/[token]/route.js"
+}

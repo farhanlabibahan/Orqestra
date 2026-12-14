@@ -14,7 +14,8 @@ describe.skipIf(!enabled)("accessibility (axe)", () => {
   it("sign-in has no serious problems", async () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await page.goto(`${BASE}/sign-in`);
+    expect((await page.request.get(`${BASE}/sign-in`, { timeout: 120_000 })).ok()).toBe(true);
+    await page.goto(`${BASE}/sign-in`, { waitUntil: "domcontentloaded", timeout: 90_000 });
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(bad.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);

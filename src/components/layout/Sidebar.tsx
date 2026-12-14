@@ -1,12 +1,12 @@
 "use client";
 // Role-aware navigation. Owner: Person A.
-import { Building2, ClipboardList, ScrollText, ShieldCheck, Bot, BarChart3, Briefcase, CalendarDays, PanelLeftClose, PanelLeftOpen, X, DoorOpen, Inbox, LayoutDashboard, LogOut, Menu, Settings, Clock, UserRound, Users } from "lucide-react";
+import { Building2, ClipboardList, ScrollText, ShieldCheck, Bot, BarChart3, Briefcase, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, Inbox, LayoutDashboard, Menu, Settings, Clock, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
-import { signOut } from "@/app/session-actions";
+import { AccountMenu, type SidebarAccount } from "@/components/dashboard/AccountMenu";
 import { useT } from "@/components/i18n/I18nProvider";
-import { canSee, type RoleName } from "@/lib/roles";
+import { canSee } from "@/lib/roles";
 
 type IconType = ComponentType<{ size?: number; strokeWidth?: number; className?: string; "aria-hidden"?: boolean }>;
 type Item = { key: string; href: string; section: Parameters<typeof canSee>[0]; icon: IconType; exact?: boolean };
@@ -80,7 +80,8 @@ function writeCollapsed(value: boolean) {
   storeListeners.forEach((l) => l());
 }
 
-export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: string; logoUrl?: string } }) {
+export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { name: string; logoUrl?: string } }) {
+  const { role } = account;
   const t = useT();
   const pathname = usePathname();
   const storedCollapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, readCollapsedOnServer);
@@ -115,19 +116,19 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
     : GROUPS;
   const visibleGroups = groups.map((g) => ({
     ...g,
-    items: g.items.filter((i) => role === undefined || canSee(i.section, role)),
+    items: g.items.filter((i) => canSee(i.section, role)),
   })).filter((g) => g.items.length > 0);
 
   const activeItem = visibleGroups.flatMap((group) => group.items)
     .filter((item) => pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0];
   const label = storedCollapsed ? t("sidebar.expand") : t("sidebar.collapse");
-  const ToggleIcon = storedCollapsed ? PanelLeftOpen : PanelLeftClose;
+  const ToggleIcon = storedCollapsed ? ChevronRight : ChevronLeft;
 
   const render = (collapsed: boolean, docked: boolean) => (
     <nav aria-label="Main" className="flex h-full flex-col text-sidebar-text">
       <div aria-hidden className="h-7 shrink-0" />
-      <div className={`flex shrink-0 items-center pb-5 ${collapsed ? "justify-center px-2" : "gap-2.5 px-4"}`}>
+      <div className={`flex shrink-0 items-center pb-5 ${collapsed ? "flex-col justify-center gap-1 px-2" : "gap-2.5 px-4"}`}>
         {brand.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={brand.logoUrl} alt="" className="size-7 shrink-0 rounded-full object-cover" />
@@ -135,7 +136,10 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
           <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-tint text-xs font-semibold text-brand-strong">{brand.name.charAt(0).toUpperCase()}</span>
         )}
         {!collapsed ? <span className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-ink" title={brand.name}>{brand.name}</span> : null}
-        {!docked ? <button type="button" onClick={() => setDrawerOpen(false)} aria-label={t("sidebar.close")} className="grid size-8 shrink-0 place-items-center rounded-control hover:bg-sidebar-hover focus-visible:outline-brand"><X size={17} aria-hidden /></button> : null}
+        {docked ? <button type="button" onClick={toggle} aria-controls="workspace-sidebar" aria-expanded={!collapsed} aria-label={label} title={label}
+          className="grid size-8 shrink-0 place-items-center rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-ink focus-visible:outline-brand">
+          <ToggleIcon size={17} strokeWidth={1.7} aria-hidden />
+        </button> : <button type="button" onClick={() => setDrawerOpen(false)} aria-label={t("sidebar.close")} className="grid size-8 shrink-0 place-items-center rounded-control hover:bg-sidebar-hover focus-visible:outline-brand"><X size={17} aria-hidden /></button>}
       </div>
 
       <div className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4 ${collapsed ? "px-2" : "px-2.5"}`}>
@@ -160,13 +164,7 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
         ))}
       </div>
 
-      <div className="mx-2.5 flex shrink-0 items-center gap-1 border-t border-sidebar-line py-2.5">
-        {docked ? <button type="button" onClick={toggle} aria-controls="workspace-sidebar" aria-expanded={!collapsed} aria-label={label} title={label}
-          className={`flex h-9 items-center rounded-control text-[13px] hover:bg-sidebar-hover hover:text-ink focus-visible:outline-brand ${collapsed ? "w-full justify-center" : "w-full gap-2.5 px-2.5"}`}>
-          <ToggleIcon size={17} strokeWidth={1.65} aria-hidden />
-          {!collapsed && <span>{t("log.collapse")}</span>}
-        </button> : <form action={signOut} className="w-full"><button type="submit" className="flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-[13px] hover:bg-sidebar-hover focus-visible:outline-brand"><LogOut size={17} strokeWidth={1.65} aria-hidden />{t("log.out")}</button></form>}
-      </div>
+      <AccountMenu key={docked ? "desktop" : String(drawerOpen)} account={account} collapsed={collapsed} />
     </nav>
   );
 
@@ -179,7 +177,7 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
       className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none bg-transparent p-0 backdrop:bg-ink/25 md:hidden">
       <aside className="h-full w-[min(260px,85vw)] border-r border-sidebar-line bg-sidebar">{render(false, false)}</aside>
     </dialog>
-    <aside id="workspace-sidebar" data-collapsed={storedCollapsed} className={`hidden shrink-0 border-r border-sidebar-line bg-sidebar transition-[width] duration-base ease-out-soft motion-reduce:transition-none md:block ${storedCollapsed ? "w-16" : "w-60"}`}>
+    <aside id="workspace-sidebar" data-collapsed={storedCollapsed} className={`relative z-20 hidden shrink-0 border-r border-sidebar-line bg-sidebar transition-[width] duration-base ease-out-soft motion-reduce:transition-none md:block ${storedCollapsed ? "w-16" : "w-60"}`}>
       {render(storedCollapsed, true)}
     </aside>
   </>;

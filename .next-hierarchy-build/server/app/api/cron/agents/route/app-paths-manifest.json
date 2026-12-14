@@ -1,0 +1,3 @@
+{
+  "/api/cron/agents/route": "app/api/cron/agents/route.js"
+}

@@ -56,6 +56,16 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
         await page.getByRole("link", { name: `Enter as ${label}`, exact: true }).click();
         await page.waitForURL(`${BASE}${path}`);
         await page.getByRole("heading", { name: `${label} sign in`, exact: true }).waitFor();
+        const back = page.getByRole("link", { name: "Back to role chooser" });
+        expect(await back.innerText()).toBe("");
+        expect(await back.getAttribute("href")).toBe("/");
+        expect(await page.locator("section p").count()).toBe(0);
+        const shots = process.env.ORQ_ENTRANCE_SHOTS;
+        if (shots && path === "/employee") {
+          await page.screenshot({ path: join(shots, "orqestra-employee-sign-in-mobile.png"), animations: "disabled" });
+          await page.setViewportSize({ width: 1280, height: 800 });
+          await page.screenshot({ path: join(shots, "orqestra-employee-sign-in-desktop.png"), animations: "disabled" });
+        }
         await submit(page, email);
         await page.waitForURL(`${BASE}${home}`);
         if (path === "/employee") {
@@ -74,7 +84,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
       await page.goto(`${BASE}/super-admin`);
       await submit(page, USERS.engineer);
       await page.getByRole("alert").filter({ hasText: "This account uses the Employee entrance" }).waitFor();
-      await page.getByRole("link", { name: "Choose a different entrance" }).click();
+      await page.getByRole("link", { name: "Back to role chooser" }).click();
       await page.waitForURL(`${BASE}/`);
       await page.goto(`${BASE}/portal`);
       expect(new URL(page.url()).pathname).toBe("/sign-in");

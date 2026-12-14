@@ -1,0 +1,25 @@
+{
+  "node": {
+    "0008d11961a29ef6207c5eee963adca66851139600": {
+      "workers": {
+        "app/setup/page": {
+          "moduleId": 12479,
+          "async": true
+        }
+      },
+      "exportedName": "enterDemo",
+      "filename": "src/app/session-actions.ts"
+    },
+    "60cdff0c4f6627adaeea7a414c1de56e9001ea7b1e": {
+      "workers": {
+        "app/setup/page": {
+          "moduleId": 12479,
+          "async": true
+        }
+      },
+      "exportedName": "submitSetup",
+      "filename": "src/app/setup/actions.ts"
+    }
+  },
+  "edge": {}
+}

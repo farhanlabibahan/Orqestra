@@ -1,0 +1,3 @@
+(()=>{"use strict";module.exports=[52562,a=>{var b=a.i(64831);let c={name:"check",size:24,node:[["path",{d:"M20 6 9 17l-5-5",key:"1gmf2c"}]]};c.node;let d=(0,b.f)(c);a.s(["f",0,d],52562)},15280,a=>{var b=a.i(87924),c=a.i(47739),d=a.i(81027);let e={PENDING:["warning","status.pending"],APPROVED:["success","status.approved"],REJECTED:["danger","status.rejected"],CANCELLED:["neutral","status.cancelled"]};a.s(["LeaveChip",0,function({state:a}){let f=(0,c.useT)(),[g,h]=e[a];return(0,b.jsx)(d.f,{tone:g,children:f(h)})}])}];})()
+
+//# sourceMappingURL=_0m0tu7q0biod3._.js.map

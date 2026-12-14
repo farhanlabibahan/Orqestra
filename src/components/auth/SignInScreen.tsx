@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { signOut } from "@/app/session-actions";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -41,9 +42,10 @@ export async function SignInScreen({ searchParams, role }: { searchParams: Promi
 
       <section className="flex flex-1 items-center justify-center px-6 py-14 md:px-16">
         <div className="rise w-full max-w-[400px]">
-          <Link href="/" className="mb-5 inline-block text-sm font-medium text-brand-strong hover:underline">Choose a different entrance</Link>
+          <Link href="/" aria-label="Back to role chooser" className="mb-4 inline-grid size-11 place-items-center rounded-control text-ink hover:bg-tint focus-visible:outline-2 focus-visible:outline-brand">
+            <ArrowLeft size={22} strokeWidth={1.75} aria-hidden />
+          </Link>
           <h1 className="font-display text-[40px] font-normal leading-[48px] tracking-[-0.01em] text-ink">{entry ? `${entry.label} sign in` : user ? "You’re signed in" : "Sign in"}</h1>
-          {entry && !user ? <p className="mt-2 text-sm text-muted">{entry.description}</p> : null}
 
           {user ? <div className="mt-8 flex flex-col gap-4">
             <p className="text-muted">Signed in as {ROLE_ENTRY[user.role].label}: <span className="break-all">{user.email}</span></p>

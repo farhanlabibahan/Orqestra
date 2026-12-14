@@ -1,10 +1,6 @@
-import { LogOut } from "lucide-react";
-import { signOut } from "@/app/session-actions";
-import { getT } from "@/server/i18n";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
-import { AccountMenu } from "@/components/dashboard/AccountMenu";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { getSignedInUser } from "@/server/current-user";
@@ -30,24 +26,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   };
 
   const locale = asLocale(user.locale);
-  const t = await getT();
 
   return (
     <I18nProvider locale={locale}>
     <div lang={locale} className="flex h-dvh w-full overflow-hidden bg-bg">
       {/* Drag strip for the window title bar area (Tauri, macOS overlay). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
-      <Sidebar brand={brand} role={user.role} />
+      <Sidebar brand={brand} account={{ name: user.name, email: user.email, role: user.role, designation: user.employee?.title, demo: user.workspace === "demo" }} />
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface">
-        <header data-tauri-drag-region className="flex h-[68px] shrink-0 items-center justify-end gap-3 px-5 pt-6 md:px-8">
-          <AccountMenu name={user.name} email={user.email} role={user.role} demo={user.workspace === "demo"} />
-          <form action={signOut} className="shrink-0">
-            <button type="submit" className="inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-sm text-ink hover:bg-tint">
-              <LogOut size={16} aria-hidden /> {t("log.out")}
-            </button>
-          </form>
-        </header>
-        <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-6 md:px-10">
+        <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pt-12">
           <div className="mx-auto w-full max-w-[1120px]">{children}</div>
         </main>
         <QuickActions role={user.role} />
