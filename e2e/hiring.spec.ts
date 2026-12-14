@@ -120,13 +120,21 @@ describe.skipIf(!BASE)("hiring end to end", () => {
     await ctx.close();
   }, 120_000);
 
-  it("a manager can read the review but cannot run or verify it", async () => {
-    if (!fixtureAppId) return;
+  it("an employee manager cannot read or change a hiring review", async () => {
+    expect(fixtureAppId, "the hiring review fixture must exist").not.toBe("");
     const { ctx, page } = await signedIn(browser, MANAGER);
-    await page.goto(`${BASE}/hiring/applications/${fixtureAppId}`);
-    await page.getByText(/of 6 sourced/).waitFor();
-    expect(await page.getByRole("button", { name: "Verify" }).count()).toBe(0);
-    expect(await page.getByRole("button", { name: /evidence check|check again/ }).count()).toBe(0);
-    await ctx.close();
+    try {
+      await page.goto(`${BASE}/hiring/applications/${fixtureAppId}`);
+      await page.waitForURL("**/portal");
+      expect(await page.getByText(/of 6 sourced/).count()).toBe(0);
+      expect(await page.getByRole("button", { name: "Verify" }).count()).toBe(0);
+      expect(await page.getByRole("button", { name: /evidence check|check again/ }).count()).toBe(0);
+      const read = await ctx.request.get(`${BASE}/api/evaluations?applicationId=${fixtureAppId}`);
+      expect(read.status()).toBe(403);
+      const run = await ctx.request.post(`${BASE}/api/evaluations`, { data: { applicationId: fixtureAppId } });
+      expect(run.status()).toBe(403);
+    } finally {
+      await ctx.close();
+    }
   }, 120_000);
 });
