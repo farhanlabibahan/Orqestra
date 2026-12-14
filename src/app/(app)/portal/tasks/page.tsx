@@ -22,7 +22,12 @@ export default async function MyTasksPage() {
   }) : [];
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("nav.tasks")} />
+      <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
+        <PageHeader title={t("nav.tasks")} />
+        {user.role === "EMPLOYEE" && <Link href="/exit" className="self-center text-sm text-brand-strong underline underline-offset-4">
+          {t("portal.handover_history")}
+        </Link>}
+      </div>
       <Card>{tasks.length ? <ul className="divide-y divide-line">
         {tasks.map((task) => <li key={task.id} className="flex items-baseline justify-between gap-3 py-3">
           <Link href={`/exit/${task.caseId}#task-${task.id}`} className="font-medium text-brand-strong hover:underline">{task.title}</Link>

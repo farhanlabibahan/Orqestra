@@ -14,18 +14,25 @@ describe.skipIf(!enabled)("language switch (FR-M20-01)", () => {
     expect(await page.locator("body").innerText()).toContain("My requests");
 
     await page.getByRole("button", { name: "Account menu" }).click();
-    await page.getByRole("button", { name: "বাংলা" }).click();
-    await page.getByRole("main").getByRole("heading", { name: "আমার আবেদন", exact: true }).waitFor({ timeout: 30_000 });
-    expect(await page.locator("div[lang]").first().getAttribute("lang")).toBe("bn");
-    expect(await page.locator("body").innerText()).not.toContain("My requests");
+    await page.getByRole("link", { name: "Preferences" }).click();
+    await page.waitForURL(`${BASE}/preferences`);
+    const main = page.getByRole("main");
+    await main.getByRole("button", { name: "বাংলা" }).click();
+    await main.getByRole("heading", { name: "পছন্দসমূহ", exact: true }).waitFor({ timeout: 30_000 });
 
-    // The choice is saved on the account: a new session in the same browser still shows Bangla.
-    await page.goto(`${BASE}/attendance`);
-    expect(await page.locator("body").innerText()).toContain("উপস্থিতি");
+    // The choice persists across routes and full page loads.
+    await page.goto(`${BASE}/portal/leave`);
+    await main.getByRole("heading", { name: "আমার আবেদন", exact: true }).waitFor();
+    expect(await page.locator("div[lang]").first().getAttribute("lang")).toBe("bn");
+    expect(await main.innerText()).not.toContain("My requests");
 
     await page.getByRole("button", { name: "অ্যাকাউন্ট মেনু" }).click();
-    await page.getByRole("button", { name: "English" }).click();
-    await page.getByRole("main").getByRole("heading", { name: "Attendance", exact: true }).waitFor({ timeout: 30_000 });
+    await page.getByRole("link", { name: "পছন্দসমূহ" }).click();
+    await page.waitForURL(`${BASE}/preferences`);
+    await main.getByRole("button", { name: "English" }).click();
+    await main.getByRole("heading", { name: "Preferences", exact: true }).waitFor({ timeout: 30_000 });
+    await page.goto(`${BASE}/portal/leave`);
+    await main.getByRole("heading", { name: "My requests", exact: true }).waitFor();
     await ctx.close();
   });
 });

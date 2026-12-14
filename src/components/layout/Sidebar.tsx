@@ -9,12 +9,12 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { canSee } from "@/lib/roles";
 
 type IconType = ComponentType<{ size?: number; strokeWidth?: number; className?: string; "aria-hidden"?: boolean }>;
-type Item = { key: string; href: string; section: Parameters<typeof canSee>[0]; icon: IconType; exact?: boolean };
+type Item = { key: string; href: string; section: Parameters<typeof canSee>[0]; icon: IconType; exact?: boolean; relatedPath?: string };
 type Group = { label: string; items: Item[] };
 
 const GROUPS: Group[] = [
   {
-    label: "People",
+    label: "people",
     items: [
       { key: "dashboard", href: "/dashboard", section: "dashboard", icon: LayoutDashboard },
       { key: "departments", href: "/departments", section: "departments", icon: Building2 },
@@ -26,7 +26,7 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    label: "Workspace",
+    label: "workspace",
     items: [
       { key: "inbox", href: "/inbox", section: "inbox", icon: Inbox },
       { key: "reports", href: "/reports", section: "reports", icon: BarChart3 },
@@ -34,7 +34,7 @@ const GROUPS: Group[] = [
       { key: "employee_portal", href: "/portal", section: "portal", icon: UserRound },
     ],
   },
-  { label: "Platform", items: [
+  { label: "platform", items: [
     { key: "agents", href: "/agents", section: "agents", icon: Bot },
     { key: "audit", href: "/audit", section: "audit", icon: ShieldCheck },
     { key: "logbook", href: "/logbook", section: "logbook", icon: ScrollText },
@@ -44,19 +44,24 @@ const GROUPS: Group[] = [
 
 const EMPLOYEE_GROUPS: Group[] = [
   {
-    label: "Workspace",
+    label: "my_work",
     items: [
-      { key: "employee_portal", href: "/portal", section: "portal", icon: UserRound, exact: true },
+      { key: "overview", href: "/portal", section: "portal", icon: LayoutDashboard, exact: true },
+      { key: "tasks", href: "/portal/tasks", section: "portal", icon: ClipboardList, relatedPath: "/exit" },
+      { key: "inbox", href: "/inbox", section: "inbox", icon: Inbox },
+    ],
+  },
+  {
+    label: "time_leave",
+    items: [
       { key: "attendance", href: "/portal/attendance", section: "attendance", icon: Clock },
       { key: "leave", href: "/portal/leave", section: "leave", icon: CalendarDays },
-      { key: "tasks", href: "/portal/tasks", section: "portal", icon: ClipboardList },
-      { key: "exit", href: "/exit", section: "exit", icon: DoorOpen },
     ],
   },
 ];
 
 const MANAGEMENT_GROUP: Group = {
-  label: "Management",
+  label: "management",
   items: [{ key: "management_dashboard", href: "/dashboard", section: "dashboard", icon: LayoutDashboard }],
 };
 
@@ -116,11 +121,13 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
     : GROUPS;
   const visibleGroups = groups.map((g) => ({
     ...g,
+    title: t(`nav.group.${g.label}`),
     items: g.items.filter((i) => canSee(i.section, role)),
   })).filter((g) => g.items.length > 0);
 
   const activeItem = visibleGroups.flatMap((group) => group.items)
-    .filter((item) => pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`)))
+    .filter((item) => pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`)) ||
+      (item.relatedPath && (pathname === item.relatedPath || pathname.startsWith(`${item.relatedPath}/`))))
     .sort((a, b) => b.href.length - a.href.length)[0];
   const label = storedCollapsed ? t("sidebar.expand") : t("sidebar.collapse");
   const ToggleIcon = storedCollapsed ? ChevronRight : ChevronLeft;
@@ -144,15 +151,16 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4">
         {visibleGroups.map((group, index) => (
-          <section key={group.label} aria-label={t(`nav.group.${group.label.toLowerCase()}`)} className={index ? (collapsed ? "mt-3 border-t border-sidebar-line pt-3" : "mt-4") : undefined}>
-            {!collapsed && <p aria-hidden className="px-5 pb-1.5 text-[11px] font-medium tracking-[0.03em] text-sidebar-muted">{t(`nav.group.${group.label.toLowerCase()}`)}</p>}
+          <section key={group.label} aria-label={group.title} className={index ? (collapsed ? "mt-3 border-t border-sidebar-line pt-3" : "mt-4") : undefined}>
+            {!collapsed && <p aria-hidden className="px-5 pb-1.5 text-[11px] font-medium tracking-[0.03em] text-sidebar-muted">{group.title}</p>}
             <ul className="grid">
               {group.items.map((item) => {
                 const active = activeItem?.key === item.key;
+                const onRelatedPage = item.relatedPath && (pathname === item.relatedPath || pathname.startsWith(`${item.relatedPath}/`));
                 const Icon = item.icon;
                 const text = t(`nav.${item.key}`);
                 return <li key={item.key}>
-                  <Link href={item.href} onClick={() => setDrawerOpen(false)} aria-current={active ? "page" : undefined} title={collapsed ? text : undefined}
+                  <Link href={item.href} onClick={() => setDrawerOpen(false)} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} title={collapsed ? text : undefined}
                     className={`flex h-9 w-full items-center text-[13px] font-normal transition-colors duration-fast ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected text-ink" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>
                     <Icon size={16} strokeWidth={1.7} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
                     <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{text}</span>
@@ -164,7 +172,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
         ))}
       </div>
 
-      <AccountMenu key={docked ? "desktop" : String(drawerOpen)} account={account} collapsed={collapsed} />
+      <AccountMenu key={docked ? "desktop" : String(drawerOpen)} account={account} collapsed={collapsed} onNavigate={() => setDrawerOpen(false)} />
     </nav>
   );
 
