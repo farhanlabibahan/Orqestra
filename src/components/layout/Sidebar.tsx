@@ -153,8 +153,8 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
                 const text = t(`nav.${item.key}`);
                 return <li key={item.key}>
                   <Link href={item.href} onClick={() => setDrawerOpen(false)} aria-current={active ? "page" : undefined} title={collapsed ? text : undefined}
-                    className={`flex h-9 w-full items-center text-[13px] transition-colors duration-fast focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected font-semibold text-brand-strong" : "hover:bg-sidebar-hover hover:text-ink"}`}>
-                    <Icon size={17} strokeWidth={1.65} aria-hidden className="shrink-0" />
+                    className={`flex h-9 w-full items-center text-[13px] font-normal transition-colors duration-fast focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected text-ink" : "hover:bg-sidebar-hover hover:text-ink"}`}>
+                    <Icon size={17} strokeWidth={1.65} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-danger" : "text-sidebar-muted"}`} />
                     <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{text}</span>
                   </Link>
                 </li>;
