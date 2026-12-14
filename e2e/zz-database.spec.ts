@@ -67,7 +67,8 @@ describe.skipIf(!enabled)("database behaviour (A-8)", () => {
     expect((await client.exitCase.findUniqueOrThrow({ where: { id: c.id } })).state).toBe("DONE");
     expect((await client.employee.findUniqueOrThrow({ where: { id: c.employeeId } })).status).toBe("EXITED");
     expect((await client.user.findUniqueOrThrow({ where: { id: c.employee.userId } })).active).toBe(false);
-    expect(await client.event.count({ where: { verb: "exit.closed", subjectId: c.id } })).toBeGreaterThan(0);
+    // The audit event is written after the state transaction commits.
+    await expect.poll(() => client.event.count({ where: { verb: "exit.closed", subjectId: c.id } }), { timeout: 10_000 }).toBeGreaterThan(0);
     await ctx.close();
 
     // The person can no longer sign in.
