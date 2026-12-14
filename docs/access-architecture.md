@@ -21,6 +21,8 @@ This is the product access architecture. The application and database now use th
 
 Manager and recruiter remain job functions or employee record attributes, not login roles. Candidates are external: public job/application pages and narrowly scoped candidate links do not confer any internal role.
 
+Once a company exists, `/` offers three entrances: `/super-admin` for Super Admin, `/admin` for HR Admin, and `/employee` for Employee. Each checks the provisioned account role after verifying the password or SSO identity. An entrance never changes a role or grants permissions. Super Admins and HR Admins continue to `/dashboard`; employees continue to `/portal`. `/sign-in` remains available as a shared fallback, including for existing activation links. Before company setup, the entrances lead to `/setup`.
+
 ## First company setup
 
 On a local development installation, open `/setup` on loopback and enter the URL of an existing local PostgreSQL database. Setup checks the target, applies migrations without resetting it, and saves the chosen connection in the server storage directory with owner-only file permissions. Existing companies cannot switch databases from this wizard. On a hosted installation, configure `DATABASE_URL` and deployment secrets on the server and apply migrations before using setup over HTTPS. Entering an AI service URL automatically lists available model IDs if the service exposes its models endpoint; manual entry is available. API keys remain on the server and are sent only to the matching provider endpoint.
@@ -32,7 +34,7 @@ The workspace header has a direct Log out action. Opening `/sign-in` while alrea
 1. **Employee:** HR confirms the candidate is hired, not merely shortlisted, and opens an onboarding request linked to the hiring record. A Super Admin approves it and issues the Employee’s unique company email and account. Repeating approval does not create a second account.
 2. **Admin (HR):** A Super Admin explicitly creates the HR Admin account and assigns its company email; this does not go through candidate hiring. The invite recipient cannot choose or elevate their role.
 3. **First sign-in:** A Super Admin provisions the company identity through the configured company mail/identity provider (or confirms an existing mailbox). Creating an Orqestra user alone does not create a mailbox. Send the company address and a short-lived, single-use activation link to the verified onboarding contact, so a new hire need not access an unopened mailbox. Do not send a reusable password. For app-managed passwords, `/set-password` consumes the hashed invite token atomically; for company SSO, the provider handles credential setup and Orqestra matches the verified company address to the provisioned account. No sign-in before activation; no SSO auto-provisioning.
-4. **After activation:** Both roles enter through `/sign-in` with their company identity. Employees land at `/portal`; HR Admins land at `/dashboard`. Record pending, sent, activated, failed and revoked states. Show delivery failure and allow an authorized resend that invalidates the prior link. Revocation or offboarding disables sign-in and invalidates active sessions. Never show passwords or activation links in diagnostic logs.
+4. **After activation:** Employees use `/employee` and HR Admins use `/admin` with their company identity. Record pending, sent, activated, failed and revoked states. Show delivery failure and allow an authorized resend that invalidates the prior link. Revocation or offboarding disables sign-in and invalidates active sessions. Never show passwords or activation links in diagnostic logs.
 
 ## Web logbook
 
@@ -50,7 +52,7 @@ Keep one web/Tauri app, one identity system, and one server-side policy. Route g
 ```text
 src/
   app/
-    (auth)/                     sign-in, set-password
+    (auth)/                     super-admin, admin, employee, sign-in, set-password
     (public)/                   careers and candidate-only routes
     (app)/                      shared authenticated shell
       (employee)/portal/        /portal, /portal/attendance, /portal/leave, /portal/tasks

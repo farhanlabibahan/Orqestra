@@ -1,0 +1,81 @@
+import { request, type Browser, type Page } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { BASE, enabled, launch, PASSWORD, USERS } from "./helpers";
+
+async function submit(page: Page, email: string) {
+  await page.locator("#email").fill(email);
+  await page.locator("#password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
+
+it.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("sends every entrance to setup before a company exists", async () => {
+  const client = await request.newContext({ baseURL: BASE });
+  try {
+    for (const path of ["/", "/super-admin", "/admin", "/employee"]) {
+      const response = await client.get(path, { maxRedirects: 0, timeout: 60_000 });
+      expect(response.status(), path).toBe(307);
+      expect(response.headers().location, path).toBe("/setup");
+    }
+  } finally { await client.dispose(); }
+});
+
+describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () => {
+  let browser: Browser;
+  beforeAll(async () => { browser = await launch(); });
+  afterAll(async () => { await browser?.close(); });
+
+  for (const { label, path, email, home } of [
+    { label: "Super Admin", path: "/super-admin", email: USERS.owner, home: "/dashboard" },
+    { label: "Admin", path: "/admin", email: USERS.admin, home: "/dashboard" },
+    { label: "Employee", path: "/employee", email: USERS.engineer, home: "/portal" },
+  ]) {
+    it(`opens ${label} sign-in from the chooser and authenticates the matching account`, async () => {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      try {
+        // Request the HTML first so a cold dev compilation does not race Chromium's navigation.
+        if (path === "/super-admin") expect((await page.request.get(BASE, { timeout: 120_000 })).ok()).toBe(true);
+        await page.goto(`${BASE}/`, { waitUntil: "commit", timeout: 90_000 });
+        await page.getByRole("heading", { name: "Choose your entrance" }).waitFor();
+        await page.getByRole("link", { name: `Enter as ${label}`, exact: true }).click();
+        await page.waitForURL(`${BASE}${path}`);
+        await page.getByRole("heading", { name: `${label} sign in`, exact: true }).waitFor();
+        await submit(page, email);
+        await page.waitForURL(`${BASE}${home}`);
+        if (path === "/employee") {
+          await page.goto(`${BASE}${path}`);
+          await page.getByRole("button", { name: "Log out", exact: true }).click();
+          await page.waitForURL(`${BASE}/sign-in`);
+          await page.locator("#email").waitFor();
+        }
+      } finally { await page.close(); }
+    });
+  }
+
+  it("does not start a session for a valid employee password at the Super Admin entrance", async () => {
+    const page = await browser.newPage();
+    try {
+      await page.goto(`${BASE}/super-admin`);
+      await submit(page, USERS.engineer);
+      await page.getByRole("alert").filter({ hasText: "This account uses the Employee entrance" }).waitFor();
+      await page.getByRole("link", { name: "Choose a different entrance" }).click();
+      await page.waitForURL(`${BASE}/`);
+      await page.goto(`${BASE}/portal`);
+      expect(new URL(page.url()).pathname).toBe("/sign-in");
+    } finally { await page.close(); }
+  });
+
+  it("keeps the chosen role through SSO and rejects a role mismatch", async () => {
+    const page = await browser.newPage();
+    try {
+      await page.goto(`${BASE}/admin`);
+      await page.getByRole("link", { name: /Test SSO/ }).click();
+      await page.waitForURL(`${BASE}/admin?error=sso**`);
+      await page.getByRole("alert").filter({ hasText: "Single sign-on did not work" }).waitFor();
+      await page.goto(`${BASE}/portal`);
+      expect(new URL(page.url()).pathname).toBe("/sign-in");
+      await page.goto(`${BASE}/employee`);
+      await page.getByRole("link", { name: /Test SSO/ }).click();
+      await page.waitForURL(`${BASE}/portal`);
+    } finally { await page.close(); }
+  });
+});

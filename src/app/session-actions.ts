@@ -3,6 +3,7 @@
 import { compare, hash } from "bcryptjs";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { matchesEntry, ROLE_ENTRY } from "@/lib/role-entry";
 import { homeForRole, type RoleName } from "@/lib/roles";
 import { db, dbForWorkspace } from "@/server/db";
 import { ensureDemoData } from "@/server/demo/ensure";
@@ -20,7 +21,7 @@ export type SignInState = { error?: string; email?: string };
 // outcomes take about the same time.
 let dummyHash: string | undefined;
 
-export async function signIn(_prev: SignInState, formData: FormData): Promise<SignInState> {
+export async function signIn(expectedRole: RoleName | null, _prev: SignInState, formData: FormData): Promise<SignInState> {
   if (!(await isSetupComplete())) redirect("/setup");
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
@@ -42,6 +43,9 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     return { error: `That email and password do not match.${reference ? ` Reference: ${reference}` : ""}`, email };
   }
   signInThrottle.clear(emailKey(email));
+  if (!matchesEntry(user.role, expectedRole)) {
+    return { error: `This account uses the ${ROLE_ENTRY[user.role].label} entrance. Choose that entrance and sign in again.`, email };
+  }
 
   setWorkspace("real");
   await startSession({ id: user.id, role: user.role as RoleName, locale: user.locale });

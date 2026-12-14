@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { getEnv } from "@/env";
+import { matchesEntry, ROLE_ENTRY } from "@/lib/role-entry";
 import { homeForRole, type RoleName } from "@/lib/roles";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
@@ -26,6 +27,7 @@ export async function GET(request: NextRequest) {
       query: { code: q.get("code"), state: q.get("state"), error: q.get("error") },
       findUserByEmail: (email) => db.user.findUnique({ where: { email, onboardingPending: false }, select: { id: true, role: true, locale: true, active: true } }),
     });
+    if (!matchesEntry(r.user.role, flow?.entryRole)) throw new Error("entry mismatch");
     await startSession({ id: r.user.id, role: r.user.role as RoleName, locale: r.user.locale });
     // First SSO sign-in is found by looking for an earlier user.oidc_linked Event for this user.
     const linked = await db.event.findFirst({ where: { verb: "user.oidc_linked", subjectType: "User", subjectId: r.user.id }, select: { id: true } });
@@ -35,7 +37,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(homeForRole(r.user.role as RoleName), base));
   } catch {
     const reference = await recordLogbookEvent("auth.sign_in_failed");
-    const target = new URL("/sign-in?error=sso", base);
+    const target = new URL(`${flow?.entryRole ? ROLE_ENTRY[flow.entryRole].href : "/sign-in"}?error=sso`, base);
     if (reference) target.searchParams.set("reference", reference);
     return NextResponse.redirect(target);
   }
