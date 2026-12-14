@@ -1,4 +1,5 @@
 import { request, type Browser, type Page } from "playwright";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BASE, enabled, launch, PASSWORD, USERS } from "./helpers";
 
@@ -35,7 +36,23 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
         // Request the HTML first so a cold dev compilation does not race Chromium's navigation.
         if (path === "/super-admin") expect((await page.request.get(BASE, { timeout: 120_000 })).ok()).toBe(true);
         await page.goto(`${BASE}/`, { waitUntil: "commit", timeout: 90_000 });
-        await page.getByRole("heading", { name: "Choose your entrance" }).waitFor();
+        await page.getByRole("heading", { name: "Choose a role", exact: true }).waitFor();
+        if (path === "/super-admin") {
+          const roles = page.getByRole("region", { name: "Choose a role" }).getByRole("link", { name: /^Enter as / });
+          expect(await roles.allInnerTexts()).toEqual(["Super Admin", "Admin", "Employee"]);
+          const icon = roles.first().locator("svg").first();
+          expect((await icon.boundingBox())?.width).toBe(36);
+          await page.keyboard.press("Tab");
+          expect(await roles.first().evaluate((element) => element.matches(":focus-visible"))).toBe(true);
+          const shots = process.env.ORQ_ENTRANCE_SHOTS;
+          if (shots) {
+            await page.screenshot({ path: join(shots, "orqestra-role-mobile.png") });
+            await page.setViewportSize({ width: 1280, height: 800 });
+            await roles.first().evaluate((element) => (element as HTMLElement).blur());
+            await page.screenshot({ path: join(shots, "orqestra-role-desktop.png") });
+            await page.setViewportSize({ width: 390, height: 844 });
+          }
+        }
         await page.getByRole("link", { name: `Enter as ${label}`, exact: true }).click();
         await page.waitForURL(`${BASE}${path}`);
         await page.getByRole("heading", { name: `${label} sign in`, exact: true }).waitFor();
