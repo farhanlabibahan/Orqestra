@@ -16,6 +16,10 @@ describe.skipIf(!enabled)("three workspace operations", () => {
       const request = "Tell the manager when someone who is leaving soon still has a handover nobody has accepted.";
       await page.getByLabel("What should the agent look for?").fill(request);
       await page.getByRole("button", { name: "Compile" }).click();
+      await expect.poll(async () => ({
+        preview: await page.getByRole("button", { name: "Run dry run", exact: true }).count(),
+        errors: await page.getByRole("alert").allTextContents(),
+      }), { timeout: 30_000 }).toEqual({ preview: 1, errors: [] });
       await page.getByRole("button", { name: "Run dry run", exact: true }).click();
       await page.getByRole("heading", { name: "Dry-run results" }).waitFor();
       const draft = await db.agentDefinition.findFirstOrThrow({ where: { versions: { some: { request } } }, include: { runs: true } });

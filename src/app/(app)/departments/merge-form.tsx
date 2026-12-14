@@ -1,16 +1,14 @@
 "use client";
 
-import { useActionState, useState, useSyncExternalStore } from "react";
+import { useActionState, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { mergeDepartmentsAction } from "./actions";
 
 const field = "h-11 w-full border border-line bg-surface px-3 text-[15px] text-ink focus-visible:outline-brand";
 type Option = { id: string; name: string; _count: { employees: number } };
-const subscribe = () => () => {};
-const clientReady = () => true;
-const serverReady = () => false;
 
 export function MergeDepartmentsForm({ departments }: { departments: Option[] }) {
-  const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
+  const ready = useHydrated();
   const [sourceId, setSourceId] = useState("");
   const [targetId, setTargetId] = useState("");
   const source = departments.find((department) => department.id === sourceId);
