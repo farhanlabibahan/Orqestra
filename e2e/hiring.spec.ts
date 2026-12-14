@@ -18,7 +18,7 @@ const RESUME = path.join(__dirname, "..", "prisma", "fixtures", "resumes", "01-n
 async function signedIn(browser: Browser, email: string): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
-  await page.goto(`${BASE}/sign-in`);
+  await page.goto(`${BASE}${email === MANAGER ? "/employee" : "/admin"}`);
   await page.fill("#email", email);
   await page.fill("#password", PASSWORD);
   await page.click('button[type="submit"]');
