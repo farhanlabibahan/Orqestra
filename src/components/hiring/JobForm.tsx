@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { Send } from "lucide-react";
 import { createJobAction, publishJobAction, updateJobAction } from "@/app/(app)/hiring/actions";
 import { Button } from "@/components/ui/Button";
@@ -27,6 +28,7 @@ const BLANK: Initial = {
 };
 
 export function JobForm({ initial = BLANK, departments }: { initial?: Initial; departments: { id: string; name: string }[] }) {
+  const ready = useHydrated();
   const router = useRouter();
   const [v, setV] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -71,12 +73,12 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
 
   return (
     <form
-      className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
         save();
       }}
     >
+      <fieldset disabled={!ready || pending} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label className={labelCls} htmlFor="title">Job title</label>
@@ -125,6 +127,7 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
           ) : null}
         </div>
       ) : null}
+      </fieldset>
     </form>
   );
 }
