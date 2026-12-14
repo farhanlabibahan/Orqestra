@@ -8,13 +8,14 @@ describe.skipIf(!enabled)("single sign-on", () => {
   beforeAll(async () => { browser = await launch(); });
   afterAll(async () => { await browser?.close(); });
 
-  it("the sign-in page offers the provider, and the round trip lands on the dashboard as that person", async () => {
+  it("the sign-in page offers the provider and opens the employee portal as that person", async () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await page.goto(`${BASE}/sign-in`);
     const btn = page.getByRole("link", { name: /Test SSO/ }).or(page.getByRole("button", { name: /Test SSO/ }));
     await btn.first().click();
-    await page.waitForURL("**/dashboard", { timeout: 60_000 });
+    await page.waitForURL("**/portal", { timeout: 60_000 });
+    await page.getByRole("button", { name: "Account menu" }).click();
     expect(await page.locator("body").innerText()).toContain("Farzana");
     await ctx.close();
   });

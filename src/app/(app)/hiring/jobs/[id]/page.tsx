@@ -7,7 +7,7 @@ import { JobForm } from "@/components/hiring/JobForm";
 import { StageChip, JobStatusPill } from "@/components/hiring/StageChip";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { auth } from "@/server/auth";
+import { getSignedInUser } from "@/server/current-user";
 import { orRedirect } from "@/server/hiring/access";
 import { readNotice } from "@/server/hiring/consent";
 import { formatDhaka } from "@/server/hiring/format";
@@ -29,9 +29,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const job = await orRedirect(() => getJob(id));
   if (!job) notFound();
-  const session = await auth();
-  const role = session?.user?.role;
-  const canEdit = role === "RECRUITER" || role === "ADMIN" || role === "OWNER";
+  const user = await getSignedInUser();
+  const role = user?.role;
+  const canEdit = role === "ADMIN" || role === "SUPER_ADMIN";
   const [en, bn] = await Promise.all([loadNotice("en"), loadNotice("bn")]);
 
   return (

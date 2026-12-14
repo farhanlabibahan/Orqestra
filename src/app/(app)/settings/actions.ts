@@ -16,6 +16,7 @@ export async function savePolicyAction(_p: SettingsState, fd: FormData): Promise
     });
     revalidatePath("/settings");
     revalidatePath("/attendance");
+    revalidatePath("/portal/attendance");
     return { ok: true };
   } catch (e) {
     if (e instanceof PolicyError) return { error: e.message, fieldErrors: e.fieldErrors };
@@ -26,6 +27,8 @@ export async function savePolicyAction(_p: SettingsState, fd: FormData): Promise
 export async function addHolidayAction(_p: SettingsState, fd: FormData): Promise<SettingsState> {
   try {
     await addHoliday(String(fd.get("name") ?? ""), String(fd.get("date") ?? ""));
+    revalidatePath("/attendance");
+    revalidatePath("/portal/attendance");
     revalidatePath("/settings");
     return { ok: true };
   } catch (e) {
@@ -36,5 +39,7 @@ export async function addHolidayAction(_p: SettingsState, fd: FormData): Promise
 
 export async function removeHolidayAction(id: string): Promise<void> {
   await removeHoliday(id);
+  revalidatePath("/attendance");
+  revalidatePath("/portal/attendance");
   revalidatePath("/settings");
 }

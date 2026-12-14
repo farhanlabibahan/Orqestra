@@ -7,7 +7,7 @@ import { NoAccess } from "@/components/ui/NoAccess";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { fmtDate } from "@/lib/format";
 import { can } from "@/lib/roles";
-import { auth } from "@/server/auth";
+import { getSignedInUser } from "@/server/current-user";
 import { listExitCases } from "@/server/hr/exit";
 import { allowed } from "@/server/page-access";
 import { getLocale, getT } from "@/server/i18n";
@@ -22,9 +22,9 @@ export default async function ExitPage({ searchParams }: { searchParams: Promise
   const locale = await getLocale();
   if (!(await allowed("exit.view"))) return <NoAccess />;
   const { state = "" } = await searchParams;
-  const session = await auth();
-  const canManage = can("exit.manage", session?.user.role as never);
-  const isStaff = canManage || session?.user.role === "MANAGER";
+  const user = await getSignedInUser();
+  const canManage = can("exit.manage", user?.role);
+  const isStaff = canManage;
   const cases = await listExitCases(state === "OPEN" || state === "DONE" ? { state } : undefined);
   const reason = (c: string) => t(`exit.reason_${c}`);
 

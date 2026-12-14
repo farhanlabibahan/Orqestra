@@ -117,7 +117,7 @@ export async function listExitCases(filter?: { state?: "OPEN" | "DONE" }): Promi
     return {
       id: c.id, employeeId: c.employeeId, name: e?.name ?? "Unknown", title: e?.title ?? "", lastWorkingDay: c.lastWorkingDay, reasonCode: c.reasonCode, state: c.state,
       done: tasks.filter((t) => t.state === "DONE").length, total: tasks.length,
-      warning: isAdmin(viewer) || viewer.role === "MANAGER" ? handoverWarning(c, ctx.today, ctx.policy, ctx.holidays) : { warn: false, pending: 0, workingDaysLeft: 0 },
+      warning: isAdmin(viewer) ? handoverWarning(c, ctx.today, ctx.policy, ctx.holidays) : { warn: false, pending: 0, workingDaysLeft: 0 },
     };
   });
 }
@@ -182,6 +182,6 @@ export async function closeExitCase(caseId: string, reason?: string): Promise<vo
 /** People who can be chosen for a new exit case (not already exited, not the Owner). */
 export async function listLeaverCandidates(): Promise<{ id: string; label: string }[]> {
   await requireRole(...rolesFor("exit.manage"));
-  const rows = await db.employee.findMany({ where: { status: "ACTIVE", user: { role: { not: "OWNER" } } }, select: { id: true, title: true, user: { select: { name: true } } }, orderBy: { user: { name: "asc" } } });
+  const rows = await db.employee.findMany({ where: { status: "ACTIVE", user: { role: { not: "SUPER_ADMIN" } } }, select: { id: true, title: true, user: { select: { name: true } } }, orderBy: { user: { name: "asc" } } });
   return rows.map((e) => ({ id: e.id, label: `${e.user.name}, ${e.title}` }));
 }

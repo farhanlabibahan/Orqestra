@@ -1,4 +1,4 @@
-// A-8, FR-M4-07 and FR-M4-04: two sessions. A leave reason is seen only by the person, their manager and admins.
+// A-8, FR-M4-07 and FR-M4-04: two sessions. A leave reason is seen only by the person, HR administrators.
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BASE, enabled, futureSunday, launch, signedIn, text, USERS } from "./helpers";
@@ -18,7 +18,7 @@ describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
     await page.fill("#endDate", start);
     await page.fill("#reason", REASON);
     await page.getByRole("button", { name: "Request leave" }).click();
-    await page.getByText(/Sent to your manager/).waitFor({ timeout: 30_000 });
+    await page.getByText(/Sent to HR/).waitFor({ timeout: 30_000 });
     expect(await text(page, "/leave")).toContain("Waiting");
     await ctx.close();
   });
@@ -38,16 +38,16 @@ describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
     await ctx.close();
   });
 
-  it("the person's own manager sees the reason and can approve; the requester has no buttons", async () => {
+  it("HR sees the reason and can approve; the requester has no buttons", async () => {
     const mine = await signedIn(browser, USERS.engineer);
     await mine.page.goto(`${BASE}/leave`);
     expect(await mine.page.getByRole("button", { name: "Approve", exact: true }).count()).toBe(0);
     await mine.ctx.close();
 
-    const { ctx, page } = await signedIn(browser, USERS.engManager);
+    const { ctx, page } = await signedIn(browser, USERS.admin);
     const body = await text(page, "/leave/team");
     expect(body).toContain(REASON);
-    await page.getByRole("button", { name: "Approve" }).first().click();
+    await page.getByRole("listitem").filter({ hasText: REASON }).getByRole("button", { name: "Approve", exact: true }).click();
     await page.getByText("Approved").first().waitFor({ timeout: 30_000 }).catch(() => {});
     await ctx.close();
 
@@ -56,8 +56,8 @@ describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
     await after.ctx.close();
   });
 
-  it("an admin sees the reason too", async () => {
-    const { ctx, page } = await signedIn(browser, USERS.admin);
+  it("Super Admin can also see the reason", async () => {
+    const { ctx, page } = await signedIn(browser, USERS.owner);
     expect(await text(page, "/leave/team")).toContain("Rafiq Hasan");
     await ctx.close();
   });

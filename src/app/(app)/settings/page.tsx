@@ -15,13 +15,14 @@ export const instant = false;
 export default async function SettingsPage() {
   await connection();
   if (!(await allowed("settings.edit"))) return <NoAccess />;
+  const platform = await allowed("data.manage");
   const [policy, holidays, leaveTypes] = await Promise.all([getPolicyForEdit(), listHolidays(), listLeaveTypes()]);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" />
       <Card>
         <h2 className="mb-4 text-[17px] font-semibold text-ink">Work policy</h2>
-        <PolicyForm policy={policy} />
+        <PolicyForm policy={{ ...policy, aiDailyCallCap: platform ? policy.aiDailyCallCap : 0 }} showAiCap={platform} />
       </Card>
       <Card>
         <h2 className="mb-4 text-[17px] font-semibold text-ink">Holidays</h2>
@@ -31,12 +32,12 @@ export default async function SettingsPage() {
         <h2 className="mb-4 text-[17px] font-semibold text-ink">Leave types</h2>
         <LeaveTypes types={leaveTypes.map((t) => ({ id: t.id, name: t.name, annualDays: t.annualDays }))} />
       </Card>
-      <Card>
+      {platform ? <Card>
         <h2 className="mb-2 text-[17px] font-semibold text-ink">People and access</h2>
         <p className="text-ink">
           Invite, change roles and deactivate people on the <Link href="/employees" className="text-brand-strong underline underline-offset-4">Employees</Link> page. See what changed in the <Link href="/audit" className="text-brand-strong underline underline-offset-4">audit log</Link>, or handle candidate requests under <Link href="/settings/data" className="text-brand-strong underline underline-offset-4">data rights</Link>.
         </p>
-      </Card>
+      </Card> : null}
     </div>
   );
 }

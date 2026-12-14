@@ -7,9 +7,9 @@ import { requireRole, Forbidden } from "@/server/guard";
 
 describe("roles", () => {
   it("lets only Owner and Admin see Settings and Reports", () => {
-    expect(canSee("settings", "OWNER")).toBe(true);
+    expect(canSee("settings", "SUPER_ADMIN")).toBe(true);
     expect(canSee("settings", "ADMIN")).toBe(true);
-    expect(canSee("settings", "MANAGER")).toBe(false);
+    expect(canSee("settings", "EMPLOYEE")).toBe(false);
     expect(canSee("reports", "EMPLOYEE")).toBe(false);
   });
 
@@ -18,7 +18,7 @@ describe("roles", () => {
   });
 
   it("lets any signed-in role see the open navigation items", () => {
-    expect(NAV_ACCESS.dashboard).toEqual([]);
+    expect(NAV_ACCESS.portal).toEqual(["SUPER_ADMIN", "ADMIN", "EMPLOYEE"]);
     expect(canSee("leave", "EMPLOYEE")).toBe(true);
   });
 });

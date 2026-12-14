@@ -46,7 +46,7 @@ export async function getDashboard(userId: string) {
     db.department.findMany({ orderBy: { name: "asc" }, select: { name: true, _count: { select: { employees: true } } } }),
     db.job.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, select: { title: true, department: true, workMode: true, _count: { select: { applications: true } } } }),
     db.holiday.findMany({ where: { date: { gte: todayDate } }, orderBy: { date: "asc" }, take: 2 }),
-    db.event.findMany({ orderBy: { at: "desc" }, take: 6, select: { verb: true, at: true, meta: true, actor: { select: { name: true } } } }),
+    db.event.findMany({ where: { subjectType: { not: "Logbook" } }, orderBy: { at: "desc" }, take: 6, select: { verb: true, at: true, meta: true, actor: { select: { name: true } } } }),
   ]);
 
   const perDay = new Map<string, { present: number; late: number }>();

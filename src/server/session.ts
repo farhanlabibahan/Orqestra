@@ -4,10 +4,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { getEnv } from "@/env";
-import type { RoleName } from "@/lib/roles";
+import { isRole, type RoleName } from "@/lib/roles";
 import { getWorkspace, type Workspace } from "@/server/workspace";
 
-export const SESSION_COOKIE = "orq_session";
+export const SESSION_COOKIE = "orq_session_v2";
 export const SESSION_HOURS = 12;
 
 export type SessionPayload = { uid: string; role: RoleName; locale: string; ws: Workspace; exp: number };
@@ -30,7 +30,7 @@ export function verifySession(token: string | undefined, secret: string, now = D
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   try {
     const p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as SessionPayload;
-    if (typeof p.uid !== "string" || typeof p.exp !== "number" || p.exp <= now) return null;
+    if (!isRole(p.role) || typeof p.uid !== "string" || typeof p.exp !== "number" || p.exp <= now) return null;
     return p;
   } catch {
     return null;

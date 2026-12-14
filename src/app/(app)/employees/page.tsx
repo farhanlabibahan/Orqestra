@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
 import { can } from "@/lib/roles";
-import { auth } from "@/server/auth";
+import { getSignedInUser } from "@/server/current-user";
 import { listDepartments, searchEmployees } from "@/server/hr/employees";
 
 export const instant = false;
@@ -16,8 +16,8 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
   await connection();
   if (!(await allowed("employees.list_reports"))) return <NoAccess />;
   const { q = "", dept = "", page: pageParam } = await searchParams;
-  const session = await auth();
-  const canManage = can("employees.manage", session?.user.role as never);
+  const user = await getSignedInUser();
+  const canManage = can("users.invite", user?.role);
   const [data, departments] = await Promise.all([searchEmployees({ q, departmentId: dept || undefined, page: Number(pageParam) || 1 }), listDepartments()]);
   const rows = data.rows;
   const qs = (p: number) => new URLSearchParams({ ...(q ? { q } : {}), ...(dept ? { dept } : {}), page: String(p) }).toString();
@@ -28,7 +28,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
         <PageHeader title="Employees" />
         {canManage ? (
           <Link href="/employees/new" className="inline-flex h-10 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover">
-            <UserPlus size={16} aria-hidden /> Add employee
+            <UserPlus size={16} aria-hidden /> Issue company account
           </Link>
         ) : null}
       </div>

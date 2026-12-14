@@ -38,7 +38,8 @@ export async function openCase(store: ExitStore, viewer: Viewer, raw: OpenInputT
   if (v.lastWorkingDay < today) throw new ExitError("The last working day cannot be in the past.");
   const emp = await store.loadEmployee(v.employeeId);
   if (!emp) throw new ExitError("That person was not found.");
-  if (emp.role === "OWNER") throw new ExitError("The Owner cannot leave through an exit case.");
+  if (emp.role === "SUPER_ADMIN") throw new ExitError("The Owner cannot leave through an exit case.");
+  if (emp.role === "ADMIN" && viewer.role !== "SUPER_ADMIN") throw new ExitError("Only a Super Admin can offboard an HR Admin.");
   if (emp.status === "EXITED") throw new ExitError("That person has already left.");
   if (await store.hasOpenCase(emp.id)) throw new ExitError("That person already has an open exit case.");
   const tasks = buildTemplate({ responsibilities: v.responsibilities, lastWorkingDay: v.lastWorkingDay, leaverId: emp.id, accessOwnerId: viewer.employeeId });
@@ -84,6 +85,10 @@ export async function setTaskStateCore(store: ExitStore, viewer: Viewer, taskId:
 export async function closeCaseCore(store: ExitStore, viewer: Viewer, caseId: string, reason: string | undefined): Promise<{ overridden: boolean; employeeId: string }> {
   if (!isAdmin(viewer)) throw new ExitError("Only an Admin can close an exit case.");
   const c = need(await store.loadCase(caseId), "That exit case was not found.");
+  const employee = need(await store.loadEmployee(c.employeeId), "That person was not found.");
+  if (employee.role === "SUPER_ADMIN" || (employee.role === "ADMIN" && viewer.role !== "SUPER_ADMIN")) {
+    throw new ExitError("You cannot deactivate this account through this exit case.");
+  }
   const r = checkClose(c, reason);
   if (!r.ok) throw new ExitError(r.error);
   await store.finishCase(c.id, c.employeeId, c.lastWorkingDay);

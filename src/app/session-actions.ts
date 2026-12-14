@@ -3,11 +3,12 @@
 import { compare, hash } from "bcryptjs";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import type { RoleName } from "@/lib/roles";
-import { db } from "@/server/db";
+import { homeForRole, type RoleName } from "@/lib/roles";
+import { db, dbForWorkspace } from "@/server/db";
 import { ensureDemoData } from "@/server/demo/ensure";
 import { DEMO_OWNER_EMAIL } from "@/server/demo/seed";
 import { emit } from "@/server/events";
+import { recordLogbookEvent } from "@/server/platform/logbook";
 import { isSetupComplete } from "@/server/org/setup";
 import { endSession, startSession } from "@/server/session";
 import { emailKey, ipKey, signInThrottle } from "@/server/throttle";
@@ -20,6 +21,7 @@ export type SignInState = { error?: string; email?: string };
 let dummyHash: string | undefined;
 
 export async function signIn(_prev: SignInState, formData: FormData): Promise<SignInState> {
+  if (!(await isSetupComplete())) redirect("/setup");
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Enter your email and password.", email };
@@ -30,20 +32,22 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     return { error: "Too many attempts. Wait a few minutes and try again.", email };
   }
 
-  setWorkspace("real");
-  const user = await db.user.findUnique({ where: { email } });
+  const user = await dbForWorkspace("real").user.findUnique({ where: { email } });
   dummyHash ??= await hash("orqestra-timing-pad", 12);
   const ok = await compare(password, user?.passwordHash ?? dummyHash);
-  if (!user || !user.active || !user.passwordHash || !ok) {
+  if (!user || !user.active || user.onboardingPending || !user.passwordHash || !ok) {
     signInThrottle.fail(emailKey(email));
     if (ip) signInThrottle.fail(ipKey(ip));
-    return { error: "That email and password do not match.", email };
+    const reference = await recordLogbookEvent("auth.sign_in_denied");
+    return { error: `That email and password do not match.${reference ? ` Reference: ${reference}` : ""}`, email };
   }
   signInThrottle.clear(emailKey(email));
 
+  setWorkspace("real");
   await startSession({ id: user.id, role: user.role as RoleName, locale: user.locale });
   await emit(user.id, "user.signed_in", "User", user.id);
-  redirect("/dashboard");
+  await recordLogbookEvent("auth.sign_in_succeeded");
+  redirect(homeForRole(user.role));
 }
 
 /** Opens the demo company as its owner. The demo has its own database and its own data. */

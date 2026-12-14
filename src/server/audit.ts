@@ -9,6 +9,7 @@ export const AUDIT_PAGE_SIZE = 50;
 export async function listAudit(f: AuditFilter) {
   await requireRole(...rolesFor("audit.view"));
   const where = {
+    subjectType: { not: "Logbook" },
     ...(f.verb ? { verb: f.verb } : {}),
     ...(f.actor ? { actorId: f.actor } : {}),
     ...(f.from || f.to
@@ -20,7 +21,7 @@ export async function listAudit(f: AuditFilter) {
     db.event.findMany({ where, orderBy: { at: "desc" }, take: AUDIT_PAGE_SIZE, skip: (page - 1) * AUDIT_PAGE_SIZE, include: { actor: { select: { name: true } } } }),
     db.event.count({ where }),
     db.user.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    db.event.findMany({ distinct: ["verb"], select: { verb: true }, orderBy: { verb: "asc" } }),
+    db.event.findMany({ where: { subjectType: { not: "Logbook" } }, distinct: ["verb"], select: { verb: true }, orderBy: { verb: "asc" } }),
   ]);
   return {
     total,

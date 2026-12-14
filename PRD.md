@@ -128,7 +128,7 @@ Conflict flag: the Plan excludes vector search, while the submission form ticks 
 
 Orqestra has three internal roles in the target architecture: **Super Admin**, **Admin (HR)** and **Employee**. Super Admin inherits all HR and Employee permissions; Admin inherits employee self-service. Manager and recruiter are job functions, not login roles. Candidates remain external.
 
-The [access architecture](docs/access-architecture.md) defines the full permission matrix, project structure and rollout. Its rules supersede conflicting role assignments in earlier Plan references. The deployed five-role model is not changed by this PRD update.
+The [access architecture](docs/access-architecture.md) defines the full permission matrix, project structure and rollout. Its rules supersede conflicting role assignments in earlier Plan references. The branch implements the three account roles. Existing installations must apply the role migration and sign in again at cutover; it refuses to migrate a configured company without an active legacy Owner.
 
 ### 3.1 Permission summary
 

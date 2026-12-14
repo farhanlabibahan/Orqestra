@@ -38,7 +38,7 @@ export type NewTask = Pick<TaskRecord, "kind" | "title" | "ownerId" | "dueOn">;
 /** Who is looking: role, own employee record, and the employees below them in the reporting tree. */
 export type Viewer = { role: RoleName; employeeId: string | null; reportIds: Set<string> };
 
-export const isAdmin = (v: Viewer) => v.role === "OWNER" || v.role === "ADMIN";
+export const isAdmin = (v: Viewer) => v.role === "SUPER_ADMIN" || v.role === "ADMIN";
 
 /** FR-M5-01: one HANDOVER per responsibility the manager entered, plus one ACCESS, ASSET and KNOWLEDGE task. */
 export function buildTemplate(input: { responsibilities: string[]; lastWorkingDay: string; leaverId: string; accessOwnerId: string | null }): NewTask[] {
@@ -61,18 +61,17 @@ export const isInvolved = (t: TaskRecord, employeeId: string | null) => !!employ
 export function canSeeCase(v: Viewer, c: CaseRecord): boolean {
   if (isAdmin(v)) return true;
   if (v.employeeId && c.employeeId === v.employeeId) return true;
-  if (v.role === "MANAGER" && v.reportIds.has(c.employeeId)) return true;
   return c.tasks.some((t) => isInvolved(t, v.employeeId));
 }
 
 /** Admins and the manager of the departing person see every task; everyone else sees only the tasks that name them. */
 export function visibleTasks(v: Viewer, c: CaseRecord): TaskRecord[] {
   if (!canSeeCase(v, c)) return [];
-  if (isAdmin(v) || (v.role === "MANAGER" && v.reportIds.has(c.employeeId))) return c.tasks;
+  if (isAdmin(v)) return c.tasks;
   return c.tasks.filter((t) => isInvolved(t, v.employeeId));
 }
 
-export const canAssignSuccessor = (v: Viewer, c: CaseRecord) => isAdmin(v) || (v.role === "MANAGER" && v.reportIds.has(c.employeeId));
+export const canAssignSuccessor = (v: Viewer, _case: CaseRecord) => isAdmin(v);
 export const canCompleteTask = (v: Viewer, t: TaskRecord) => isAdmin(v) || (!!v.employeeId && t.ownerId === v.employeeId);
 /** Only the named successor accepts; no one can accept on their behalf, and not the departing person. */
 export const canAcceptHandover = (v: Viewer, t: TaskRecord, c: CaseRecord) =>

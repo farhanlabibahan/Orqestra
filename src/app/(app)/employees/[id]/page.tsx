@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
 import { assignableRoles, can } from "@/lib/roles";
-import { auth } from "@/server/auth";
+import { getSignedInUser } from "@/server/current-user";
 import { db } from "@/server/db";
 import { getMonth } from "@/server/hr/attendance";
 import { leaveBalancesFor } from "@/server/hr/leave";
@@ -25,10 +25,11 @@ export default async function EmployeePage({ params, searchParams }: { params: P
   if (!(await allowed("employees.list_reports"))) return <NoAccess />;
   const { id } = await params;
   const sp = await searchParams;
-  const session = await auth();
+  const user = await getSignedInUser();
   const emp = await getEmployee(id);
   if (!emp) notFound();
-  const canManage = can("employees.manage", session?.user.role as never);
+  const canIssue = can("users.invite", user?.role);
+  const canManage = can("employees.manage", user?.role);
   const policy = await getPolicy();
   const ym = isMonth(sp.month) ? sp.month : localDate(new Date(), policy).slice(0, 7);
   const [month, departments, people, raw, balances, exitCase] = await Promise.all([
@@ -52,7 +53,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
         <dl className="grid gap-4 text-[15px] sm:grid-cols-[minmax(0,1.8fr)_repeat(3,minmax(0,1fr))]">
           <div><dt className="text-[13px] text-muted">Email</dt><dd className="break-words text-ink">{emp.email}</dd></div>
           <div><dt className="text-[13px] text-muted">Manager</dt><dd className="text-ink">{emp.manager ?? "–"}</dd></div>
-          <div><dt className="text-[13px] text-muted">Role</dt><dd className="text-ink">{emp.role.charAt(0) + emp.role.slice(1).toLowerCase()}</dd></div>
+          <div><dt className="text-[13px] text-muted">Role</dt><dd className="text-ink">{emp.role === "SUPER_ADMIN" ? "Super Admin" : emp.role === "ADMIN" ? "HR Admin" : "Employee"}</dd></div>
           <div><dt className="text-[13px] text-muted">Status</dt><dd>{!emp.active ? <StatusPill tone="danger">Deactivated</StatusPill> : emp.invited ? <StatusPill tone="warning">Invited</StatusPill> : <StatusPill tone="success">Active</StatusPill>}</dd></div>
         </dl>
       </Card>
@@ -62,16 +63,16 @@ export default async function EmployeePage({ params, searchParams }: { params: P
           <Card>
             <h2 className="mb-4 text-[17px] font-semibold text-ink">Details</h2>
             <EmployeeEditor
-              id={id} title={emp.title} departmentId={raw?.departmentId ?? ""} managerId={raw?.managerId ?? ""} role={emp.role} isOwner={emp.role === "OWNER"}
+              id={id} title={emp.title} departmentId={raw?.departmentId ?? ""} managerId={raw?.managerId ?? ""} role={emp.role} isOwner={emp.role === "SUPER_ADMIN"}
               departments={departments.map((d) => ({ id: d.id, label: d.name }))}
               managers={people.filter((p) => p.id !== id).map((p) => ({ id: p.id, label: p.name }))}
-              roles={assignableRoles(session?.user.role as never)}
+              roles={assignableRoles(user?.role)}
             />
           </Card>
-          <Card>
+          {canIssue ? <div id="account"><Card>
             <h2 className="mb-4 text-[17px] font-semibold text-ink">Account</h2>
-            <AccountActions userId={emp.userId} employeeId={id} active={emp.active} invited={emp.invited} isOwner={emp.role === "OWNER"} isSelf={emp.userId === session?.user.id} />
-          </Card>
+            <AccountActions userId={emp.userId} employeeId={id} active={emp.active} invited={emp.invited} isOwner={emp.role === "SUPER_ADMIN"} isSelf={emp.userId === user?.id} />
+          </Card></div> : null}
         </>
       ) : null}
 

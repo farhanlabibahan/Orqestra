@@ -24,17 +24,16 @@ export async function launch(): Promise<Browser> {
 export async function signedIn(browser: Browser, email: string): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
-  await page.goto(`${BASE}/sign-in`);
+  await page.goto(`${BASE}/sign-in`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.fill("#email", email);
   await page.fill("#password", PASSWORD);
   await page.click('button[type="submit"]');
-  await page.waitForURL("**/dashboard", { timeout: 60_000 });
+  await page.waitForURL(/\/(dashboard|portal)$/, { timeout: 60_000 });
   return { ctx, page };
 }
 
 export async function text(page: Page, path: string): Promise<string> {
-  await page.goto(`${BASE}${path}`);
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   return page.locator("body").innerText();
 }
 

@@ -7,7 +7,7 @@ import { StageChip } from "@/components/hiring/StageChip";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
-import { auth } from "@/server/auth";
+import { getSignedInUser } from "@/server/current-user";
 import { orRedirect } from "@/server/hiring/access";
 import { getApplication } from "@/server/hiring/documents";
 import { formatDhaka } from "@/server/hiring/format";
@@ -20,9 +20,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const app = await orRedirect(() => getApplication(id));
   if (!app) notFound();
-  const session = await auth();
-  const role = session?.user?.role;
-  const canEdit = role === "RECRUITER" || role === "ADMIN" || role === "OWNER";
+  const user = await getSignedInUser();
+  const role = user?.role;
+  const canEdit = role === "ADMIN" || role === "SUPER_ADMIN";
 
   return (
     <div className="space-y-6">

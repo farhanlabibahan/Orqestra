@@ -21,24 +21,29 @@ export const requestLeaveAction = wrap(async (_p: LeaveState, fd: FormData) => {
     typeId: String(fd.get("typeId") ?? ""), startDate: String(fd.get("startDate") ?? ""), endDate: String(fd.get("endDate") ?? ""),
     reason: String(fd.get("reason") ?? "") || undefined,
   });
-  revalidatePath("/leave");
+  revalidatePath("/portal/leave");
+  revalidatePath("/leave/team");
   revalidatePath("/dashboard");
   return { ok: true, days: r.days };
 });
 
 export const cancelLeaveAction = wrap(async (id: string) => {
   await cancelLeave(id);
-  revalidatePath("/leave");
+  revalidatePath("/portal/leave");
+  revalidatePath("/leave/team");
+  revalidatePath("/dashboard");
 });
 
 export const decideLeaveAction = wrap(async (id: string, decision: "APPROVED" | "REJECTED", note: string) => {
   await decideLeave(id, decision, note);
+  revalidatePath("/portal/leave");
   revalidatePath("/leave/team");
   revalidatePath("/dashboard");
 });
 
 export const updateLeaveTypeAction = wrap(async (id: string, days: number) => {
   await updateLeaveType(id, days);
+  revalidatePath("/portal/leave");
   revalidatePath("/settings");
 });
 

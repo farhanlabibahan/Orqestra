@@ -23,8 +23,8 @@ export function EmployeeEditor({ id, title, departmentId, managerId, role, isOwn
       <div><label className={label} htmlFor="title">Job title</label><input id="title" name="title" defaultValue={title} required className={field} /></div>
       <div>
         <label className={label} htmlFor="role">Role</label>
-        {isOwner ? <input readOnly value="Owner" className={field} /> : (
-          <select id="role" name="role" defaultValue={role} className={field}>{roles.map((r) => <option key={r} value={r}>{r.charAt(0) + r.slice(1).toLowerCase()}</option>)}</select>
+        {isOwner || roles.length === 0 ? <input id="role" readOnly value={role === "SUPER_ADMIN" ? "Super Admin" : role === "ADMIN" ? "HR Admin" : "Employee"} className={field} /> : (
+          <select id="role" name="role" defaultValue={role} className={field}>{roles.map((r) => <option key={r} value={r}>{r === "SUPER_ADMIN" ? "Super Admin" : r === "ADMIN" ? "HR Admin" : "Employee"}</option>)}</select>
         )}
       </div>
       <div>

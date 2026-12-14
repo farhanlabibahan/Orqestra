@@ -1,6 +1,6 @@
 # Orqestra: three-role access architecture
 
-This is the target product architecture. It supersedes the original five-role model in the build plan. The current branch still has legacy role identifiers and guards; this document does not describe those as migrated.
+This is the product access architecture. The application and database now use the three account roles below. Route groups shown under Project structure are a target directory map; some implemented routes still sit directly under `(app)`.
 
 ## Roles and workspaces
 
@@ -21,6 +21,12 @@ This is the target product architecture. It supersedes the original five-role mo
 
 Manager and recruiter remain job functions or employee record attributes, not login roles. Candidates are external: public job/application pages and narrowly scoped candidate links do not confer any internal role.
 
+## First company setup
+
+Before opening `/setup`, provision a PostgreSQL database, set its `DATABASE_URL` and deployment secrets on the server, and apply migrations. On a hosted deployment, use HTTPS for setup. The wizard asks the founding Super Admin to confirm that exact connection URL before creating the company; it neither stores the submitted URL nor connects to another host. It also accepts the AI provider, service endpoint and model for agent and hiring calls. AI tokens stay in server configuration (`AI_SERVICE_TOKEN`). A workspace may use the server settings or the local mock instead.
+
+The workspace header has a direct Log out action. Opening `/sign-in` while already signed in offers both Continue to workspace and Log out.
+
 ## Company account provisioning
 
 1. **Employee:** HR confirms the candidate is hired, not merely shortlisted, and opens an onboarding request linked to the hiring record. A Super Admin approves it and issues the Employee’s unique company email and account. Repeating approval does not create a second account.
@@ -32,6 +38,7 @@ Manager and recruiter remain job functions or employee record attributes, not lo
 
 `/logbook` is a signed-in, **Super Admin-only** web page in the Platform section. Enforce the same server-side permission on its event query as on its page. Keep it separate from `/audit`: the logbook answers **what failed and where**; the audit trail answers **who did what**.
 
+- The separate `/logbook/accounts` directory searches by employee name, company email, or job designation and shows role and credential status, with a link to account management and password reset. Passwords and hashes are never shown.
 - Record structured events for onboarding/provisioning, invite delivery, activation, authentication, and failures in agent jobs, integrations, or database operations. Store timestamp, subsystem, event code, severity, outcome, correlation/reference ID and an internal actor or target ID only when needed.
 - Show newest entries first, with filters for date, severity and subsystem, and lookup by reference ID. Error screens show a safe reference ID that can be copied into the logbook; they do not reveal implementation details.
 - Allowlist fields before storage. Never collect passwords, invitation or reset links, tokens, cookies, API keys, database connection strings, raw request bodies, or candidate/employee sensitive information. Use bounded retention and pagination; viewing or exporting diagnostic data must not bypass access controls. Logbook failures must not block the application workflow being diagnosed.
@@ -65,7 +72,7 @@ e2e/                            tests for each real role and their access bounda
 ```
 
 - `/portal` is the Employee landing page. Show only personal attendance, leave, assigned tasks and relevant handover work. Route personal links here from shared navigation; do not load organisation-wide metrics for Employee.
-- `/dashboard` is the HR landing page for **both** admin tiers. Super Admin also sees a separate Platform section for agents, database, credentials and audit. Use the same HR pages and actions for both roles, not a duplicate Super Admin copy.
+- `/dashboard` is the HR landing page for **both** admin tiers. Super Admin also sees a separate Platform section for agents, database operations, the logbook and audit. Use the same HR pages and actions for both roles, not a duplicate Super Admin copy. Agent scheduling/publication, database backup/restore and provider credential CRUD remain outside this rollout; the database page exposes connection health, data export and retention.
 - Split mixed settings by capability: HR may update workforce policy and holidays; only Super Admin may update identity, integrations, credentials or database settings. Keep existing URLs or add redirects for moved functionality. If an old link points to a resource an Employee may access, provide a scoped portal equivalent.
 - Keep A/B/C code ownership from the task plan: A owns shared access, portal and platform controls; B owns agent and provider workflows; C owns hiring and public candidate workflows. Every owner uses the shared policy.
 

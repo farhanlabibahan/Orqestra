@@ -1,26 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { assignableRoles, can, canSee, PERMISSIONS, ROLES, rolesFor, type Permission } from "@/lib/roles";
+import { assignableRoles, can, PERMISSIONS, ROLES, rolesFor, type Permission } from "@/lib/roles";
 import { createThrottle, MAX_FAILURES, WINDOW_MS } from "@/server/throttle";
 
 describe("permissions matrix", () => {
   const expectAllowed: Record<Permission, string[]> = {
-    "employees.list_all": ["OWNER", "ADMIN"],
-    "employees.list_reports": ["OWNER", "ADMIN", "MANAGER"],
-    "employees.manage": ["OWNER", "ADMIN"],
-    "users.invite": ["OWNER", "ADMIN"],
-    "users.deactivate": ["OWNER", "ADMIN"],
-    "users.assign_admin": ["OWNER"],
-    "settings.edit": ["OWNER", "ADMIN"],
-    "audit.view": ["OWNER", "ADMIN"],
+    "employees.list_all": ["SUPER_ADMIN", "ADMIN"],
+    "employees.list_reports": ["SUPER_ADMIN", "ADMIN"],
+    "employees.manage": ["SUPER_ADMIN", "ADMIN"],
+    "users.invite": ["SUPER_ADMIN"],
+    "users.deactivate": ["SUPER_ADMIN"],
+    "users.assign_admin": ["SUPER_ADMIN"],
+    "settings.edit": ["SUPER_ADMIN", "ADMIN"],
+    "audit.view": ["SUPER_ADMIN"],
+    "logbook.view": ["SUPER_ADMIN"],
+    "agents.manage": ["SUPER_ADMIN"],
     "attendance.check_in": [...ROLES],
-    "attendance.view_team": ["OWNER", "ADMIN", "MANAGER"],
-    "hiring.manage": ["OWNER", "ADMIN", "RECRUITER"],
+    "attendance.view_team": ["SUPER_ADMIN", "ADMIN"],
+    "hiring.manage": ["SUPER_ADMIN", "ADMIN"],
     "leave.request": [...ROLES],
-    "leave.decide": ["OWNER", "ADMIN", "MANAGER"],
-    "leave.view_all": ["OWNER", "ADMIN"],
-    "exit.manage": ["OWNER", "ADMIN"],
-    "exit.view": ["OWNER", "ADMIN", "MANAGER", "EMPLOYEE"],
-    "data.manage": ["OWNER", "ADMIN"],
+    "leave.decide": ["SUPER_ADMIN", "ADMIN"],
+    "leave.view_all": ["SUPER_ADMIN", "ADMIN"],
+    "exit.manage": ["SUPER_ADMIN", "ADMIN"],
+    "exit.view": [...ROLES],
+    "data.manage": ["SUPER_ADMIN"],
   };
 
   it("matches the table for every role and permission", () => {
@@ -34,24 +36,15 @@ describe("permissions matrix", () => {
     for (const perm of Object.keys(PERMISSIONS) as Permission[]) expect(can(perm, undefined)).toBe(false);
   });
 
-  it("gives requireRole an empty list only for open permissions", () => {
-    expect(rolesFor("attendance.check_in")).toEqual([]);
-    expect(rolesFor("settings.edit")).toEqual(["OWNER", "ADMIN"]);
+  it("passes explicit role lists to the guard", () => {
+    expect(rolesFor("attendance.check_in")).toEqual(ROLES);
+    expect(rolesFor("settings.edit")).toEqual(["SUPER_ADMIN", "ADMIN"]);
   });
 
-  it("hides Settings and the audit log from everyone but Owner and Admin", () => {
-    for (const r of ["MANAGER", "RECRUITER", "EMPLOYEE"] as const) {
-      expect(canSee("settings", r)).toBe(false);
-      expect(canSee("audit", r)).toBe(false);
-    }
-    expect(canSee("audit", "ADMIN")).toBe(true);
-  });
-
-  it("never lets anyone hand out the Owner role, and only the Owner create an Admin", () => {
-    for (const r of ROLES) expect(assignableRoles(r)).not.toContain("OWNER");
-    expect(assignableRoles("OWNER")).toContain("ADMIN");
-    expect(assignableRoles("ADMIN")).not.toContain("ADMIN");
-    expect(assignableRoles("MANAGER")).toEqual([]);
+  it("only lets Super Admin assign account roles", () => {
+    expect(assignableRoles("SUPER_ADMIN")).toEqual(ROLES);
+    expect(assignableRoles("ADMIN")).toEqual([]);
+    expect(assignableRoles("EMPLOYEE")).toEqual([]);
   });
 });
 

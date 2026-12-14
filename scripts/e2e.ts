@@ -40,10 +40,13 @@ async function main() {
     provider = await startTestProvider({ email: "farzana.yeasmin@brightwave.example", clientId: "orqestra", clientSecret: "test-secret", port: 4010 });
     const env = { ...process.env, OIDC_ISSUER: provider.issuer, OIDC_CLIENT_ID: "orqestra", OIDC_CLIENT_SECRET: "test-secret", OIDC_NAME: "Test SSO", APP_URL: `http://localhost:${PORT}`, DATABASE_URL: url.toString(), NEXT_DIST_DIR: ".next-e2e", STORAGE_DIR: `/tmp/${name}` };
     execSync("npx prisma migrate deploy", { stdio: "inherit", env });
-    const client = createClient(url.toString());
-    await seedDemo(client);
-    await client.user.updateMany({ data: { passwordHash: await hash("Correct-horse-12", 4) } });
-    await client.$disconnect();
+    if (process.env.E2E_EMPTY !== "1") {
+      const client = createClient(url.toString());
+      try {
+        await seedDemo(client);
+        await client.user.updateMany({ data: { passwordHash: await hash("Correct-horse-12", 4) } });
+      } finally { await client.$disconnect(); }
+    }
 
     server = spawn("npx", ["next", "dev", "-p", String(PORT)], { env, stdio: ["ignore", openSync("/tmp/e2e-server.log", "w"), openSync("/tmp/e2e-server.log", "a")] });
     const base = `http://localhost:${PORT}`;
@@ -56,7 +59,8 @@ async function main() {
     try {
       // Asynchronous on purpose: the test OpenID provider lives in this process and must keep answering requests.
       code = await new Promise<number>((resolve) => {
-        const child = spawn("npx", ["vitest", "run", "--config", "vitest.e2e.config.mts"], { stdio: "inherit", env: { ...env, E2E_BASE_URL: base } });
+        const child = spawn("npx", ["vitest", "run", "--config", "vitest.e2e.config.mts", ...process.argv.slice(2)], { stdio: "inherit", env: { ...env, E2E_BASE_URL: base } });
+        child.once("error", () => resolve(1));
         child.on("exit", (c) => resolve(c ?? 1));
       });
     } catch {

@@ -11,7 +11,7 @@ export function createClient(url: string): PrismaClient {
   return new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
 }
 
-function clientFor(ws: Workspace): PrismaClient {
+export function dbForWorkspace(ws: Workspace): PrismaClient {
   const clients = (globalForDb.__orqDbs ??= {});
   if (!clients[ws]) {
     const real = process.env.DATABASE_URL;
@@ -23,6 +23,6 @@ function clientFor(ws: Workspace): PrismaClient {
 
 export const db: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, prop) {
-    return Reflect.get(clientFor(getWorkspace()), prop);
+    return Reflect.get(dbForWorkspace(getWorkspace()), prop);
   },
 });

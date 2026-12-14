@@ -4,7 +4,7 @@
 // Compact windows (under 720 px) use a drawer closed by Esc, scrim click or selection.
 // Alignment: the logo, every icon and the collapse arrow share one vertical axis
 // (centre at 36 px), so nothing jumps sideways when the rail collapses.
-import { Bot, BarChart3, Briefcase, CalendarDays, ChevronsLeft, DoorOpen, Inbox, LayoutDashboard, LogOut, Menu, Settings, Clock, Users } from "lucide-react";
+import { Building2, ClipboardList, ScrollText, ShieldCheck, Bot, BarChart3, Briefcase, CalendarDays, ChevronsLeft, DoorOpen, Inbox, LayoutDashboard, LogOut, Menu, Settings, Clock, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
@@ -13,7 +13,7 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { canSee, type RoleName } from "@/lib/roles";
 
 type IconType = ComponentType<{ size?: number; strokeWidth?: number; className?: string; "aria-hidden"?: boolean }>;
-type Item = { key: string; href: string; section: Parameters<typeof canSee>[0]; icon: IconType };
+type Item = { key: string; href: string; section: Parameters<typeof canSee>[0]; icon: IconType; exact?: boolean };
 type Group = { label: string; items: Item[] };
 
 const GROUPS: Group[] = [
@@ -21,9 +21,10 @@ const GROUPS: Group[] = [
     label: "People",
     items: [
       { key: "dashboard", href: "/dashboard", section: "dashboard", icon: LayoutDashboard },
+      { key: "departments", href: "/departments", section: "departments", icon: Building2 },
       { key: "employees", href: "/employees", section: "employees", icon: Users },
-      { key: "attendance", href: "/attendance", section: "attendance", icon: Clock },
-      { key: "leave", href: "/leave", section: "leave", icon: CalendarDays },
+      { key: "team_attendance", href: "/attendance", section: "team_attendance", icon: Clock },
+      { key: "team_leave", href: "/leave/team", section: "team_leave", icon: CalendarDays },
       { key: "exit", href: "/exit", section: "exit", icon: DoorOpen },
     ],
   },
@@ -31,7 +32,6 @@ const GROUPS: Group[] = [
   {
     label: "Automation",
     items: [
-      { key: "agents", href: "/agents", section: "agents", icon: Bot },
       { key: "inbox", href: "/inbox", section: "inbox", icon: Inbox },
     ],
   },
@@ -42,7 +42,32 @@ const GROUPS: Group[] = [
       { key: "settings", href: "/settings", section: "settings", icon: Settings },
     ],
   },
+  { label: "Platform", items: [
+    { key: "agents", href: "/agents", section: "agents", icon: Bot },
+    { key: "audit", href: "/audit", section: "audit", icon: ShieldCheck },
+    { key: "logbook", href: "/logbook", section: "logbook", icon: ScrollText },
+    { key: "database", href: "/settings/database", section: "audit", icon: Settings },
+  ] },
+  { label: "Workspace", items: [{ key: "employee_portal", href: "/portal", section: "portal", icon: UserRound }] },
 ];
+
+const EMPLOYEE_GROUPS: Group[] = [
+  {
+    label: "Workspace",
+    items: [
+      { key: "employee_portal", href: "/portal", section: "portal", icon: UserRound, exact: true },
+      { key: "attendance", href: "/portal/attendance", section: "attendance", icon: Clock },
+      { key: "leave", href: "/portal/leave", section: "leave", icon: CalendarDays },
+      { key: "tasks", href: "/portal/tasks", section: "portal", icon: ClipboardList },
+      { key: "exit", href: "/exit", section: "exit", icon: DoorOpen },
+    ],
+  },
+];
+
+const MANAGEMENT_GROUP: Group = {
+  label: "Management",
+  items: [{ key: "management_dashboard", href: "/dashboard", section: "dashboard", icon: LayoutDashboard }],
+};
 
 const STORAGE_KEY = "orqestra.sidebar.collapsed";
 const storeListeners = new Set<() => void>();
@@ -83,7 +108,11 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const visibleGroups = GROUPS.map((g) => ({
+  const inEmployeePortal = role === "EMPLOYEE" || pathname === "/portal" || pathname.startsWith("/portal/");
+  const groups = inEmployeePortal
+    ? role === "EMPLOYEE" ? EMPLOYEE_GROUPS : [...EMPLOYEE_GROUPS, MANAGEMENT_GROUP]
+    : GROUPS;
+  const visibleGroups = groups.map((g) => ({
     ...g,
     items: g.items.filter((i) => role === undefined || canSee(i.section, role)),
   })).filter((g) => g.items.length > 0);
@@ -122,7 +151,7 @@ export function Sidebar({ role, brand }: { role?: RoleName; brand: { name: strin
             )}
             <ul className="flex flex-col gap-1">
               {group.items.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const active = pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
                 const Icon = item.icon;
                 const label = t(`nav.${item.key}`);
                 return (

@@ -1,31 +1,54 @@
 // Employee and account writes and reads (Plan 6.2, FR-M1-03/04/06, FR-M2). Owner: Person A.
-// createEmployee keeps its Phase 0 signature (B's CSV importer calls it).
+
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
-import { descendants, wouldCreateLoop } from "@/lib/org-tree";
-import { assignableRoles, rolesFor, type RoleName } from "@/lib/roles";
+import { wouldCreateLoop } from "@/lib/org-tree";
+import { assignableRoles, ROLES, rolesFor, type RoleName } from "@/lib/roles";
 import { db } from "@/server/db";
-import { createLoginToken } from "@/server/auth-tokens";
+import { createLoginToken, LoginTokenUnavailable, TOKEN_HOURS, type TokenKind } from "@/server/auth-tokens";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
 import { sendMail } from "@/server/mail";
+import { recordLogbookEvent } from "@/server/platform/logbook";
 
 export class EmployeeError extends Error {}
 
+export const COMPANY_ACCOUNT_ROLES = ["EMPLOYEE", "ADMIN"] as const;
+
+const email = (message: string) => z.string().trim().toLowerCase().max(254).pipe(z.email(message));
 const Input = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address")),
+  email: email("Enter a valid company email address."),
+  onboardingEmail: email("Enter a valid onboarding contact email."),
+  onboardingContactConfirmed: z.boolean().refine(Boolean, "Verify the onboarding contact before issuing the account."),
+  mailboxConfirmed: z.boolean().refine(Boolean, "Confirm the company mailbox has been created before issuing the account."),
+  onboardingApplicationId: z.string().min(1).max(128).optional(),
   name: z.string().trim().min(2, "Enter the full name").max(120),
   title: z.string().trim().min(2, "Enter a job title").max(120),
   departmentId: z.string().optional(),
   managerId: z.string().optional(),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a start date"),
-  role: z.enum(["OWNER", "ADMIN", "MANAGER", "RECRUITER", "EMPLOYEE"]),
-});
+  startDate: z.iso.date("Choose a valid start date."),
+  role: z.enum(COMPANY_ACCOUNT_ROLES),
+}).refine((v) => v.email !== v.onboardingEmail, { message: "Use a separate onboarding contact, not the new company email." })
+  .refine((v) => !v.onboardingApplicationId || v.role === "EMPLOYEE", { message: "Only Employee accounts can be linked to a hired application." });
 export type EmployeeInput = z.infer<typeof Input>;
 
-/** Creates the account and the employee record together, and mails (or returns) an invite link. */
-export async function createEmployee(input: EmployeeInput): Promise<{ id: string; inviteLink: string; emailed: boolean }> {
-  const actor = await requireRole(...rolesFor("employees.manage"));
+type Delivery = { emailed: true } | { emailed: false; link?: string; error?: string };
+
+function withReference(message: string, reference: string | null) {
+  return reference ? `${message} Reference: ${reference}` : message;
+}
+
+async function audit(...args: Parameters<typeof emit>) {
+  try {
+    await emit(...args);
+  } catch {
+    await recordLogbookEvent("database.operation_failed");
+  }
+}
+
+/** Creates a pending company identity and sends its one-time activation link. */
+export async function createEmployee(input: EmployeeInput): Promise<{ id: string } & Delivery> {
+  const actor = await requireRole(...rolesFor("users.invite"));
   const parsed = Input.safeParse(input);
   if (!parsed.success) throw new EmployeeError(parsed.error.issues[0]?.message ?? "Check the form.");
   const v = parsed.data;
@@ -36,22 +59,38 @@ export async function createEmployee(input: EmployeeInput): Promise<{ id: string
     if (!mgr) throw new EmployeeError("Choose a manager from the list.");
   }
 
-  const emp = await db.$transaction((tx) => createEmployeeIn(tx, v));
-  await emit(actor.id, "employee.created", "Employee", emp.id, { role: v.role });
-
-  const { link } = await createLoginToken("INVITE", emp.userId);
-  await emit(actor.id, "user.invited", "User", emp.userId);
-  const mail = await sendMail(v.email, "You are invited to Orqestra", `Hello ${v.name},\n\nSet your password here (the link works for 72 hours):\n${link}\n`);
-  return { id: emp.id, inviteLink: link, emailed: mail.sent };
+  const emp = await db.$transaction((tx) => createEmployeeIn(tx, v)).catch(async (error: unknown) => {
+    if (error instanceof EmployeeError) throw error;
+    const reference = await recordLogbookEvent("provisioning.account_failed");
+    const conflict = typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
+    throw new EmployeeError(withReference(conflict
+      ? "That company email or hiring application already has an account."
+      : "The company account could not be created.", reference));
+  });
+  await recordLogbookEvent("provisioning.account_created");
+  await audit(actor.id, "employee.created", "Employee", emp.id, { role: v.role });
+  return { id: emp.id, ...await deliverCompanyLink(actor.id, emp.userId, "INVITE", v.email, v.onboardingEmail) };
 }
 
-/** Shared record creation for the interactive flow and authenticated bulk transactions. */
-export async function createEmployeeIn(
-  client: Pick<Prisma.TransactionClient, "user" | "employee">,
+async function createEmployeeIn(
+  client: Pick<Prisma.TransactionClient, "user" | "employee" | "application">,
   input: EmployeeInput,
 ) {
-  const v = Input.parse(input);
-  const user = await client.user.create({ data: { email: v.email, name: v.name, role: v.role, active: true } });
+  const v = input;
+  if (v.onboardingApplicationId) {
+    const application = await client.application.findUnique({
+      where: { id: v.onboardingApplicationId, stage: "HIRED" },
+      select: { candidate: { select: { email: true } } },
+    });
+    if (!application) throw new EmployeeError("Choose a hired application.");
+    if (application.candidate.email.trim().toLowerCase() !== v.onboardingEmail) {
+      throw new EmployeeError("The onboarding contact must match the selected candidate's email.");
+    }
+  }
+  const user = await client.user.create({ data: {
+    email: v.email, name: v.name, role: v.role, active: false,
+    onboardingEmail: v.onboardingEmail, onboardingPending: true, onboardingApplicationId: v.onboardingApplicationId ?? null,
+  } });
   return client.employee.create({
     data: {
       userId: user.id,
@@ -60,6 +99,15 @@ export async function createEmployeeIn(
       managerId: v.managerId || null,
       startDate: new Date(`${v.startDate}T00:00:00Z`),
     },
+  });
+}
+
+/** A limited list for the provisioning form; the write re-checks the stage. */
+export async function listHiredOnboardingApplications() {
+  await requireRole(...rolesFor("users.invite"));
+  return db.application.findMany({
+    where: { stage: "HIRED" }, orderBy: [{ stageChangedAt: "desc" }, { id: "asc" }], take: 100,
+    select: { id: true, candidate: { select: { name: true, email: true } }, job: { select: { title: true } } },
   });
 }
 
@@ -84,7 +132,7 @@ const Update = z.object({
   title: z.string().trim().min(2).max(120).optional(),
   departmentId: z.string().nullable().optional(),
   managerId: z.string().nullable().optional(),
-  role: z.enum(["ADMIN", "MANAGER", "RECRUITER", "EMPLOYEE"]).optional(),
+  role: z.enum(ROLES).optional(),
 });
 
 export async function updateEmployee(id: string, raw: z.input<typeof Update>): Promise<void> {
@@ -99,7 +147,7 @@ export async function updateEmployee(id: string, raw: z.input<typeof Update>): P
     if (wouldCreateLoop(id, v.managerId, (x) => map.get(x))) throw new EmployeeError("That would make a loop in the reporting line.");
   }
   if (v.role) {
-    if (emp.user.role === "OWNER") throw new EmployeeError("The Owner role cannot be changed.");
+    if (emp.user.role === "SUPER_ADMIN") throw new EmployeeError("The Owner role cannot be changed.");
     if (!assignableRoles(actor.role).includes(v.role)) throw new EmployeeError("You cannot give someone that role.");
   }
   await db.$transaction([
@@ -109,26 +157,63 @@ export async function updateEmployee(id: string, raw: z.input<typeof Update>): P
   await emit(actor.id, "employee.updated", "Employee", id, { fields: Object.keys(v) });
 }
 
-/** Deactivating blocks sign-in at once. The person's history is kept. The Owner can never be deactivated. */
+/** Deactivation revokes outstanding links without deleting the person's history. */
 export async function setActive(userId: string, active: boolean): Promise<void> {
   const actor = await requireRole(...rolesFor("users.deactivate"));
   const user = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
   if (!user) throw new EmployeeError("That person was not found.");
-  if (user.role === "OWNER") throw new EmployeeError("The Owner cannot be deactivated.");
+  if (user.role === "SUPER_ADMIN") throw new EmployeeError("A Super Admin cannot be deactivated here.");
   if (userId === actor.id) throw new EmployeeError("You cannot deactivate yourself.");
-  await db.user.update({ where: { id: userId }, data: { active } });
+  await db.$transaction(async (tx) => {
+    const changed = await tx.user.updateMany({
+      where: {
+        id: userId, role: { not: "SUPER_ADMIN" },
+        ...(active ? {
+          onboardingPending: false,
+          OR: [{ onboardingEmail: null }, { passwordHash: { not: null } }],
+          NOT: { employee: { is: { status: "EXITED" } } },
+        } : {}),
+      },
+      data: { active, onboardingPending: false },
+    });
+    if (changed.count !== 1) throw new EmployeeError("Only previously activated, non-exited accounts can be reactivated here.");
+    if (!active) await tx.loginToken.updateMany({
+      where: { userId, kind: { in: ["INVITE", "RESET"] }, usedAt: null }, data: { usedAt: new Date() },
+    });
+  });
   await emit(actor.id, active ? "user.reactivated" : "user.deactivated", "User", userId);
 }
 
-/** A new invite link for someone who has not set a password yet, or a reset link for someone who forgot it. */
-export async function resendInvite(userId: string): Promise<{ link: string; emailed: boolean }> {
+async function deliverCompanyLink(actorId: string, userId: string, kind: TokenKind, companyEmail: string, recipient: string): Promise<Delivery> {
+  const invite = kind === "INVITE";
+  try {
+    const { link } = await createLoginToken(kind, userId);
+    await audit(actorId, invite ? "user.invited" : "user.reset_requested", "User", userId);
+    const mail = await sendMail(recipient, invite ? "Activate your Orqestra account" : "Reset your Orqestra password",
+      `Your Orqestra sign-in address is ${companyEmail}.\n\n${invite ? "Activate your account and choose a password" : "Reset your password"} using this one-time link. It expires in ${TOKEN_HOURS[kind]} hours:\n${link}\n`);
+    const reference = await recordLogbookEvent(mail.sent ? "invite.delivered" : "invite.delivery_failed");
+    if (mail.sent) return { emailed: true };
+    // For desktop installs without SMTP, keep the existing one-time manual delivery UI.
+    if (invite && mail.reason === "No mail server is configured.") return { emailed: false, link };
+    return { emailed: false, error: withReference("Email was not delivered. Check mail settings and resend the link.", reference) };
+  } catch (error) {
+    const reference = await recordLogbookEvent("invite.delivery_failed");
+    return { emailed: false, error: withReference(error instanceof LoginTokenUnavailable
+      ? "This account is no longer eligible for that link."
+      : "The sign-in link could not be sent. Try resending it.", reference) };
+  }
+}
+
+/** Pending activation goes to the verified contact; active-account resets go to the company mailbox. */
+export async function resendInvite(userId: string): Promise<Delivery> {
   const actor = await requireRole(...rolesFor("users.invite"));
-  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, name: true, passwordHash: true } });
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, active: true, onboardingEmail: true, onboardingPending: true } });
   if (!user) throw new EmployeeError("That person was not found.");
-  const { link } = await createLoginToken(user.passwordHash ? "RESET" : "INVITE", userId);
-  await emit(actor.id, user.passwordHash ? "user.reset_requested" : "user.invited", "User", userId);
-  const mail = await sendMail(user.email, "Your Orqestra link", `Hello ${user.name},\n\nSet your password here:\n${link}\n`);
-  return { link, emailed: mail.sent };
+  if (user.onboardingPending && !user.active && user.onboardingEmail) {
+    return deliverCompanyLink(actor.id, userId, "INVITE", user.email, user.onboardingEmail);
+  }
+  if (!user.active || user.onboardingPending) throw new EmployeeError("An inactive account cannot receive a sign-in link.");
+  return deliverCompanyLink(actor.id, userId, "RESET", user.email, user.email);
 }
 
 export type EmployeeRow = { id: string; userId: string; name: string; email: string; title: string; department: string | null; manager: string | null; role: RoleName; active: boolean; status: string; invited: boolean };
@@ -137,7 +222,7 @@ export const EMPLOYEE_PAGE_SIZE = 25;
 
 const rowSelect = {
   id: true, userId: true, title: true, status: true, departmentId: true, managerId: true,
-  user: { select: { name: true, email: true, role: true, active: true, passwordHash: true } },
+  user: { select: { name: true, email: true, role: true, active: true, onboardingPending: true } },
   department: { select: { name: true } },
   manager: { select: { user: { select: { name: true } } } },
 } as const;
@@ -149,21 +234,14 @@ function toRow(e: Raw): EmployeeRow {
   return {
     id: e.id, userId: e.userId, name: e.user.name, email: e.user.email, title: e.title,
     department: e.department?.name ?? null, manager: e.manager?.user.name ?? null,
-    role: e.user.role as RoleName, active: e.user.active, status: e.status, invited: !e.user.passwordHash,
+    role: e.user.role as RoleName, active: e.user.active, status: e.status, invited: e.user.onboardingPending,
   };
 }
 
 /** Everyone the viewer may see: all staff for Owner/Admin, the reporting tree for a Manager. Columns are chosen explicitly, so no password data leaves this file. */
 export async function listEmployees(): Promise<EmployeeRow[]> {
-  const actor = await requireRole(...rolesFor("employees.list_reports"));
-  const all = await loadAll();
-  let visible = all;
-  if (actor.role === "MANAGER") {
-    const me = all.find((e) => e.userId === actor.id);
-    const ids = me ? descendants(me.id, all) : new Set<string>();
-    visible = all.filter((e) => ids.has(e.id));
-  }
-  return visible.map(toRow);
+  await requireRole(...rolesFor("employees.list_reports"));
+  return (await loadAll()).map(toRow);
 }
 
 /** Search, department filter and paging over the rows the viewer may see (FR-M2-04, -05). */

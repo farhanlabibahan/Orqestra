@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { connection } from "next/server";
 import { getEnv } from "@/env";
+import { pruneLogbook } from "@/server/platform/logbook";
 import { runRetention } from "@/server/rights";
 
 // Daily retention and anonymisation (FR-M17-03, Plan 5.4). Same bearer CRON_SECRET pattern as /api/cron/agents.
@@ -18,7 +19,9 @@ async function handle(request: Request) {
   if (!secretMatches(request, getEnv().CRON_SECRET)) {
     return Response.json({ error: "unauthorised" }, { status: 401 });
   }
-  return Response.json(await runRetention({ system: true }));
+  const result = await runRetention({ system: true });
+  const logbookPruned = await pruneLogbook();
+  return Response.json({ ...result, logbookPruned });
 }
 
 export const GET = handle;

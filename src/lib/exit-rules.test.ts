@@ -66,11 +66,11 @@ describe("who may see and do what", () => {
   const c = mkCase([task({ id: "h", successorId: "succ" }), task({ id: "a", kind: "ACCESS", ownerId: "it" }), task({ id: "s", kind: "ASSET", ownerId: "leaver" })]);
   it("Admin and Owner see everything", () => {
     expect(visibleTasks(viewer("ADMIN", "x"), c)).toHaveLength(3);
-    expect(visibleTasks(viewer("OWNER", null), c)).toHaveLength(3);
+    expect(visibleTasks(viewer("SUPER_ADMIN", null), c)).toHaveLength(3);
   });
-  it("a manager sees the case for their reports, but not others", () => {
-    expect(visibleTasks(viewer("MANAGER", "m", ["leaver"]), c)).toHaveLength(3);
-    expect(canSeeCase(viewer("MANAGER", "m2", ["other"]), c)).toBe(false);
+  it("a reporting-line relationship does not grant case access", () => {
+    expect(visibleTasks(viewer("EMPLOYEE", "m", ["leaver"]), c)).toHaveLength(0);
+    expect(canSeeCase(viewer("EMPLOYEE", "m2", ["other"]), c)).toBe(false);
   });
   it("an employee sees only tasks that name them", () => {
     expect(visibleTasks(viewer("EMPLOYEE", "succ"), c).map((t) => t.id)).toEqual(["h"]);
@@ -93,7 +93,7 @@ describe("who may see and do what", () => {
   it("only the owner or an Admin completes a task", () => {
     expect(canCompleteTask(viewer("EMPLOYEE", "leaver"), c.tasks[2])).toBe(true);
     expect(canCompleteTask(viewer("EMPLOYEE", "succ"), c.tasks[2])).toBe(false);
-    expect(canCompleteTask(viewer("MANAGER", "m", ["leaver"]), c.tasks[2])).toBe(false);
+    expect(canCompleteTask(viewer("EMPLOYEE", "m", ["leaver"]), c.tasks[2])).toBe(false);
     expect(canCompleteTask(viewer("ADMIN", null), c.tasks[2])).toBe(true);
   });
 });

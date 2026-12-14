@@ -3,7 +3,6 @@
 import { DateTime } from "luxon";
 import { dayStatus, hoursWorked, localDate, type DayStatus } from "@/lib/hr-policy";
 import { summariseMonth } from "@/lib/attendance-summary";
-import { descendants } from "@/lib/org-tree";
 import { rolesFor } from "@/lib/roles";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
@@ -146,11 +145,7 @@ export async function getMonth(employeeId: string | "me", ym: string) {
 async function assertCanView(actor: { id: string; role: string }, employeeId: string) {
   const me = await db.employee.findUnique({ where: { userId: actor.id }, select: { id: true } });
   if (me?.id === employeeId) return;
-  if (actor.role === "OWNER" || actor.role === "ADMIN") return;
-  if (actor.role === "MANAGER" && me) {
-    const all = await db.employee.findMany({ select: { id: true, managerId: true } });
-    if (descendants(me.id, all).has(employeeId)) return;
-  }
+  if (actor.role === "SUPER_ADMIN" || actor.role === "ADMIN") return;
   throw new Forbidden("not your report");
 }
 
@@ -158,7 +153,7 @@ export type TeamLine = { employeeId: string; name: string; title: string; status
 
 /** Today for everyone the viewer may see: all staff for Owner/Admin, the reporting tree for a Manager. */
 export async function getTeamToday(dateIso?: string): Promise<TeamLine[]> {
-  const actor = await requireRole(...rolesFor("attendance.view_team"));
+  await requireRole(...rolesFor("attendance.view_team"));
   const [policy, holidays] = await Promise.all([getPolicy(), getHolidaySet()]);
   const now = new Date();
   const date = dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso) ? dateIso : localDate(now, policy);
@@ -167,19 +162,13 @@ export async function getTeamToday(dateIso?: string): Promise<TeamLine[]> {
     select: { id: true, managerId: true, title: true, user: { select: { name: true } } },
     orderBy: { user: { name: "asc" } },
   });
-  let visible = all;
-  if (actor.role === "MANAGER") {
-    const me = await db.employee.findUnique({ where: { userId: actor.id }, select: { id: true } });
-    const ids = me ? descendants(me.id, all) : new Set<string>();
-    visible = all.filter((e) => ids.has(e.id));
-  }
   const [rows, leaves] = await Promise.all([
     db.attendance.findMany({ where: { workDate: asDate(date) } }),
     db.leaveRequest.findMany({ where: { state: "APPROVED", startDate: { lte: asDate(date) }, endDate: { gte: asDate(date) } }, select: { employeeId: true } }),
   ]);
   const byEmp = new Map(rows.map((r) => [r.employeeId, r]));
   const onLeave = new Set(leaves.map((l) => l.employeeId));
-  return visible.map((e) => {
+  return all.map((e) => {
     const r = byEmp.get(e.id) ?? null;
     return {
       employeeId: e.id,
