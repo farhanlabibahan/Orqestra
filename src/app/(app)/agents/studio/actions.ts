@@ -6,12 +6,16 @@ import { compileAgent } from "@/server/agents/compile";
 import { db } from "@/server/db";
 import { requireRole } from "@/server/guard";
 import { recordLogbookEvent } from "@/server/platform/logbook";
+import { heavyActionThrottle } from "@/server/throttle";
 
 type DraftState = { error?: string; saved?: string };
 
 /** Compiles a draft for review. It does not publish the agent or run any actions. */
 export async function prepareAgentDraft(_state: DraftState, form: FormData): Promise<DraftState> {
   const actor = await requireRole(...rolesFor("agents.manage"));
+  if (!heavyActionThrottle.hit(`agent-draft:${actor.id}`).allowed) {
+    return { error: "Please wait a moment before preparing another draft." };
+  }
   const request = String(form.get("request") ?? "").trim();
   try {
     const result = await compileAgent(request);

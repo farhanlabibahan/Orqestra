@@ -10,7 +10,7 @@ export async function orRedirect<T>(fn: () => Promise<T>): Promise<T> {
   } catch (e) {
     if (e instanceof Forbidden) {
       const user = await getSignedInUser();
-      redirect(user ? homeForRole(user.role) : "/sign-in");
+      redirect(user ? homeForRole(user.role) : "/");
     }
     throw e;
   }

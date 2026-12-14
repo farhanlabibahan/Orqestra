@@ -4,11 +4,15 @@ import { modelBase, modelIds, ModelServiceSchema } from "@/lib/model-discovery";
 import { modelServiceToken, trustedModelService } from "@/lib/trusted-model-service";
 import { isLocalSetup, isLoopback } from "@/server/office-bootstrap";
 import { isSetupComplete } from "@/server/org/setup";
+import { actionIp, heavyActionThrottle, ipKey } from "@/server/throttle";
 
 export async function discoverSetupModels(value: unknown): Promise<{ models?: string[]; browser?: boolean; error?: string }> {
   const input = ModelServiceSchema.safeParse(value);
   const base = input.success ? modelBase(input.data.url) : null;
   if (!input.success || !base || await isSetupComplete()) return { error: "Model discovery is unavailable for this address." };
+  if (!heavyActionThrottle.hit(`models:${ipKey(await actionIp())}`).allowed) {
+    return { error: "Too many model checks. Wait a moment and try again." };
+  }
   const provider = input.data.provider;
   const approved = trustedModelService(base, provider) || (await isLocalSetup() && isLoopback(base.hostname));
   if (!approved) return { browser: true };

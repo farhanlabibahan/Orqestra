@@ -116,7 +116,7 @@ jobs:
       - name: Start the app
         run: |
           nohup npm start > /tmp/app.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/sign-in && exit 0; sleep 1; done
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/admin && exit 0; sleep 1; done
           cat /tmp/app.log; exit 1
       - run: npx vitest run --config e2e/vitest.config.mts
       - if: failure()

@@ -15,8 +15,10 @@ it.skipIf(!enabled)("keeps sidebar labels regular and signals selection with a b
         const inspect = async () => {
           await expect.poll(() => active.locator("svg").evaluate((node) => getComputedStyle(node).color)).toBe(selectedColor);
           expect(await active.evaluate((node) => getComputedStyle(node).borderRadius)).toBe("0px");
-          const box = (await rail.boundingBox())!;
-          expect(Math.abs((await active.boundingBox())!.width - box.width)).toBeLessThanOrEqual(1);
+          await expect.poll(async () => {
+            const box = (await rail.boundingBox())!;
+            return Math.abs((await active.boundingBox())!.width - box.width);
+          }).toBeLessThanOrEqual(1);
         };
         await inspect();
         const other = rail.locator('a:not([aria-current="page"])').first();

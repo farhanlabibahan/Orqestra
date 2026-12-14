@@ -18,7 +18,7 @@ const RESUME = path.join(__dirname, "..", "prisma", "fixtures", "resumes", "01-n
 async function signedIn(browser: Browser, email: string): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
-  await page.goto(`${BASE}/sign-in`);
+  await page.goto(`${BASE}${email === MANAGER ? "/employee" : "/admin"}`);
   await page.fill("#email", email);
   await page.fill("#password", PASSWORD);
   await page.click('button[type="submit"]');
@@ -61,12 +61,15 @@ describe.skipIf(!BASE)("hiring end to end", () => {
 
     // 1. Job with criteria. The mock supports a criterion when the first three words of its label are in the résumé.
     await page.goto(`${BASE}/hiring/jobs/new`);
-    await page.getByLabel("Job title").fill(`E2E Support Lead ${stamp}`);
+    const title = `E2E Support Lead ${stamp}`;
+    await page.getByLabel("Job title").fill(title);
     await page.getByLabel("Description").fill("Lead the support team and handle escalated customer issues.");
     const labels = ["Led a support team of 5 or more", "Handled escalated delivery issues end to end", "Wrote and maintained help articles", "Manages a hiring budget"];
     const inputs = page.locator('input[aria-label^="Criterion"]');
     for (let i = 0; i < labels.length; i++) await inputs.nth(i).fill(labels[i]);
     await page.getByRole("button", { name: "Create job" }).click();
+    await page.waitForURL(`${BASE}/hiring`, { timeout: 30_000 });
+    await page.getByRole("link", { name: title, exact: true }).click();
     await page.waitForURL(/\/hiring\/jobs\/(?!new)[^/]+$/, { timeout: 30_000 });
     await page.getByRole("button", { name: "Publish" }).click();
     await page.getByText("Open", { exact: true }).first().waitFor();
@@ -120,13 +123,21 @@ describe.skipIf(!BASE)("hiring end to end", () => {
     await ctx.close();
   }, 120_000);
 
-  it("a manager can read the review but cannot run or verify it", async () => {
-    if (!fixtureAppId) return;
+  it("an employee manager cannot read or change a hiring review", async () => {
+    expect(fixtureAppId, "the hiring review fixture must exist").not.toBe("");
     const { ctx, page } = await signedIn(browser, MANAGER);
-    await page.goto(`${BASE}/hiring/applications/${fixtureAppId}`);
-    await page.getByText(/of 6 sourced/).waitFor();
-    expect(await page.getByRole("button", { name: "Verify" }).count()).toBe(0);
-    expect(await page.getByRole("button", { name: /evidence check|check again/ }).count()).toBe(0);
-    await ctx.close();
+    try {
+      await page.goto(`${BASE}/hiring/applications/${fixtureAppId}`);
+      await page.waitForURL("**/portal");
+      expect(await page.getByText(/of 6 sourced/).count()).toBe(0);
+      expect(await page.getByRole("button", { name: "Verify" }).count()).toBe(0);
+      expect(await page.getByRole("button", { name: /evidence check|check again/ }).count()).toBe(0);
+      const read = await ctx.request.get(`${BASE}/api/evaluations?applicationId=${fixtureAppId}`);
+      expect(read.status()).toBe(403);
+      const run = await ctx.request.post(`${BASE}/api/evaluations`, { data: { applicationId: fixtureAppId } });
+      expect(run.status()).toBe(403);
+    } finally {
+      await ctx.close();
+    }
   }, 120_000);
 });

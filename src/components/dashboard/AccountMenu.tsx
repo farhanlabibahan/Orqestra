@@ -1,11 +1,10 @@
 "use client";
 
-import { ChevronsUpDown, LogOut, Play } from "lucide-react";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { setLocaleAction } from "@/app/locale-actions";
+import { ChevronRight, ChevronsUpDown, LogOut, Play } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
 import { signOut } from "@/app/session-actions";
-import { useLocale, useT } from "@/components/i18n/I18nProvider";
-import { LOCALES, LOCALE_NAMES } from "@/lib/i18n";
+import { useT } from "@/components/i18n/I18nProvider";
 import type { RoleName } from "@/lib/roles";
 
 export type SidebarAccount = { name: string; email: string; designation?: string; role: RoleName; demo: boolean };
@@ -13,14 +12,12 @@ export type SidebarAccount = { name: string; email: string; designation?: string
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
   .map((part) => Array.from(part)[0]?.toUpperCase()).join("");
 
-export function AccountMenu({ account, collapsed }: { account: SidebarAccount; collapsed: boolean }) {
+export function AccountMenu({ account, collapsed, onNavigate }: { account: SidebarAccount; collapsed: boolean; onNavigate?: () => void }) {
   const t = useT();
-  const locale = useLocale();
   const [open, setOpen] = useState(false);
-  const [switching, startSwitch] = useTransition();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const settingsId = useId();
+  const detailsId = useId();
   const { name, email, designation, role, demo } = account;
   const accessRole = t(`role.${role}`);
   const title = designation?.trim() || accessRole;
@@ -45,44 +42,35 @@ export function AccountMenu({ account, collapsed }: { account: SidebarAccount; c
           trigger.current?.focus();
         }
       }}>
-      {demo && !collapsed ? <p className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-brand-strong"><Play size={12} aria-hidden />{t("account.demo")}</p> : null}
+      {demo && !collapsed ? <p className="flex items-center gap-1.5 px-2.5 pb-1.5 text-[11px] font-medium text-brand-strong"><Play size={12} aria-hidden />{t("account.demo")}</p> : null}
       <button ref={trigger} type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open}
-        aria-controls={settingsId} aria-label={t("account.menu")} title={collapsed ? `${name} — ${title}` : undefined}
-        className={`flex min-h-11 w-full items-center rounded-control text-left outline-brand transition-colors hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:-outline-offset-2 ${collapsed ? "justify-center" : "gap-2.5 px-2.5 py-1.5"}`}>
-        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-tint text-xs font-bold text-brand-strong">{initials(name)}</span>
+        aria-controls={detailsId} aria-label={t("account.menu")} title={collapsed ? `${name} — ${title}` : undefined}
+        className={`flex min-h-11 w-full items-center rounded-[9px] text-left outline-brand transition-colors duration-fast hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:-outline-offset-2 ${collapsed ? "justify-center" : "gap-2.5 px-2 py-1.5"}`}>
+        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-chip text-[11px] font-semibold text-ink">{initials(name)}</span>
         {collapsed ? null : <>
           <span className="min-w-0 flex-1 leading-tight">
             <span className="line-clamp-2 break-words text-[13px] font-normal text-ink" title={name}>{name}</span>
-            <span className="mt-0.5 line-clamp-2 break-words text-xs font-bold text-sidebar-text" title={title}>{title}</span>
+            <span className="mt-0.5 line-clamp-2 break-words text-[12px] font-bold text-sidebar-text" title={title}>{title}</span>
           </span>
           <ChevronsUpDown size={14} aria-hidden className="shrink-0 text-sidebar-muted" />
         </>}
       </button>
-      <div id={settingsId} hidden={!open} className={`absolute z-30 rounded-icon border border-line bg-surface p-2 shadow-float ${collapsed ? "bottom-2 left-full ml-3 w-56" : "inset-x-0 bottom-full mb-2"}`}>
-        <div className="px-2 py-2">
+      <div id={detailsId} data-account-details hidden={!open} className={`absolute z-30 border border-line bg-surface ${collapsed ? "bottom-2 left-full ml-3 w-56" : "inset-x-0 bottom-full mb-2"}`}>
+        <div className="px-3.5 py-3">
           <p className="break-words text-sm font-normal text-ink">{name}</p>
-          <p className="text-xs font-bold text-sidebar-text">{title}</p>
-          {title !== accessRole && <p className="mt-1 text-xs text-muted">{accessRole}</p>}
-          <p className="mt-1 break-all text-xs text-muted">{email}</p>
+          <p className="break-words text-xs font-bold text-sidebar-text">{title}</p>
+          <p className="mt-1.5 text-xs text-muted [overflow-wrap:anywhere]">{email}</p>
           {demo && collapsed ? <p className="mt-1 text-xs text-brand-strong">{t("account.demo")}</p> : null}
         </div>
-        <div className="border-t border-line px-2 py-2" role="group" aria-label={t("account.language")}>
-          <p className="mb-1.5 text-xs text-muted">{t("account.language")}</p>
-          <div className="flex gap-1.5">
-            {LOCALES.map((language) => (
-              <button key={language} type="button" disabled={switching} aria-pressed={language === locale}
-                onClick={() => startSwitch(async () => { await setLocaleAction(language); setOpen(false); trigger.current?.focus(); })}
-                className={`h-8 flex-1 rounded-control border text-[13px] transition-colors focus-visible:outline-brand ${language === locale ? "border-action bg-action text-on-action" : "border-line text-ink hover:bg-tint"}`}>
-                {LOCALE_NAMES[language]}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Link href="/preferences" onClick={() => { setOpen(false); onNavigate?.(); }}
+          className="flex min-h-10 items-center justify-between gap-2 border-t border-line px-3.5 text-[13px] text-ink hover:bg-sidebar-hover focus-visible:-outline-offset-2">
+          {t("account.preferences")} <ChevronRight size={14} aria-hidden className="shrink-0 text-muted" />
+        </Link>
       </div>
-      <form action={signOut} className="mt-1">
+      <form action={signOut} className="mt-0.5">
         <button type="submit" aria-label={logout} title={collapsed ? logout : undefined}
-          className={`flex h-9 w-full items-center rounded-control text-[13px] font-medium text-sidebar-text hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-2.5"}`}>
-          <LogOut size={17} strokeWidth={1.65} aria-hidden />{collapsed ? null : logout}
+          className={`flex h-8 w-full items-center rounded-[7px] text-[13px] text-sidebar-text transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-2.5"}`}>
+          <LogOut size={16} strokeWidth={1.7} aria-hidden className="shrink-0 text-sidebar-muted" />{collapsed ? null : logout}
         </button>
       </form>
     </div>

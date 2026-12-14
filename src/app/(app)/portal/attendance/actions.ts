@@ -4,6 +4,7 @@ import { checkIn, checkOut, type CheckResult } from "@/server/hr/attendance";
 
 export async function checkInAction(): Promise<CheckResult> {
   const r = await checkIn();
+  revalidatePath("/portal");
   revalidatePath("/portal/attendance");
   revalidatePath("/attendance");
   revalidatePath("/dashboard");
@@ -12,6 +13,7 @@ export async function checkInAction(): Promise<CheckResult> {
 
 export async function checkOutAction(): Promise<CheckResult> {
   const r = await checkOut();
+  revalidatePath("/portal");
   revalidatePath("/portal/attendance");
   revalidatePath("/attendance");
   revalidatePath("/dashboard");

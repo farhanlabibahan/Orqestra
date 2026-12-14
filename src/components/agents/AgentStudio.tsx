@@ -1,6 +1,7 @@
 "use client";
 
 import { agentText } from "@/lib/agent-text";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { compileAgentAction, previewDryRun, submitAgentReview, type DryRunState } from "@/app/(app)/agents/actions";
@@ -18,6 +19,7 @@ export function AgentStudio({ examples, agentId, initialRequest = "", locale = "
   const [compiled, compile, pending] = useActionState(compileAgentAction.bind(null, agentId), {});
   const tr = (text: string, values?: Record<string, string | number>) => agentText(locale, text, values);
   const [request, setRequest] = useState(initialRequest);
+  const ready = useHydrated();
   return (
     <div className="space-y-6">
       <ol aria-label={tr("Studio progress")} className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
@@ -28,7 +30,8 @@ export function AgentStudio({ examples, agentId, initialRequest = "", locale = "
         ))}
       </ol>
       <div className="grid items-start gap-6 xl:grid-cols-2">
-        <form action={compile} className="space-y-4">
+        <form action={compile}>
+          <fieldset disabled={!ready || pending} className="space-y-4">
           <div>
             <label htmlFor="agent-request" className="mb-2 block font-semibold">{tr("What should the agent look for?")}</label>
             <textarea id="agent-request" className={field} name="request" rows={5} maxLength={600}
@@ -54,6 +57,7 @@ export function AgentStudio({ examples, agentId, initialRequest = "", locale = "
               </div>}
             </div>
           )}
+          </fieldset>
         </form>
         {compiled.preview && <AgentRuleSummary locale={locale} {...compiled.preview} />}
       </div>

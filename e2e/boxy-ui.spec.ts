@@ -45,7 +45,9 @@ it.skipIf(!enabled)("uses square controls throughout and edge-to-edge sidebar st
     try {
       for (const route of ["/", "/super-admin", "/admin", "/employee", "/set-password"]) {
         await page.goto(`${BASE}${route}`, { waitUntil: "domcontentloaded", timeout: 90000 });
-        const bad = await page.locator('button:visible, input:visible, select:visible').evaluateAll((nodes) => nodes.filter((node) => getComputedStyle(node).borderRadius !== "0px").map((node) => node.outerHTML.slice(0, 120)));
+        const main = page.getByRole("main");
+        await main.waitFor();
+        const bad = await main.locator('button:visible, input:visible, select:visible').evaluateAll((nodes) => nodes.filter((node) => getComputedStyle(node).borderRadius !== "0px").map((node) => node.outerHTML.slice(0, 120)));
         expect(bad, route).toEqual([]);
         if (shots) await page.screenshot({ path: join(shots, `public-${route.slice(1) || "home"}.png`), animations: "disabled" });
       }

@@ -7,16 +7,17 @@ describe.skipIf(!enabled)("sign-in and credential directory", () => {
   beforeAll(async () => { browser = await launch(); });
   afterAll(async () => { await browser?.close(); });
 
-  it.each([[USERS.owner, "/dashboard"], [USERS.admin, "/dashboard"], [USERS.engineer, "/portal"]])("%s reaches its workspace and can log out on /sign-in", async (email, home) => {
+  it.each([[USERS.owner, "/super-admin", "/dashboard"], [USERS.admin, "/admin", "/dashboard"], [USERS.engineer, "/employee", "/portal"]])("%s reaches its workspace and can log out on its entrance", async (email, entrance, home) => {
     const { ctx, page } = await signedIn(browser, email);
     try {
       expect(new URL(page.url()).pathname).toBe(home);
-      await page.goto(`${BASE}/sign-in`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${BASE}${entrance}`, { waitUntil: "domcontentloaded" });
       await page.getByText(email, { exact: true }).waitFor();
       await page.getByRole("button", { name: "Log out", exact: true }).click();
-      await page.locator("#password").waitFor();
+      await page.waitForURL(`${BASE}/`);
+      await page.getByRole("heading", { name: "Choose a role" }).waitFor();
       await page.goto(`${BASE}${home}`, { waitUntil: "domcontentloaded" });
-      expect(new URL(page.url()).pathname).toBe("/sign-in");
+      expect(new URL(page.url()).pathname).toBe("/");
     } finally { await ctx.close(); }
   });
 

@@ -57,7 +57,7 @@ export default async function LeavePage() {
       </div>
 
       <Card>
-        <h2 className="mb-4 text-[17px] font-semibold text-ink">{t("leave.request_title")}</h2>
+        <h2 id="request-leave" className="mb-4 scroll-mt-20 text-[17px] font-semibold text-ink">{t("leave.request_title")}</h2>
         <RequestForm types={types.map((ty) => ({ id: ty.id, name: ty.name }))} />
       </Card>
 
