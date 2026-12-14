@@ -17,9 +17,13 @@ it.skipIf(!enabled)("HR can select a department, save it, and search attendance 
         await page.getByLabel("Description", { exact: true }).fill("Build and maintain our software engineering products.");
         for (let i = 1; i <= 4; i++) await page.getByLabel(`Criterion ${i}`, { exact: true }).fill(`Engineering competency ${i}`);
         await page.getByRole("button", { name: "Create job", exact: true }).click();
-        await page.waitForURL(/\/hiring\/jobs\/c\w+$/);
+        await page.waitForURL(`${BASE}/hiring`);
+        await page.getByRole("link", { name: title, exact: true }).waitFor();
+        expect(await page.getByRole("button", { name: "Create job", exact: true }).count()).toBe(0);
         expect((await db.job.findFirstOrThrow({ where: { title } })).department).toBe("Engineering");
-        expect(await page.getByLabel("Department", { exact: true }).inputValue()).toBe("Engineering");
+        await page.getByRole("link", { name: title, exact: true }).click();
+        await page.waitForURL(/\/hiring\/jobs\/c\w+$/);
+        await expect.poll(() => page.getByLabel("Department", { exact: true }).inputValue()).toBe("Engineering");
         await page.goto(`${BASE}/attendance`);
         await page.getByRole("region", { name: "Attendance analytics" }).waitFor();
         await page.getByLabel("Filter department").selectOption("Engineering");

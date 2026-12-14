@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { Forbidden } from "@/server/guard";
 import { addDocumentText, type AddTextResult } from "@/server/hiring/documents";
 import { createJob, publishJob, updateJob, type JobInput } from "@/server/hiring/jobs";
@@ -19,7 +20,10 @@ async function guarded<T>(fn: () => Promise<T>): Promise<T | typeof NO_ACCESS | 
 
 export async function createJobAction(input: JobInput): Promise<{ ok: false; error: string }> {
   const r = await guarded(() => createJob(input));
-  if (r.ok) redirect(`/hiring/jobs/${r.id}`);
+  if (r.ok) {
+    revalidatePath("/hiring");
+    redirect("/hiring");
+  }
   return r;
 }
 
