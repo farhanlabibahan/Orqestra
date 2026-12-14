@@ -44,6 +44,12 @@
   --color-tint: #e8f5f8;
   --color-chip: #dce8ec;
   --color-rail: #edf3f5;
+  --color-sidebar: #f7f6f2;
+  --color-sidebar-line: #e7e3dd;
+  --color-sidebar-hover: #efede7;
+  --color-sidebar-selected: #e5eff0;
+  --color-sidebar-text: #4e4c45;
+  --color-sidebar-muted: #676258;
   --color-line: #dbe6ea;
   --color-ink: #0e2a33;
   --color-muted: #52707a;
@@ -180,12 +186,3 @@
 .pill-in { animation: pill-in 700ms var(--ease-out-soft) 500ms both; }
 .float-slow { animation: float-a 7s ease-in-out infinite; }
 .float-slower { animation: float-a 9s ease-in-out 1s infinite; }
-
-/* Sidebar: the selected item is a full-width white band that flows into the content card.
-   The two notches are concave corners that blend the band into the card (docked rail only). */
-.sb-notch { position: absolute; right: 0; width: 16px; height: 16px; pointer-events: none; }
-.sb-notch-top { top: -16px; background: radial-gradient(circle at 0 0, transparent 16px, var(--color-surface) 16.5px); }
-.sb-notch-bottom { bottom: -16px; background: radial-gradient(circle at 0 100%, transparent 16px, var(--color-surface) 16.5px); }
-@keyframes sb-bar-in { from { transform: scaleY(0.2); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
-.sb-bar { transform-origin: center; animation: sb-bar-in var(--duration-base) var(--ease-out-soft) both; }
-@media (prefers-reduced-motion: reduce) { .sb-bar { animation: none; } }

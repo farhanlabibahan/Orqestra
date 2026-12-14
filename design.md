@@ -82,8 +82,8 @@ Note on the source documents: they name no font. These two were chosen by the te
 
 ## 6. Layout
 
-1. App frame: the window content sits on `bg`; the main area is one large white card (28 px radius) inside a 16 px page margin on desktop, edge to edge on compact widths.
-2. Left sidebar, always present on medium and expanded widths, collapsible: 240 px open, 64 px icon rail collapsed. Items: Dashboard, Employees, Attendance, Leave, Exit, Hiring, Agents, Inbox, Reports, Settings; items a role cannot use are hidden. Current item: `tint` fill, `brand-strong` text, a 3 px `brand` bar at the left. Details in 6.1.
+1. App frame: a warm-neutral rail sits beside a flat white workspace, separated by a single hairline. No floating outer card or shadow. The workspace is full-width on compact screens.
+2. Left sidebar, always present on medium and expanded widths, collapsible: 240 px open, 64 px icon rail collapsed. Only permitted destinations are shown. The current route uses a quiet aqua tint and darker aqua text; a nested route has only one selected destination. Details in 6.1.
 3. Header row: page title at left; at right the user's initials in a `tint` circle with a menu.
 4. Floating pill toolbar (the reference's centre pill): bottom centre of the content area, white, 28 px radius, soft shadow. Holds the page's actions as icon buttons with labels, and at most one primary `action` button. Used on list and detail pages (for example Employees: Filter, Import, Add employee). On compact widths it docks to the bottom edge, full width.
 5. Content max width 1120 px, forms 560 px.
@@ -94,12 +94,12 @@ Use the [three-role access architecture](docs/access-architecture.md) to group d
 
 | Part | Spec |
 |---|---|
-| Structure | Top: product name (collapsed: a one-letter mark). Middle: nav items grouped with small uppercase group labels (People, Hiring, Automation, Admin; group labels fade out when collapsed). Bottom: collapse button and the user's initials circle with menu |
-| Collapse control | A labelled icon button at the bottom ("Collapse sidebar" / "Expand sidebar") with `aria-expanded`, plus `Ctrl/Cmd+B`. The chevron icon rotates 180 degrees as the sidebar changes state |
-| Open and collapsed | 240 px and 64 px. The state is saved and restored on the next launch. Expanded windows default to open; medium windows default to collapsed; the user's choice wins |
-| Collapsed behaviour | Icons stay centred; labels are hidden from view but remain in the accessibility tree; each icon shows a tooltip to the right on hover and on keyboard focus; a badge (for example unread inbox count) becomes a small dot with the number in the tooltip |
-| Item states | Rest: `ink` text. Hover: `tint` background slides in from the left, icon nudges 2 px right. Focus: `brand` outline. Current: `tint`, `brand-strong`, 3 px bar. Pressed: background one step darker |
-| Compact windows | The sidebar becomes a drawer: slides in from the left over a scrim, closes on selection, scrim click or `Esc`, focus is trapped while open |
+| Structure | Top: company mark and name. Middle: short role-aware groups with sentence-case labels and quiet line icons. Bottom: collapse control on desktop and logout in the mobile drawer; logout stays in the workspace header. |
+| Collapse control | Labelled Panel Left button with `aria-expanded`; `Ctrl/Cmd+B` also toggles the docked rail. |
+| Open and collapsed | 240 px and 64 px. The user's choice is saved and restored. |
+| Collapsed behaviour | Icons are centred; labels stay accessible to screen readers. Icons expose their labels on hover. |
+| Item states | Warm neutral rail with a subtle inset hover. The current item has a solid, pale aqua background and darker aqua label. No notches, decorative line, or shadow. Focus uses the aqua outline. |
+| Compact windows | Modal drawer over a scrim. It closes on selection, scrim click or `Esc`; focus remains inside until it closes. |
 | Nested items | None in version 1; one level only, to stay minimal |
 
 The animation of the sidebar is specified in 7.3.
@@ -131,18 +131,15 @@ Principle: motion confirms what the user did and shows where things went. It is 
 
 | Step | Behaviour |
 |---|---|
-| Collapse | Width goes 240 to 64 px over `dur-slow` with `ease-standard`. Labels and group titles fade to zero and slide 4 px left over `dur-fast`, finishing before the width finishes, so text never wraps or clips mid-animation. Icons stay fixed in place. The collapse chevron rotates 180 degrees over `dur-base`. The main card follows the sidebar width continuously (grid column transition), with no jump |
-| Expand | Width goes 64 to 240 px over `dur-slow` with `ease-out`. Labels fade in and slide from 4 px left over `dur-base`, starting once the width is about two thirds open |
-| Tooltips (collapsed) | Fade and slide 4 px from the left over `dur-fast`, after a 300 ms hover delay (no delay on keyboard focus) |
-| Active bar | The 3 px `brand` bar slides vertically to the newly selected item over `dur-base` rather than disappearing and reappearing |
-| Drawer (compact) | Slides in from the left over `dur-slow` with `ease-out`, scrim fades in over `dur-base`; leaves with `ease-standard` |
-| Group labels | Fade with the item labels |
+| Collapse / expand | Width transitions between 240 and 64 px over `dur-base`; reduced-motion users get an instant switch. The workspace follows the sidebar width. |
+| Active item | Soft aqua fill with no moving decoration. |
+| Drawer (compact) | A modal sheet on a lightly dimmed backdrop. |
 
 ### 7.4 Hover, press and focus effects
 
 | Element | Hover | Press | Notes |
 |---|---|---|---|
-| Sidebar item | `tint` background wipes in from the left; icon shifts 2 px right | Background one step darker | `dur-fast` |
+| Sidebar item | Warm-neutral fill | Background one step darker | `dur-fast` |
 | Primary button | Fill lightens one step; rises 1 px | Returns to 0 px, fill one step darker | No shadow growth |
 | Secondary and icon buttons | `tint` or `chip` darkens one step; icon scales to 1.05 | Scale 0.97 | `dur-fast` |
 | Card (clickable only) | Border moves to `brand` at 40 percent; a soft shadow fades in using an overlay layer; rises 2 px | Returns to 0 px | Static cards have no hover effect |

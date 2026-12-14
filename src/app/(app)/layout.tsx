@@ -38,9 +38,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* Drag strip for the window title bar area (Tauri, macOS overlay). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
       <Sidebar brand={brand} role={user.role} />
-      {/* The content card: one large white surface on the grey page. */}
-      <div className="relative my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] bg-surface shadow-[0_1px_2px_rgba(14,42,51,0.04),0_12px_40px_rgba(14,42,51,0.06)] max-md:m-0 max-md:rounded-none">
-        <header data-tauri-drag-region className="flex h-12 shrink-0 items-center justify-end gap-3 px-6 pt-5">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface">
+        <header data-tauri-drag-region className="flex h-[68px] shrink-0 items-center justify-end gap-3 px-5 pt-6 md:px-8">
           <AccountMenu name={user.name} email={user.email} role={user.role} demo={user.workspace === "demo"} />
           <form action={signOut} className="shrink-0">
             <button type="submit" className="inline-flex items-center gap-2 rounded-control border border-line px-3 py-2 text-sm text-ink hover:bg-tint">
