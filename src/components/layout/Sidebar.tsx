@@ -172,7 +172,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
         ))}
       </div>
 
-      <AccountMenu key={docked ? "desktop" : String(drawerOpen)} account={account} collapsed={collapsed} />
+      <AccountMenu key={docked ? "desktop" : String(drawerOpen)} account={account} collapsed={collapsed} onNavigate={() => setDrawerOpen(false)} />
     </nav>
   );
 
