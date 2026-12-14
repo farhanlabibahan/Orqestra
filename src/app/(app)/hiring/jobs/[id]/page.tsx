@@ -11,6 +11,7 @@ import { getSignedInUser } from "@/server/current-user";
 import { orRedirect } from "@/server/hiring/access";
 import { readNotice } from "@/server/hiring/consent";
 import { formatDhaka } from "@/server/hiring/format";
+import { listManagedDepartments } from "@/server/hr/departments";
 import { getJob } from "@/server/hiring/jobs";
 
 export const instant = false;
@@ -44,7 +45,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <Card>
         <h2 className="mb-4 text-[18px] font-semibold text-ink">Job details</h2>
         {canEdit ? (
-          <JobForm
+          <JobForm departments={await listManagedDepartments()}
             initial={{
               id: job.id, title: job.title, department: job.department ?? "", workMode: job.workMode,
               description: job.description, criteria: job.criteria, status: job.status,

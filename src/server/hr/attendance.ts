@@ -149,7 +149,7 @@ async function assertCanView(actor: { id: string; role: string }, employeeId: st
   throw new Forbidden("not your report");
 }
 
-export type TeamLine = { employeeId: string; name: string; title: string; status: DayStatus; checkIn: string | null };
+export type TeamLine = { employeeId: string; name: string; email: string; department: string; title: string; status: DayStatus; checkIn: string | null; checkOut: string | null; hours: number };
 
 /** Today for everyone the viewer may see: all staff for Owner/Admin, the reporting tree for a Manager. */
 export async function getTeamToday(dateIso?: string): Promise<TeamLine[]> {
@@ -159,7 +159,7 @@ export async function getTeamToday(dateIso?: string): Promise<TeamLine[]> {
   const date = dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso) ? dateIso : localDate(now, policy);
   const all = await db.employee.findMany({
     where: { status: { not: "EXITED" } },
-    select: { id: true, managerId: true, title: true, user: { select: { name: true } } },
+    select: { id: true, managerId: true, title: true, department: { select: { name: true } }, user: { select: { name: true, email: true } } },
     orderBy: { user: { name: "asc" } },
   });
   const [rows, leaves] = await Promise.all([
@@ -173,9 +173,13 @@ export async function getTeamToday(dateIso?: string): Promise<TeamLine[]> {
     return {
       employeeId: e.id,
       name: e.user.name,
+      email: e.user.email,
+      department: e.department?.name ?? "",
       title: e.title,
       status: dayStatus({ date, now, policy, holidays, row: r ? { checkInAt: r.checkInAt, late: r.late } : null, onLeave: onLeave.has(e.id) }),
       checkIn: r?.checkInAt?.toISOString() ?? null,
+      checkOut: r?.checkOutAt?.toISOString() ?? null,
+      hours: r?.checkInAt ? hoursWorked(r.checkInAt, r.checkOutAt) : 0,
     };
   });
 }
