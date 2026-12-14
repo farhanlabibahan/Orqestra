@@ -6,8 +6,15 @@ import { useSyncExternalStore } from "react";
 const ZONE = "Asia/Dhaka";
 
 function subscribe(onChange: () => void) {
-  const id = setInterval(onChange, 15000);
-  return () => clearInterval(id);
+  const tick = () => {
+    if (!document.hidden) onChange();
+  };
+  const id = setInterval(tick, 15000);
+  document.addEventListener("visibilitychange", tick);
+  return () => {
+    clearInterval(id);
+    document.removeEventListener("visibilitychange", tick);
+  };
 }
 const snapshot = () => Math.floor(Date.now() / 15000);
 const serverSnapshot = () => 0;

@@ -20,11 +20,17 @@ export async function launch(): Promise<Browser> {
   return chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined });
 }
 
+function entranceForEmail(email: string): string {
+  if (email === USERS.owner) return "/super-admin";
+  if (email === USERS.admin) return "/admin";
+  return "/employee";
+}
+
 /** A fresh browser session signed in as `email`. Each person gets their own context, so cookies never mix. */
 export async function signedIn(browser: Browser, email: string): Promise<{ ctx: BrowserContext; page: Page }> {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
-  await page.goto(`${BASE}/sign-in`, { waitUntil: "domcontentloaded", timeout: 60_000 });
+  await page.goto(`${BASE}${entranceForEmail(email)}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.fill("#email", email);
   await page.fill("#password", PASSWORD);
   await page.click('button[type="submit"]');

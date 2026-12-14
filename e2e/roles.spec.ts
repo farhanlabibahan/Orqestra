@@ -108,12 +108,12 @@ describe.skipIf(!enabled)("roles matrix in the browser", () => {
     await anon.close();
   });
 
-  it("signed out, every app page sends the person to sign-in", async () => {
+  it("signed out, every app page sends the person to the role chooser", async () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     for (const p of ["/dashboard", "/employees", "/leave", "/settings"]) {
       await page.goto(`${process.env.E2E_BASE_URL}${p}`);
-      expect(page.url()).toContain("/sign-in");
+      expect(new URL(page.url()).pathname).toBe("/");
     }
     await ctx.close();
   });

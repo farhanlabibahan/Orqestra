@@ -269,7 +269,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
       {split ? (
         <BrandPanel brand={{ name: v.name.trim() || "Orqestra", logoUrl: preview ?? undefined }} className="md:w-[42%] md:min-w-[360px] md:shrink-0">
           <p className="mb-4 text-[14px] font-medium text-white/80">{step === "admin" ? "Last step" : `Step ${index - 1} of ${STEPS.length - 2}`}</p>
-          <h2 className={`break-words font-sans font-bold tracking-[-0.03em] ${headlineSize(headline)}`}>{headline}</h2>
+          <h2 className={`break-words font-display font-normal tracking-[-0.015em] ${headlineSize(headline)}`}>{headline}</h2>
         </BrandPanel>
       ) : null}
 

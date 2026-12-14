@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { modelBase, modelIds } from "@/lib/model-discovery";
+import { debounce } from "@/lib/throttle";
 import { discoverSetupModels } from "./model-actions";
 
 export function ModelPicker({ provider, url, value, change, field }: { provider: string; url: string; value: string; change: (value: string) => void; field: string }) {
@@ -14,7 +15,7 @@ export function ModelPicker({ provider, url, value, change, field }: { provider:
     if (!base) return;
     let cancelled = false;
     const abort = new AbortController();
-    const timer = setTimeout(async () => {
+    const run = debounce(async () => {
       try {
         let result = await discoverSetupModels({ provider, url });
         if (cancelled) return;
@@ -28,7 +29,8 @@ export function ModelPicker({ provider, url, value, change, field }: { provider:
         if (!cancelled) setResult({ key, models: [], error: "Couldn't list models. You can still enter a model ID manually." });
       }
     }, 400);
-    return () => { cancelled = true; clearTimeout(timer); abort.abort(); };
+    run();
+    return () => { cancelled = true; run.cancel(); abort.abort(); };
   }, [key, provider, url]);
 
   return <>

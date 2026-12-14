@@ -45,15 +45,15 @@ export function AccountMenu({ account, collapsed }: { account: SidebarAccount; c
           trigger.current?.focus();
         }
       }}>
-      {demo && !collapsed ? <p className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-brand-strong"><Play size={12} aria-hidden />{t("account.demo")}</p> : null}
+      {demo && !collapsed ? <p className="flex items-center gap-1.5 px-2.5 pb-1.5 text-[11px] font-medium text-brand-strong"><Play size={12} aria-hidden />{t("account.demo")}</p> : null}
       <button ref={trigger} type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open}
         aria-controls={settingsId} aria-label={t("account.menu")} title={collapsed ? `${name} — ${title}` : undefined}
-        className={`flex min-h-11 w-full items-center rounded-control text-left outline-brand transition-colors hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:-outline-offset-2 ${collapsed ? "justify-center" : "gap-2.5 px-2.5 py-1.5"}`}>
-        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-tint text-xs font-bold text-brand-strong">{initials(name)}</span>
+        className={`flex min-h-11 w-full items-center rounded-[9px] text-left outline-brand transition-colors duration-fast hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:-outline-offset-2 ${collapsed ? "justify-center" : "gap-2.5 px-2 py-1.5"}`}>
+        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-chip text-[11px] font-semibold text-ink">{initials(name)}</span>
         {collapsed ? null : <>
           <span className="min-w-0 flex-1 leading-tight">
             <span className="line-clamp-2 break-words text-[13px] font-normal text-ink" title={name}>{name}</span>
-            <span className="mt-0.5 line-clamp-2 break-words text-xs font-bold text-sidebar-text" title={title}>{title}</span>
+            <span className="mt-0.5 line-clamp-2 break-words text-[12px] font-bold text-sidebar-text" title={title}>{title}</span>
           </span>
           <ChevronsUpDown size={14} aria-hidden className="shrink-0 text-sidebar-muted" />
         </>}
@@ -79,10 +79,10 @@ export function AccountMenu({ account, collapsed }: { account: SidebarAccount; c
           </div>
         </div>
       </div>
-      <form action={signOut} className="mt-1">
+      <form action={signOut} className="mt-0.5">
         <button type="submit" aria-label={logout} title={collapsed ? logout : undefined}
-          className={`flex h-9 w-full items-center rounded-control text-[13px] font-medium text-sidebar-text hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-2.5"}`}>
-          <LogOut size={17} strokeWidth={1.65} aria-hidden />{collapsed ? null : logout}
+          className={`flex h-8 w-full items-center rounded-[7px] text-[13px] text-sidebar-text transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-2.5"}`}>
+          <LogOut size={16} strokeWidth={1.7} aria-hidden className="shrink-0 text-sidebar-muted" />{collapsed ? null : logout}
         </button>
       </form>
     </div>

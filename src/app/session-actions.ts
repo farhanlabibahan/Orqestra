@@ -12,7 +12,7 @@ import { emit } from "@/server/events";
 import { recordLogbookEvent } from "@/server/platform/logbook";
 import { isSetupComplete } from "@/server/org/setup";
 import { endSession, startSession } from "@/server/session";
-import { emailKey, ipKey, signInThrottle } from "@/server/throttle";
+import { emailKey, ipKey, requestIp, signInThrottle } from "@/server/throttle";
 import { demoEnabled, setWorkspace } from "@/server/workspace";
 
 export type SignInState = { error?: string; email?: string };
@@ -28,7 +28,7 @@ export async function signIn(expectedRole: RoleName | null, _prev: SignInState, 
   if (!email || !password) return { error: "Enter your email and password.", email };
   const h = await headers();
   // Without a forwarded address (desktop, local dev) there is no real IP, and a shared "unknown" key would lock everyone out.
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+  const ip = requestIp(h);
   if (signInThrottle.blocked(emailKey(email)) || (ip && signInThrottle.blocked(ipKey(ip)))) {
     return { error: "Too many attempts. Wait a few minutes and try again.", email };
   }
@@ -56,7 +56,7 @@ export async function signIn(expectedRole: RoleName | null, _prev: SignInState, 
 
 /** Opens the demo company as its owner. The demo has its own database and its own data. */
 export async function enterDemo(): Promise<void> {
-  if (!demoEnabled()) redirect("/sign-in");
+  if (!demoEnabled()) redirect("/");
   let ok = false;
   try {
     setWorkspace("demo");
@@ -71,7 +71,7 @@ export async function enterDemo(): Promise<void> {
   }
   if (!ok) {
     setWorkspace("real");
-    redirect("/sign-in?demo=unavailable");
+    redirect("/?demo=unavailable");
   }
   redirect("/dashboard");
 }
@@ -80,5 +80,5 @@ export async function enterDemo(): Promise<void> {
 export async function signOut(): Promise<void> {
   await endSession();
   setWorkspace("real");
-  redirect((await isSetupComplete()) ? "/sign-in" : "/setup");
+  redirect((await isSetupComplete()) ? "/" : "/setup");
 }

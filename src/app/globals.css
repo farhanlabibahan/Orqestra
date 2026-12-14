@@ -5,38 +5,7 @@
    Owner: Person A. Frozen after skeleton-v1: other owners add no colours,
    sizes or shadows of their own. */
 
-/* Typefaces as used by Micro (micro.so and the Micro AI product): Haffer for
-   interface and body text, Perfectly Nineties for display headings. The font
-   files are licensed and bundled from /public/fonts (see public/fonts/README.md).
-   Until they are added, the browser uses the fallbacks in the stacks below. */
-@font-face {
-  font-family: "Haffer";
-  src: url("/fonts/haffer-regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Haffer";
-  src: url("/fonts/haffer-semibold.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Haffer";
-  src: url("/fonts/haffer-bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Perfectly Nineties";
-  src: url("/fonts/perfectly-nineties-regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
+/* Use a wider, readable serif throughout; Noto Sans Bengali supplies Bengali. */
 
 @theme {
   --color-bg: #edf3f5;
@@ -44,12 +13,12 @@
   --color-tint: #e8f5f8;
   --color-chip: #dce8ec;
   --color-rail: #edf3f5;
-  --color-sidebar: #f7f6f2;
-  --color-sidebar-line: #e7e3dd;
-  --color-sidebar-hover: #efede7;
-  --color-sidebar-selected: #e5eff0;
-  --color-sidebar-text: #4e4c45;
-  --color-sidebar-muted: #676258;
+  --color-sidebar: #faf9f5;
+  --color-sidebar-line: #e9e5da;
+  --color-sidebar-hover: #f1efe7;
+  --color-sidebar-selected: #e9e6db;
+  --color-sidebar-text: #3f3d36;
+  --color-sidebar-muted: #6c675b;
   --color-line: #dbe6ea;
   --color-ink: #0e2a33;
   --color-muted: #52707a;
@@ -80,9 +49,10 @@
 
   --shadow-float: none;
 
-  --font-sans: "Haffer", "Noto Sans Bengali", system-ui, sans-serif;
-  --font-display: "Perfectly Nineties", "Iowan Old Style", Georgia, "Noto Serif Bengali", serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-sans: Georgia, "Noto Sans Bengali", serif;
+  --font-display: Georgia, "Noto Sans Bengali", serif;
+  --font-serif: Georgia, "Noto Sans Bengali", serif;
+  --font-mono: Georgia, "Noto Sans Bengali", serif;
 }
 
 /* Super Admin uses a deeper blue; errors retain their semantic red. */
@@ -112,6 +82,21 @@
     font-size: 15px;
     line-height: 24px;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Page titles use the regular serif weight. */
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-synthesis-weight: none;
+    letter-spacing: -0.01em;
+  }
+
+  /* The Bengali fallback keeps real weights. */
+  :where([lang="bn"]) h1 {
+    font-family: var(--font-sans);
+    font-synthesis-weight: auto;
   }
 
   /* Bangla gets 4 px more line height (PRD NFR-20), set by lang="bn" on <html>. */
@@ -147,14 +132,14 @@
 /* Welcome and setup motion (design.md 7). Soft, short, and removed under
    prefers-reduced-motion by the global rule above. */
 @keyframes rise {
-  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
-  to   { opacity: 1; transform: none; filter: blur(0); }
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes hello {
-  0%   { opacity: 0; transform: translateY(18px) scale(0.98); filter: blur(14px); letter-spacing: 0.04em; }
-  35%  { opacity: 1; transform: none; filter: blur(0); letter-spacing: -0.02em; }
-  78%  { opacity: 1; transform: none; filter: blur(0); }
-  100% { opacity: 0; transform: translateY(-10px); filter: blur(8px); }
+  0%   { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.985); letter-spacing: 0.04em; }
+  35%  { opacity: 1; transform: translate3d(0, 0, 0); letter-spacing: -0.02em; }
+  78%  { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(0, -10px, 0); }
 }
 @keyframes step-forward {
   from { opacity: 0; transform: translateX(28px); }
@@ -199,9 +184,13 @@
 
 /* Brand panel and floating pill (design.md 6). */
 @keyframes panel-in { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@keyframes panel-in-right { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes panel-in-bottom { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes pill-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes float-a { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 .panel-in { animation: panel-in 700ms var(--ease-out-soft) both; }
+.panel-in-right { animation: panel-in-right 700ms var(--ease-out-soft) both; }
+.panel-in-bottom { animation: panel-in-bottom 700ms var(--ease-out-soft) both; }
 .pill-in { animation: none; }
 .float-slow { animation: float-a 7s ease-in-out infinite; }
 .float-slower { animation: float-a 9s ease-in-out 1s infinite; }

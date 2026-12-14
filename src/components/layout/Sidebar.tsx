@@ -128,24 +128,24 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
   const render = (collapsed: boolean, docked: boolean) => (
     <nav aria-label="Main" className="flex h-full flex-col text-sidebar-text">
       <div aria-hidden className={docked ? "h-[38px] shrink-0" : "h-6 shrink-0"} />
-      <div data-sidebar-brand className={`flex shrink-0 items-center pb-5 ${collapsed ? "flex-col justify-center gap-1 px-2" : "gap-2.5 px-5"}`}>
+      <div data-sidebar-brand className={`flex shrink-0 items-center pb-4 ${collapsed ? "flex-col justify-center gap-1.5 px-2" : "gap-2.5 px-5"}`}>
         {brand.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={brand.logoUrl} alt="" className="size-7 shrink-0 rounded-full object-cover" />
         ) : (
-          <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-tint text-xs font-semibold text-brand-strong">{brand.name.charAt(0).toUpperCase()}</span>
+          <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-chip text-[12px] font-semibold text-ink">{brand.name.charAt(0).toUpperCase()}</span>
         )}
-        {!collapsed ? <span className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-ink" title={brand.name}>{brand.name}</span> : null}
+        {!collapsed ? <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold tracking-[-0.01em] text-ink" title={brand.name}>{brand.name}</span> : null}
         {docked ? <button type="button" onClick={toggle} aria-controls="workspace-sidebar" aria-expanded={!collapsed} aria-label={label} title={label}
-          className="grid size-8 shrink-0 place-items-center rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-ink focus-visible:outline-brand">
-          <ToggleIcon size={17} strokeWidth={1.7} aria-hidden />
-        </button> : <button type="button" onClick={() => setDrawerOpen(false)} aria-label={t("sidebar.close")} className="grid size-8 shrink-0 place-items-center rounded-control hover:bg-sidebar-hover focus-visible:outline-brand"><X size={17} aria-hidden /></button>}
+          className="grid size-7 shrink-0 place-items-center rounded-[7px] text-sidebar-muted transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-brand">
+          <ToggleIcon size={16} strokeWidth={1.75} aria-hidden />
+        </button> : <button type="button" onClick={() => setDrawerOpen(false)} aria-label={t("sidebar.close")} className="grid size-7 shrink-0 place-items-center rounded-[7px] text-sidebar-muted transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-brand"><X size={16} aria-hidden /></button>}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4">
         {visibleGroups.map((group, index) => (
-          <section key={group.label} aria-label={t(`nav.group.${group.label.toLowerCase()}`)} className={index ? (collapsed ? "mt-2.5 border-t border-sidebar-line pt-2.5" : "mt-5") : undefined}>
-            {!collapsed && <p aria-hidden className="px-5 pb-1 text-[11px] font-medium text-sidebar-muted">{t(`nav.group.${group.label.toLowerCase()}`)}</p>}
+          <section key={group.label} aria-label={t(`nav.group.${group.label.toLowerCase()}`)} className={index ? (collapsed ? "mt-3 border-t border-sidebar-line pt-3" : "mt-4") : undefined}>
+            {!collapsed && <p aria-hidden className="px-5 pb-1.5 text-[11px] font-medium tracking-[0.03em] text-sidebar-muted">{t(`nav.group.${group.label.toLowerCase()}`)}</p>}
             <ul className="grid">
               {group.items.map((item) => {
                 const active = activeItem?.key === item.key;
@@ -153,8 +153,8 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
                 const text = t(`nav.${item.key}`);
                 return <li key={item.key}>
                   <Link href={item.href} onClick={() => setDrawerOpen(false)} aria-current={active ? "page" : undefined} title={collapsed ? text : undefined}
-                    className={`flex h-9 w-full items-center text-[13px] font-normal transition-colors duration-fast focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected text-ink" : "hover:bg-sidebar-hover hover:text-ink"}`}>
-                    <Icon size={17} strokeWidth={1.65} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
+                    className={`flex h-9 w-full items-center text-[13px] font-normal transition-colors duration-fast ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected text-ink" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>
+                    <Icon size={16} strokeWidth={1.7} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
                     <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{text}</span>
                   </Link>
                 </li>;
@@ -170,12 +170,12 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
 
   return <>
     <button type="button" aria-label={t("sidebar.menu")} aria-controls="workspace-drawer" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}
-      className="fixed left-3 top-8 z-30 grid size-9 place-items-center rounded-control border border-sidebar-line bg-sidebar text-ink hover:bg-sidebar-hover focus-visible:outline-brand md:hidden">
+      className="fixed left-3 top-8 z-30 grid size-9 place-items-center rounded-[9px] border border-sidebar-line bg-sidebar text-ink transition-colors duration-fast hover:bg-sidebar-hover focus-visible:outline-brand md:hidden">
       <Menu size={18} aria-hidden />
     </button>
     <dialog id="workspace-drawer" ref={drawer} aria-label={t("sidebar.menu")} onClose={() => setDrawerOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) setDrawerOpen(false); }}
       className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none bg-transparent p-0 backdrop:bg-ink/25 md:hidden">
-      <aside className="h-full w-[min(260px,85vw)] border-r border-sidebar-line bg-sidebar">{render(false, false)}</aside>
+      <aside className="h-full w-[min(268px,85vw)] bg-sidebar shadow-float">{render(false, false)}</aside>
     </dialog>
     <aside id="workspace-sidebar" data-collapsed={storedCollapsed} className={`relative z-20 hidden shrink-0 border-r border-sidebar-line bg-sidebar transition-[width] duration-base ease-out-soft motion-reduce:transition-none md:block ${storedCollapsed ? "w-16" : "w-60"}`}>
       {render(storedCollapsed, true)}

@@ -1,16 +1,26 @@
 # Fonts
 
-Typefaces as used by Micro (micro.so and the Micro AI product):
+The app now bundles its typefaces through Fontsource, so they are installed with
+`npm install`, built into the app, and served locally. The desktop shell keeps
+working offline and looks the same on macOS, Windows and Linux.
 
-| File | Family | Used for |
+| Family | Package | Used for |
 |---|---|---|
-| `haffer-regular.woff2` (400) | Haffer | Interface and body text |
-| `haffer-semibold.woff2` (600) | Haffer | Labels, headings |
-| `haffer-bold.woff2` (700) | Haffer | Headings |
-| `perfectly-nineties-regular.woff2` (400) | Perfectly Nineties | Display headlines (setup, sign-in) |
+| Inter (variable, 100–900) | `@fontsource-variable/inter` | Interface and body text, labels, tables, buttons |
+| Instrument Serif (400) | `@fontsource/instrument-serif` | Every heading (sign-in and super-admin headlines, page and section titles) |
+| Noto Sans Bengali (400/600/700) | `@fontsource/noto-sans-bengali` | Bangla text, headings included |
 
-Haffer is by Martin Vácha for Displaay Type Foundry; Perfectly Nineties is by Jen Wagner Co. Both are commercial typefaces: buy or confirm a licence that covers a commercial web and desktop app before shipping, then copy the licensed files here under these names.
+The families are wired up in `src/app/globals.css` (`--font-sans`,
+`--font-display`) and imported in `src/app/layout.tsx`.
 
-Until the files exist, the browser uses the fallbacks in `src/app/globals.css` (Noto Sans Bengali, then the system font), so the app still runs.
+## Earlier choice: Haffer and Perfectly Nineties
 
-Do not load fonts from a font service: the desktop app must work offline.
+`design.md` section 4 originally named Haffer and Perfectly Nineties (as used by
+Micro) for these roles. Those files were never added to this folder because they
+are commercial licences, so the app only ever rendered system fallbacks. If the
+licences arrive, copy the licensed files here, restore the `@font-face` blocks in
+`globals.css`, and put those family names at the front of the two tokens. The
+fallback chain in the tokens means nothing breaks in the meantime.
+
+Do not load fonts from a font service at runtime: the desktop app must work
+offline.

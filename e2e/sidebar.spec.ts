@@ -62,8 +62,8 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       expect(await menu.evaluate((button) => document.activeElement === button)).toBe(true);
       await menu.click();
       await drawer.getByRole("button", { name: "Log out", exact: true }).click();
-      await page.waitForURL(`${BASE}/sign-in`);
-      await page.locator("#password").waitFor();
+      await page.waitForURL(`${BASE}/`);
+      await page.getByRole("heading", { name: "Choose a role" }).waitFor();
     } finally { await ctx.close(); }
   });
 
@@ -75,7 +75,7 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       expect(await sidebar.getByRole("link", { name: "Database" }).count()).toBe(0);
       await sidebar.getByRole("button", { name: "Account menu" }).getByText("Software Engineer", { exact: true }).waitFor();
       await sidebar.getByRole("button", { name: "Log out", exact: true }).click();
-      await page.waitForURL(`${BASE}/sign-in`);
+      await page.waitForURL(`${BASE}/`);
     } finally { await ctx.close(); }
   });
 });

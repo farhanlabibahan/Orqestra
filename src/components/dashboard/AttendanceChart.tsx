@@ -1,7 +1,7 @@
 "use client";
 // Attendance over the last working days: a smooth line that draws itself, with a hover
 // readout. The line is the share of staff who checked in; the tooltip adds the late count.
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 type Point = { label: string; full: string; present: number; late: number; pct: number };
 
@@ -12,21 +12,27 @@ const PAD = { l: 36, r: 14, t: 16, b: 30 };
 export function AttendanceChart({ series }: { series: Point[] }) {
   const gid = useId();
   const [active, setActive] = useState<number | null>(null);
-  const has = series.some((s) => s.present > 0);
   const n = series.length;
   const x = (i: number) => PAD.l + (n <= 1 ? 0 : (i * (W - PAD.l - PAD.r)) / (n - 1));
   const y = (pct: number) => PAD.t + ((100 - pct) / 100) * (H - PAD.t - PAD.b);
 
-  const pts = series.map((s, i) => [x(i), y(s.pct)] as const);
-  const line = pts.length
-    ? pts.reduce((d, [px, py], i) => {
-        if (i === 0) return `M${px},${py}`;
-        const [qx, qy] = pts[i - 1];
-        const mx = (qx + px) / 2;
-        return `${d} C${mx},${qy} ${mx},${py} ${px},${py}`;
-      }, "")
-    : "";
-  const area = pts.length ? `${line} L${pts[pts.length - 1][0]},${H - PAD.b} L${pts[0][0]},${H - PAD.b} Z` : "";
+  const { has, line, area } = useMemo(() => {
+    const hasData = series.some((s) => s.present > 0);
+    const pts = series.map((s, i) => [
+      PAD.l + (series.length <= 1 ? 0 : (i * (W - PAD.l - PAD.r)) / (series.length - 1)),
+      PAD.t + ((100 - s.pct) / 100) * (H - PAD.t - PAD.b),
+    ] as const);
+    const linePath = pts.length
+      ? pts.reduce((d, [px, py], i) => {
+          if (i === 0) return `M${px},${py}`;
+          const [qx, qy] = pts[i - 1];
+          const mx = (qx + px) / 2;
+          return `${d} C${mx},${qy} ${mx},${py} ${px},${py}`;
+        }, "")
+      : "";
+    const areaPath = pts.length ? `${linePath} L${pts[pts.length - 1][0]},${H - PAD.b} L${pts[0][0]},${H - PAD.b} Z` : "";
+    return { has: hasData, line: linePath, area: areaPath };
+  }, [series]);
   const a = active !== null ? series[active] : null;
 
   return (

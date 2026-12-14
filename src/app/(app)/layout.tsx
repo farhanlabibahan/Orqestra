@@ -5,18 +5,19 @@ import { QuickActions } from "@/components/dashboard/QuickActions";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { getSignedInUser } from "@/server/current-user";
 import { asLocale } from "@/lib/i18n";
+import { roleTheme } from "@/lib/role-entry";
 import { getOrganisation, isSetupComplete } from "@/server/org/setup";
 
 // Signed-in shell (design.md 6). Full window: no outer margin, no rounded frame,
 // so the app fills the desktop window edge to edge. Before the company is set up,
-// every page goes to /setup; without a session, to /sign-in.
+// every page goes to /setup; without a session, to /.
 // Gated on the database (first-run check), so the route is rendered per request.
 export const instant = false;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await connection();
   const user = await getSignedInUser();
-  if (!user) redirect((await isSetupComplete()) ? "/sign-in" : "/setup");
+  if (!user) redirect((await isSetupComplete()) ? "/" : "/setup");
   const org = await getOrganisation(user.workspace);
   if (!org) redirect("/setup");
 
@@ -29,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <I18nProvider locale={locale}>
-    <div lang={locale} data-role-theme={user.role === "SUPER_ADMIN" ? "super-admin" : undefined} className="flex h-dvh w-full overflow-hidden bg-bg">
+    <div lang={locale} data-role-theme={roleTheme(user.role)} className="flex h-dvh w-full overflow-hidden bg-bg">
       {/* Drag strip for the window title bar area (Tauri, macOS overlay). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
       <Sidebar brand={brand} account={{ name: user.name, email: user.email, role: user.role, designation: user.employee?.title, demo: user.workspace === "demo" }} />

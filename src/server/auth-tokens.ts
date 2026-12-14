@@ -4,6 +4,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { hash } from "bcryptjs";
 import { getEnv } from "@/env";
+import { ROLE_ENTRY } from "@/lib/role-entry";
+import { isRole } from "@/lib/roles";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { recordLogbookEvent } from "@/server/platform/logbook";
@@ -114,4 +116,12 @@ export async function consumeToken(raw: string, password: string): Promise<{ ok:
     await recordLogbookEvent("database.operation_failed");
   }
   return { ok: true };
+}
+
+/** Resolves the role sign-in entrance for a consumed token, or "/" as fallback. */
+export async function tokenEntryHref(raw: string): Promise<string> {
+  const row = await db.loginToken.findUnique({ where: { tokenHash: hashToken(raw) }, select: { userId: true } });
+  if (!row?.userId) return "/";
+  const user = await db.user.findUnique({ where: { id: row.userId }, select: { role: true } });
+  return user && isRole(user.role) ? ROLE_ENTRY[user.role].href : "/";
 }
