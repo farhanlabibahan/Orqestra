@@ -8,6 +8,7 @@ import { isRole, type RoleName } from "@/lib/roles";
 import { getWorkspace, type Workspace } from "@/server/workspace";
 
 export const SESSION_COOKIE = "orq_session_v2";
+const sessionCookie = () => process.env.NODE_ENV === "development" && process.env.ORQESTRA_DEV_LOGIN === "1" ? "orq_dev_session_v2" : SESSION_COOKIE;
 export const SESSION_HOURS = 12;
 
 export type SessionPayload = { uid: string; role: RoleName; locale: string; ws: Workspace; exp: number };
@@ -40,7 +41,7 @@ export function verifySession(token: string | undefined, secret: string, now = D
 export async function startSession(user: { id: string; role: RoleName; locale: string }): Promise<void> {
   const exp = Date.now() + SESSION_HOURS * 3600 * 1000;
   const token = signSession({ uid: user.id, role: user.role, locale: user.locale, ws: getWorkspace(), exp }, getEnv().AUTH_SECRET);
-  (await cookies()).set(SESSION_COOKIE, token, {
+  (await cookies()).set(sessionCookie(), token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -50,13 +51,13 @@ export async function startSession(user: { id: string; role: RoleName; locale: s
 }
 
 export async function endSession(): Promise<void> {
-  (await cookies()).delete(SESSION_COOKIE);
+  (await cookies()).delete(sessionCookie());
 }
 
 /** The current session, or null. A session made in the other workspace does not count. */
 export async function readSession(): Promise<SessionPayload | null> {
   try {
-    const token = (await cookies()).get(SESSION_COOKIE)?.value;
+    const token = (await cookies()).get(sessionCookie())?.value;
     const p = verifySession(token, getEnv().AUTH_SECRET);
     return p && p.ws === getWorkspace() ? p : null;
   } catch {
