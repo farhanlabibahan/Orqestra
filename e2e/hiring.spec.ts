@@ -22,7 +22,7 @@ async function signedIn(browser: Browser, email: string): Promise<{ ctx: Browser
   await page.fill("#email", email);
   await page.fill("#password", PASSWORD);
   await page.click('button[type="submit"]');
-  await page.waitForURL("**/dashboard", { timeout: 60_000 });
+  await page.waitForURL(/\/(dashboard|portal)$/, { timeout: 60_000 });
   return { ctx, page };
 }
 

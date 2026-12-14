@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { AiUnavailable } from "@/server/ai/client";
 import { EvidenceError, evaluateApplication, verifyCriterion } from "@/server/evidence";
 import { Forbidden, requireRole } from "@/server/guard";
@@ -26,9 +25,9 @@ async function guarded<T>(fn: () => Promise<T>): Promise<T | typeof NO_ACCESS | 
   }
 }
 
-export async function createJobAction(input: JobInput): Promise<{ ok: false; error: string }> {
+export async function createJobAction(input: JobInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const r = await guarded(() => createJob(input));
-  if (r.ok) { revalidatePath("/hiring"); redirect("/hiring"); }
+  if (r.ok) revalidatePath("/hiring");
   return r;
 }
 
