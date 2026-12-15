@@ -4,7 +4,7 @@
 import { execSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { openSync, readFileSync } from "node:fs";
+import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { hash } from "bcryptjs";
 import { resolve } from "node:path";
 import pg from "pg";
@@ -24,6 +24,12 @@ function envValue(name: string): string | undefined {
 }
 
 async function main() {
+  // Refuse to run against a server already listening on the configured test port.
+  await new Promise<void>((done, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(PORT, "127.0.0.1", () => probe.close((error) => error ? reject(error) : done()));
+  });
   const real = envValue("DATABASE_URL");
   if (!real) throw new Error("DATABASE_URL is not set (copy .env.example to .env)");
   const name = `orqestra_e2e_${Date.now()}`;
@@ -43,8 +49,13 @@ async function main() {
   let code = 1;
   try {
     // A local OpenID Connect provider that signs in farzana.yeasmin, so the single sign-on button can be tested.
-    provider = await startTestProvider({ email: "farzana.yeasmin@brightwave.example", clientId: "orqestra", clientSecret: "test-secret", port: 4010 });
-    const env = { ...process.env, OIDC_ISSUER: provider.issuer, OIDC_CLIENT_ID: "orqestra", OIDC_CLIENT_SECRET: "test-secret", OIDC_NAME: "Test SSO", APP_URL: `http://localhost:${PORT}`, DATABASE_URL: url.toString(), NEXT_DIST_DIR: ".next-e2e", STORAGE_DIR: `/tmp/${name}` };
+    provider = await startTestProvider({ email: "farzana.yeasmin@brightwave.example", clientId: "orqestra", clientSecret: "test-secret", port: 0 });
+    const distDir = `.next-e2e-${name}`;
+    const configDir = `.next-e2e-config-${name}`;
+    mkdirSync(configDir);
+    const testTsconfig = `${configDir}/tsconfig.json`;
+    writeFileSync(testTsconfig, JSON.stringify({ extends: "../tsconfig.json" }));
+    const env = { ...process.env, OIDC_ISSUER: provider.issuer, OIDC_CLIENT_ID: "orqestra", OIDC_CLIENT_SECRET: "test-secret", OIDC_NAME: "Test SSO", APP_URL: `http://127.0.0.1:${PORT}`, DATABASE_URL: url.toString(), NEXT_DIST_DIR: distDir, ORQESTRA_E2E_TSCONFIG: testTsconfig, STORAGE_DIR: `/tmp/${name}` };
     const e2eSetup: Record<string, string> = {};
     if (process.env.E2E_EMPTY === "1") {
       await c.query(`create database "${officeName}"`);
@@ -68,14 +79,21 @@ async function main() {
       } finally { await client.$disconnect(); }
     }
 
-    server = spawn(process.execPath, [resolve("node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1", "-p", String(PORT)], { env: { ...env, ORQESTRA_LOCAL_SETUP: "1" }, stdio: ["ignore", openSync("/tmp/e2e-server.log", "w"), openSync("/tmp/e2e-server.log", "a")] });
-    const base = `http://localhost:${PORT}`;
+    const logDir = mkdtempSync(`/tmp/${name}-log-`);
+    const logPath = `${logDir}/server.log`;
+    const logFd = openSync(logPath, "wx");
+    server = spawn(process.execPath, [resolve("node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1", "-p", String(PORT)], { env: { ...env, ORQESTRA_LOCAL_SETUP: "1" }, stdio: ["ignore", logFd, logFd] });
+    closeSync(logFd);
+    const base = `http://127.0.0.1:${PORT}`;
+    let ready = false;
     for (let i = 0; i < 120; i++) {
+      if (server.exitCode !== null || server.signalCode !== null) throw new Error(`E2E server exited; see ${logPath}`);
       try {
-        if ((await fetch(`${base}/api/health`)).ok) break;
+        if ((await fetch(`${base}/api/health`)).ok) { ready = true; break; }
       } catch {}
       await new Promise((r) => setTimeout(r, 1000));
     }
+    if (!ready) throw new Error(`E2E server did not become healthy; see ${logPath}`);
     try {
       // Asynchronous on purpose: the test OpenID provider lives in this process and must keep answering requests.
       code = await new Promise<number>((resolve) => {
@@ -109,7 +127,7 @@ async function main() {
     if (createdOffice) await c.query(`drop database if exists "${officeName}" with (force)`);
     await c.query(`drop database if exists "${name}" with (force)`);
     await c.end();
-    execSync("rm -rf .next-e2e");
+    // The unique build directory and logs are retained for diagnosis; they are ignored by Git.
   }
   process.exit(code);
 }

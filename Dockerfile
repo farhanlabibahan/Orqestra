@@ -46,7 +46,9 @@ COPY --from=build --chown=orqestra:orqestra /app/public ./public
 COPY --from=build --chown=orqestra:orqestra /app/next.config.ts ./next.config.ts
 COPY --from=build --chown=orqestra:orqestra /app/prisma ./prisma
 COPY --from=build --chown=orqestra:orqestra /app/prisma.config.ts ./prisma.config.ts
-COPY --from=build --chown=orqestra:orqestra /app/src/content ./src/content
+COPY --from=build --chown=orqestra:orqestra /app/tsconfig.json ./tsconfig.json
+# Prisma configuration and the documented optional seed command import application source.
+COPY --from=build --chown=orqestra:orqestra /app/src ./src
 # The model card reads the newest evaluation results at request time.
 COPY --from=build --chown=orqestra:orqestra /app/evals/results ./evals/results
 VOLUME ["/data/storage"]

@@ -2,17 +2,20 @@ import Link from "next/link";
 import { Briefcase, Plus } from "lucide-react";
 import { connection } from "next/server";
 import { Card } from "@/components/ui/Card";
+import { ScrollableTable } from "@/components/ui/ScrollableTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { linkButtonCls } from "@/components/hiring/fields";
 import { JobStatusPill } from "@/components/hiring/StageChip";
 import { orRedirect } from "@/server/hiring/access";
 import { formatDhaka } from "@/server/hiring/format";
 import { listJobs, WORK_MODE_LABEL } from "@/server/hiring/jobs";
+import { getT } from "@/server/i18n";
 
 export const instant = false;
 
 export default async function Page() {
   await connection();
+  const t = await getT();
   const jobs = await orRedirect(() => listJobs());
 
   return (
@@ -31,6 +34,7 @@ export default async function Page() {
         </Card>
       ) : (
         <Card className="p-0">
+          <ScrollableTable label={t("table.jobs")} hint={t("table.scroll_hint")}>
           <table className="w-full text-left text-[15px]">
             <thead>
               <tr className="border-b border-line text-[13px] text-muted">
@@ -56,6 +60,7 @@ export default async function Page() {
               ))}
             </tbody>
           </table>
+          </ScrollableTable>
         </Card>
       )}
     </div>

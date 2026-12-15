@@ -31,7 +31,7 @@ export async function quickSignIn(form: FormData) {
   if (!isRole(role)) notFound();
   const user = await dbForWorkspace("real").user.findUnique({
     where: { email: accounts[role], role, active: true, onboardingPending: false },
-    select: { id: true, role: true, locale: true },
+    select: { id: true, role: true, locale: true, authVersion: true },
   });
   if (!user) notFound();
   await startSession(user);

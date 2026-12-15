@@ -34,6 +34,7 @@ export default async function MyTasksPage() {
           {task.dueOn ? <span className="text-sm text-muted">{fmtDate(task.dueOn.toISOString().slice(0, 10), undefined, locale)}</span> : null}
         </li>)}
       </ul> : <p className="text-muted">{t("portal.no_tasks")}</p>}</Card>
+      <Link href="/portal/interviews" className="text-sm text-brand-strong underline">My interviews</Link>
     </div>
   );
 }

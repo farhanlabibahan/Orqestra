@@ -31,7 +31,7 @@ describe.skipIf(!url)("agent versions with a test database", () => {
   it("only accepts authorized, catalog-valid drafts and stores version metadata", async () => {
     requireRole.mockRejectedValueOnce(new Error("role"));
     await expect(createDraftVersion(draft)).rejects.toThrow("role");
-    requireRole.mockResolvedValue({ id: "test-author", role: "ADMIN", locale: "en" });
+    requireRole.mockResolvedValue({ id: "test-author", role: "SUPER_ADMIN", locale: "en" });
     await expect(createDraftVersion({ ...draft, spec: { ...HANDOVER_SPEC, conditions: [
       { field: "candidate.email", op: "eq", value: "hidden" },
     ] } })).rejects.toThrow("is not a field");
@@ -39,7 +39,7 @@ describe.skipIf(!url)("agent versions with a test database", () => {
     const first = await createDraftVersion(draft);
     expect(first.number).toBe(1);
     expect(first.request).toBe(draft.request);
-    expect(requireRole).toHaveBeenCalledWith("SUPER_ADMIN", "ADMIN");
+    expect(requireRole).toHaveBeenCalledWith("SUPER_ADMIN");
     expect(readVersionDetails(first.assumptions, "fallback")).toMatchObject({
       authorId: "test-author", promptVersion: draft.promptVersion, assumptions: draft.assumptions,
     });
@@ -53,11 +53,11 @@ describe.skipIf(!url)("agent versions with a test database", () => {
 
   it("requires a different reviewer and a recent successful dry run of the exact draft", async () => {
     const [author, reviewer] = await Promise.all([
-      db.user.create({ data: { email: `version-author-${crypto.randomUUID()}@test.invalid`, role: "ADMIN", name: "Version author" } }),
-      db.user.create({ data: { email: `version-reviewer-${crypto.randomUUID()}@test.invalid`, role: "ADMIN", name: "Version reviewer" } }),
+      db.user.create({ data: { email: `version-author-${crypto.randomUUID()}@test.invalid`, role: "SUPER_ADMIN", name: "Version author" } }),
+      db.user.create({ data: { email: `version-reviewer-${crypto.randomUUID()}@test.invalid`, role: "SUPER_ADMIN", name: "Version reviewer" } }),
     ]);
-    const asAuthor = () => requireRole.mockResolvedValue({ id: author.id, role: "ADMIN", locale: "en" });
-    const asReviewer = () => requireRole.mockResolvedValue({ id: reviewer.id, role: "ADMIN", locale: "en" });
+    const asAuthor = () => requireRole.mockResolvedValue({ id: author.id, role: "SUPER_ADMIN", locale: "en" });
+    const asReviewer = () => requireRole.mockResolvedValue({ id: reviewer.id, role: "SUPER_ADMIN", locale: "en" });
     asAuthor();
     const first = await createDraftVersion(draft);
     const version = await createDraftVersion(draft, first.agentId);
@@ -97,7 +97,7 @@ describe.skipIf(!url)("agent versions with a test database", () => {
   });
 
   it("keeps proposals while pausing execution and resumes the published version", async () => {
-    requireRole.mockResolvedValue({ id: "test-author", role: "ADMIN", locale: "en" });
+    requireRole.mockResolvedValue({ id: "test-author", role: "SUPER_ADMIN", locale: "en" });
     const version = await createDraftVersion(draft);
     await expect(setAgentPaused(version.agentId, false)).rejects.toThrow("published agent");
     await db.agentVersion.update({ where: { id: version.id }, data: { publishedAt: new Date() } });
@@ -117,7 +117,7 @@ describe.skipIf(!url)("agent versions with a test database", () => {
   });
 
   it("seeds both built-ins exactly once, protects them from edits, and supports copying", async () => {
-    requireRole.mockResolvedValue({ id: "test-author", role: "ADMIN", locale: "en" });
+    requireRole.mockResolvedValue({ id: "test-author", role: "SUPER_ADMIN", locale: "en" });
     await seedAgents(db);
     await seedAgents(db);
     const rows = await db.agentDefinition.findMany({

@@ -38,16 +38,18 @@ function world(stage = "OFFER") {
         const { approvers } = payload as { approvers: string[] };
         offer.approvals = approvers.map((approverId, i) => ({ id: `ap${i + 1}`, approverId, state: "PENDING", note: null }));
       }
-      if (extra === "reject") offer.approvals.forEach((a) => a.state === "PENDING" && (a.state = "CANCELLED"));
       if (extra === "accept" && app.stage === "OFFER") app.stage = "HIRED";
       return true;
     },
     eligibleApprovers: async () => people.filter((p) => p.role === "ADMIN" || p.role === "SUPER_ADMIN"),
-    decide: async (id, state, note) => {
+    decide: async (_offerId, id, state, note) => {
       const a = offer?.approvals.find((x) => x.id === id && x.state === "PENDING");
       if (!a) return false;
       Object.assign(a, { state, note });
-      return true;
+      const next = outcome(offer!.approvals);
+      if (next) offer!.state = next;
+      if (next === "DRAFT") offer!.approvals.forEach((approval) => { if (approval.state === "PENDING") approval.state = "CANCELLED"; });
+      return { next };
     },
   };
   return { app, get offer() { return offer; }, deps: { store, emit: vi.fn(async () => null) } };

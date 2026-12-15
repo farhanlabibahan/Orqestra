@@ -4,17 +4,20 @@ import { connection } from "next/server";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { allowed } from "@/server/page-access";
 import { Card } from "@/components/ui/Card";
+import { ScrollableTable } from "@/components/ui/ScrollableTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
 import { can } from "@/lib/roles";
 import { getSignedInUser } from "@/server/current-user";
 import { listDepartments, searchEmployees } from "@/server/hr/employees";
+import { getT } from "@/server/i18n";
 
 export const instant = false;
 
 export default async function EmployeesPage({ searchParams }: { searchParams: Promise<{ q?: string; dept?: string; page?: string }> }) {
   await connection();
   if (!(await allowed("employees.list_reports"))) return <NoAccess />;
+  const t = await getT();
   const { q = "", dept = "", page: pageParam } = await searchParams;
   const user = await getSignedInUser();
   const canManage = can("users.invite", user?.role);
@@ -46,7 +49,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
         {rows.length === 0 ? (
           <p className="text-muted">{data.total === 0 ? "No employees yet." : "No one matches that search."}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <ScrollableTable label={t("table.employees")} hint={t("table.scroll_hint")}>
             <table className="w-full text-left text-[15px]">
               <thead className="text-[13px] text-muted">
                 <tr><th className="pb-2 font-medium">Name</th><th className="pb-2 font-medium">Title</th><th className="hidden pb-2 font-medium md:table-cell">Department</th><th className="hidden pb-2 font-medium lg:table-cell">Manager</th><th className="pb-2 font-medium">Status</th></tr>
@@ -63,7 +66,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollableTable>
         )}
         <div className="mt-4 flex items-center justify-between text-[13px] text-muted">
           <span className="tabular-nums">{data.matched} of {data.total} · page {data.page} of {data.pages}</span>

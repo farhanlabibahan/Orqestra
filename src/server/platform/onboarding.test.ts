@@ -4,7 +4,7 @@ import { createEmployee, resendInvite, setActive } from "@/server/hr/employees";
 const deps = vi.hoisted(() => ({
   db: { $transaction: vi.fn(), user: { findUnique: vi.fn() }, employee: { findUnique: vi.fn() } },
   tx: { user: { create: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-    employee: { create: vi.fn() }, application: { findUnique: vi.fn() }, loginToken: { updateMany: vi.fn() } },
+    employee: { create: vi.fn() }, application: { findUnique: vi.fn() }, loginToken: { updateMany: vi.fn() }, authSession: { updateMany: vi.fn() } },
   role: vi.fn(), token: vi.fn(), mail: vi.fn(), log: vi.fn(),
 }));
 vi.mock("@/server/db", () => ({ db: deps.db }));
@@ -94,7 +94,7 @@ describe("company account provisioning", () => {
     deps.db.user.findUnique.mockResolvedValue({ role: "EMPLOYEE", onboardingPending: true });
     deps.tx.user.updateMany.mockResolvedValue({ count: 1 });
     await setActive("new-user", false);
-    expect(deps.tx.user.updateMany).toHaveBeenCalledWith({ where: { id: "new-user", role: { not: "SUPER_ADMIN" } }, data: { active: false, onboardingPending: false } });
+    expect(deps.tx.user.updateMany).toHaveBeenCalledWith({ where: { id: "new-user", role: { not: "SUPER_ADMIN" } }, data: { active: false, onboardingPending: false, authVersion: { increment: 1 } } });
     expect(deps.tx.loginToken.updateMany).toHaveBeenCalledWith({
       where: { userId: "new-user", kind: { in: ["INVITE", "RESET"] }, usedAt: null }, data: { usedAt: expect.any(Date) },
     });

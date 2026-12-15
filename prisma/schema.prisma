@@ -127,6 +127,7 @@ model User {
   email        String    @unique
   name         String
   passwordHash            String?
+  authVersion             Int       @default(0)
   onboardingPending       Boolean   @default(false)
   onboardingEmail         String?
   onboardingApplicationId String?   @unique
@@ -137,6 +138,33 @@ model User {
   createdAt    DateTime  @default(now())
   employee     Employee?
   events       Event[]
+  sessions     AuthSession[]
+  oidcIdentities OidcIdentity[]
+}
+
+model AuthSession {
+  tokenHash   String   @id
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authVersion Int
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OidcIdentity {
+  id        String   @id @default(cuid())
+  issuer    String
+  subject   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([issuer, subject])
+  @@unique([userId, issuer])
 }
 
 model Department {
@@ -221,6 +249,8 @@ model ExitCase {
   reasonCode     String // resignation | end_of_contract | other
   state          TaskState  @default(OPEN)
   createdAt      DateTime   @default(now())
+  closedAt       DateTime?
+  legacyRetentionAnchorAt DateTime?
   tasks          ExitTask[]
 }
 
@@ -309,6 +339,16 @@ model DocumentChunk {
   @@index([applicationId])
 }
 
+// Durable file-removal work survives a failed storage operation after anonymisation.
+model PendingFileDeletion {
+  id          String   @id @default(cuid())
+  candidateId String
+  storageKey  String
+  createdAt   DateTime @default(now())
+
+  @@unique([candidateId, storageKey])
+}
+
 model ConsentRecord {
   id            String      @id @default(cuid())
   applicationId String
@@ -352,6 +392,10 @@ model Interview {
   interviewerIds String[]
   mode           String      @default("video")
   notes          String?     @db.Text
+  requestId      String?     @unique
+  meetingDetails String?     @db.Text
+  mailStatus     String?
+  mailAttemptAt  DateTime?
 }
 
 model Offer {

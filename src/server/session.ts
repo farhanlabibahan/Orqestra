@@ -1,27 +1,26 @@
-// Signed session cookie (Plan 5.1). Owner: Person A.
-// The cookie holds the user id, role, locale, workspace and expiry, signed with
-// HMAC-SHA256 using AUTH_SECRET. It is httpOnly and lasts 12 hours.
-import { createHmac, timingSafeEqual } from "node:crypto";
+// Revocable, signed 12-hour sessions. Only a hash of the random session ID is stored.
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { getEnv } from "@/env";
 import { isRole, type RoleName } from "@/lib/roles";
-import { getWorkspace, type Workspace } from "@/server/workspace";
+import { dbForWorkspace } from "@/server/db";
+import { demoEnabled, getWorkspace, type Workspace } from "@/server/workspace";
+import type { PrismaClient } from "@prisma/client";
 
-export const SESSION_COOKIE = "orq_session_v2";
-const sessionCookie = () => process.env.NODE_ENV === "development" && process.env.ORQESTRA_DEV_LOGIN === "1" ? "orq_dev_session_v2" : SESSION_COOKIE;
+export const SESSION_COOKIE = "orq_session_v3";
+const sessionCookie = () => process.env.NODE_ENV === "development" && process.env.ORQESTRA_DEV_LOGIN === "1" ? "orq_dev_session_v3" : SESSION_COOKIE;
 export const SESSION_HOURS = 12;
-
-export type SessionPayload = { uid: string; role: RoleName; locale: string; ws: Workspace; exp: number };
-
+export type SessionPayload = { uid: string; role: RoleName; locale: string; ws: Workspace; exp: number; sid: string; version: number };
+export type SessionUser = { id: string; role: RoleName; locale: string; authVersion: number };
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64url");
 const sign = (body: string, secret: string) => createHmac("sha256", secret).update(body).digest("base64url");
+const sessionHash = (sid: string) => createHash("sha256").update(sid).digest("hex");
 
 export function signSession(p: SessionPayload, secret: string): string {
   const body = b64(JSON.stringify(p));
   return `${body}.${sign(body, secret)}`;
 }
 
-/** Returns the payload when the signature is valid and the session has not expired. */
 export function verifySession(token: string | undefined, secret: string, now = Date.now()): SessionPayload | null {
   if (!token) return null;
   const [body, sig, extra] = token.split(".");
@@ -31,36 +30,62 @@ export function verifySession(token: string | undefined, secret: string, now = D
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   try {
     const p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as SessionPayload;
-    if (!isRole(p.role) || typeof p.uid !== "string" || typeof p.exp !== "number" || p.exp <= now) return null;
+    if (!isRole(p.role) || typeof p.uid !== "string" || !p.uid || typeof p.locale !== "string" ||
+        (p.ws !== "real" && p.ws !== "demo") || !Number.isFinite(p.exp) || p.exp <= now ||
+        typeof p.sid !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(p.sid) || !Number.isSafeInteger(p.version) || p.version < 0) return null;
     return p;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
-export async function startSession(user: { id: string; role: RoleName; locale: string }): Promise<void> {
-  const exp = Date.now() + SESSION_HOURS * 3600 * 1000;
-  const token = signSession({ uid: user.id, role: user.role, locale: user.locale, ws: getWorkspace(), exp }, getEnv().AUTH_SECRET);
-  (await cookies()).set(sessionCookie(), token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_HOURS * 3600,
+/** Issue only if the account still matches the credentials/identity that were verified. */
+export async function issueSession(user: SessionUser, ws: Workspace, secret: string, client: PrismaClient = dbForWorkspace(ws)): Promise<string> {
+  const exp = Date.now() + SESSION_HOURS * 3_600_000;
+  const sid = randomBytes(32).toString("base64url");
+  await client.$transaction(async (tx) => {
+    const current = await tx.user.updateMany({
+      where: { id: user.id, role: user.role, authVersion: user.authVersion, active: true, onboardingPending: false },
+      data: { authVersion: { increment: 0 } },
+    });
+    if (current.count !== 1) throw new Error("Account changed during sign-in");
+    await tx.authSession.deleteMany({ where: { userId: user.id, expiresAt: { lte: new Date() } } });
+    await tx.authSession.create({ data: { tokenHash: sessionHash(sid), userId: user.id, authVersion: user.authVersion, expiresAt: new Date(exp) } });
   });
+  return signSession({ uid: user.id, role: user.role, locale: user.locale, ws, exp, sid, version: user.authVersion }, secret);
 }
 
-export async function endSession(): Promise<void> {
-  (await cookies()).delete(sessionCookie());
+async function setCookie(token: string, maxAge: number) {
+  (await cookies()).set(sessionCookie(), token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge });
 }
 
-/** The current session, or null. A session made in the other workspace does not count. */
+export async function startSession(user: SessionUser): Promise<void> {
+  await setCookie(await issueSession(user, getWorkspace(), getEnv().AUTH_SECRET), SESSION_HOURS * 3600);
+}
+
 export async function readSession(): Promise<SessionPayload | null> {
   try {
     const token = (await cookies()).get(sessionCookie())?.value;
     const p = verifySession(token, getEnv().AUTH_SECRET);
-    return p && p.ws === getWorkspace() ? p : null;
-  } catch {
-    return null; // outside a request, or the environment is incomplete
-  }
+    if (!p || p.ws !== getWorkspace()) return null;
+    const row = await dbForWorkspace(p.ws).authSession.findUnique({
+      where: { tokenHash: sessionHash(p.sid) },
+      include: { user: { select: { active: true, onboardingPending: true, role: true, authVersion: true } } },
+    });
+    if (!row || row.userId !== p.uid || row.revokedAt || row.expiresAt.getTime() !== p.exp || row.expiresAt.getTime() <= Date.now() ||
+        row.authVersion !== p.version || row.user.authVersion !== p.version || !row.user.active || row.user.onboardingPending || row.user.role !== p.role) return null;
+    return p;
+  } catch { return null; }
+}
+
+export async function updateSessionLocale(locale: string): Promise<void> {
+  const p = await readSession();
+  if (!p) throw new Error("Session unavailable");
+  await setCookie(signSession({ ...p, locale }, getEnv().AUTH_SECRET), Math.max(0, Math.floor((p.exp - Date.now()) / 1000)));
+}
+
+export async function endSession(): Promise<void> {
+  const jar = await cookies();
+  const p = verifySession(jar.get(sessionCookie())?.value, getEnv().AUTH_SECRET);
+  try {
+    if (p && (p.ws === "real" || demoEnabled())) await dbForWorkspace(p.ws).authSession.updateMany({ where: { tokenHash: sessionHash(p.sid), userId: p.uid, revokedAt: null }, data: { revokedAt: new Date() } });
+  } finally { jar.delete(sessionCookie()); }
 }

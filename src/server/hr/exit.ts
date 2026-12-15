@@ -61,11 +61,15 @@ const dbStore: ExitStore = {
   // This is the only place an employee becomes EXITED (FR-M5-05). The user row stays; sign-in is blocked by active = false.
   finishCase: async (caseId, employeeId, endDate) => {
     const emp = await db.employee.findUniqueOrThrow({ where: { id: employeeId }, select: { userId: true } });
-    await db.$transaction([
-      db.exitCase.update({ where: { id: caseId }, data: { state: "DONE" } }),
-      db.employee.update({ where: { id: employeeId }, data: { status: "EXITED", endDate: asDate(endDate) } }),
-      db.user.update({ where: { id: emp.userId }, data: { active: false } }),
-    ]);
+    await db.$transaction(async (tx) => {
+      const closed = await tx.exitCase.updateMany({ where: { id: caseId, employeeId, state: "OPEN" }, data: { state: "DONE" } });
+      if (!closed.count) throw new ExitError("This exit case is no longer open.");
+      await tx.employee.update({ where: { id: employeeId }, data: { status: "EXITED", endDate: asDate(endDate) } });
+      await tx.user.update({ where: { id: emp.userId }, data: { active: false, authVersion: { increment: 1 } } });
+      await tx.authSession.updateMany({ where: { userId: emp.userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      // Capture the anchor after potentially waiting on row locks, immediately before commit.
+      await tx.exitCase.update({ where: { id: caseId }, data: { closedAt: new Date(), legacyRetentionAnchorAt: null } });
+    });
   },
 };
 

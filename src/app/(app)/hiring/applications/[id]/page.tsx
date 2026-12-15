@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { AlertTriangle, FileText } from "lucide-react";
 import { EvidencePanel } from "@/components/hiring/EvidencePanel";
 import { InterviewForm } from "@/components/hiring/InterviewForm";
+import { RetryInterviewEmail } from "@/components/hiring/RetryInterviewEmail";
 import { KanbanStageMove } from "@/components/hiring/KanbanStageMove";
 import { OfferPanel } from "@/components/hiring/OfferPanel";
 import { PortalLinkButton } from "@/components/hiring/PortalLinkButton";
@@ -116,13 +117,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ) : (
           <ul className="space-y-2">
             {interviews.map((iv) => (
-              <li key={iv.id} className="flex flex-wrap items-center justify-between gap-3 text-[15px] text-ink">
+              <li key={iv.id} className="space-y-2 text-[15px] text-ink">
                 <span>
                   {formatDhaka(iv.scheduledAt, true)} · {MODE_LABEL[iv.mode as keyof typeof MODE_LABEL] ?? iv.mode} · {iv.interviewers.join(", ")}
                 </span>
                 {canEdit || (user?.id && iv.interviewerIds.includes(user!.id)) ? (
                   <a href={`/api/interviews/${iv.id}/ics`} className="text-[14px] text-brand-strong underline">Add to calendar (.ics)</a>
                 ) : null}
+                {iv.meetingDetails ? <p>Meeting details: {iv.meetingDetails}</p> : null}
+                <p className="text-sm text-muted">Feedback: {iv.feedback.map((f) => `${f.name} — ${f.submitted ? "submitted" : "awaiting scorecard"}`).join(", ")}</p>
+                <p className="text-sm text-muted">Candidate email: {iv.mailStatus === "SENT" ? "accepted by mail server" : iv.mailStatus === null ? "not tracked for this older interview" : iv.mailStatus === "SENDING" ? "attempt in progress or awaiting retry" : "not confirmed"}</p>
+                {canEdit && iv.mailStatus && iv.mailStatus !== "SENT" ? <RetryInterviewEmail interviewId={iv.id} applicationId={app.id} /> : null}
               </li>
             ))}
           </ul>

@@ -28,7 +28,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       jobTitle: iv.application.job.title,
       organiser: org?.name ?? "Orqestra",
       attendee: me ?? undefined,
-      appUrl: base ? `${base}/hiring/applications/${iv.application.id}` : undefined,
+      appUrl: base ? `${base}${team ? `/hiring/applications/${iv.application.id}` : `/portal/interviews/${iv.id}`}` : undefined,
     });
     return new Response(body, {
       headers: {

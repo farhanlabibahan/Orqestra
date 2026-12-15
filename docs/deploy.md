@@ -23,6 +23,8 @@ What runs:
 
 Add `--profile mail` to also start MailHog (inbox on http://localhost:8025, set `SMTP_URL=smtp://mailhog:1025`).
 
+MailHog is a test service: protect its published ports or bind them to loopback, and do not send real personal data to it. Compose passes `SMTP_URL`, `MAIL_FROM`, and the four `OIDC_*` settings to the app when supplied. OIDC requires a provider address reachable by both the user's browser and the app container.
+
 The image runs `next start` as a non-root user. `next.config.ts` has no `output: "standalone"` yet, so the image is larger than it needs to be.
 
 ## Back up and restore
@@ -33,7 +35,7 @@ deploy/backup.sh /var/backups/orqestra       # gzip'd pg_dump, keeps 14 days (KE
 gunzip -c /var/backups/orqestra/orqestra-<stamp>.sql.gz | docker compose exec -T db psql -U orqestra -d orqestra
 ```
 
-The dump uses `--clean --if-exists`, so it restores over an existing database.
+The backup script requires Bash, fails if `pg_dump` or compression fails, and removes a partial output file on exit. The dump uses `--clean --if-exists`, so it restores over an existing database; restore only to the intended database.
 
 The restore line was tested on 11 Dec 2026 with PostgreSQL 16 outside Docker. Row counts matched for users, employees, attendance, applications, evaluations and events, and a second restore over the same database gave no errors. Repeat the test once through `docker compose exec` on the deploy machine.
 
@@ -51,11 +53,21 @@ Each tenant has its own compose project, database volume and storage volume. `te
 
 Use a managed PostgreSQL and any Node 22 host. Set the variables below, then run `npm ci && npx prisma migrate deploy && npm run build && npm start`. Schedule `curl -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/agents` every 5 minutes with the host's scheduler. For data that must stay in Bangladesh, use Docker on a local host.
 
+### Exit retention migration
+
+Before deploying migration `20261215030000_exit_retention_anchor`, stop scheduled/manual retention and pause exit-case writes. Apply the migration and deploy the updated app to every instance before resuming either operation; older app versions use the unsafe last-working-day rule. New closures record their actual closure time. Existing closed cases receive a separate migration-time retention anchor, not a claimed historical closure time, and are kept for at least the full retention period from migration. Closed cases with neither timestamp are retained until explicitly reviewed. Audit events are not deleted. Rolling back to old application code makes retention unsafe; keep it disabled until a safe version is restored.
+
+### Candidate data-rights migration
+
+Before deploying `20261215040000_pending_file_deletion`, pause scheduled and manual retention, consent withdrawals, and manual candidate anonymisation. Apply the migration and deploy the updated app to every instance before resuming: older code ignores the seven-day withdrawal grace period and cannot retry queued file deletions. Resume the scheduler so pending deletions are retried. Rolling back to older application code requires pausing these operations again; do not drop the pending-deletion table while it contains work. File keys already lost by earlier failed deletions cannot be reconstructed by this migration and require separate investigation.
+
 ## Clean-machine test (FR-M12-05)
 
 | Date | Person (did not write this page) | Machine | Time from clone to sign-in | Problems found |
 | --- | --- | --- | --- | --- |
 | not done yet | | | | |
+
+An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration, health, cron, local storage persistence, MailHog delivery, and a backup restored into a separate disposable database. It used the existing development machine and a test OIDC provider, so it is not the independent clean-machine trial above or validation of a commercial identity provider. The outbound webhook receiver test used an injected loopback transport; public HTTPS delivery remains unverified. See `docs/implementation-progress.md` for results and limits.
 
 ## Environment variables
 
@@ -67,7 +79,7 @@ Use a managed PostgreSQL and any Node 22 host. Set the variables below, then run
 | `APP_URL` | yes | `http://localhost:3000` in Compose | Public address of the app, used in links and emails. |
 | `AI_PROVIDER` | no | `mock` | `mock`, `http`, `anthropic` or `ollama`. `mock` needs no network. |
 | `AI_SERVICE_URL` | with `http` | none | Address of the AI service. Leave unset, not empty, when unused. |
-| `AI_SERVICE_TOKEN` | with `http` | none | Bearer token for the AI service. |
+| `AI_SERVICE_TOKEN` | with `anthropic` | none | Anthropic API key; optional bearer token for HTTP or Ollama services. |
 | `AI_TIMEOUT_MS` | no | `20000` | Time allowed for one AI call. |
 | `AI_MODEL_COMPILE` | no | provider default | Model used to compile agent descriptions. |
 | `AI_MODEL_EVALUATE` | no | provider default | Model used for evidence-checked review. |
@@ -77,9 +89,22 @@ Use a managed PostgreSQL and any Node 22 host. Set the variables below, then run
 | `OIDC_CLIENT_ID` | no | none | Client ID registered with the provider. The redirect address is `APP_URL/api/auth/oidc/callback`. |
 | `OIDC_CLIENT_SECRET` | no | none | Client secret for the provider. |
 | `OIDC_NAME` | no | `Single sign-on` | Label on the sign-in button. |
-| `STORAGE_DRIVER` | no | `local` | `local` stores files on disk. `s3` is not built yet. |
 
-Also read by the app, not in `.env.example`: `STORAGE_DIR` (folder for uploads; Compose sets `/data/storage`, default `./storage`), `POSTGRES_PASSWORD` (Compose only).
+### Session security migration
+
+Before deploying the revocable-session migration, pause sign-ins and drain every old application instance. Apply database migrations, deploy the new application to all instances, and then restore traffic. The new v3 cookie deliberately does not accept v2 sessions, so everyone must sign in again. Avoid a mixed deployment: an old instance can still accept an old cookie while it remains valid. If rolling back to old application code, rotate `AUTH_SECRET` before restoring old instances so previously issued v2 cookies cannot become valid again; this also signs out all current users. Keep the new database tables during rollback and follow the normal backup procedure.
+
+OIDC providers and discovered endpoints must use HTTPS in production. A provider's verified email automatically links its issuer and subject to an existing active account on first sign-in; subsequent sign-ins must match that identity and email. Use only providers trusted to verify company email addresses.
+| `STORAGE_DRIVER` | no | `local` | `local` stores files on disk. `s3` is not built yet. |
+| `STORAGE_DIR` | no | `./storage` | Upload and local configuration directory; Compose sets `/data/storage`. |
+| `MAIL_FROM` | no | `Orqestra <no-reply@orqestra.local>` | Sender for outgoing mail. |
+| `AI_MAX_TOKENS` | no | `4096` | Positive integer output limit for Anthropic. |
+| `DEMO_ENABLED` | no | disabled | Set `1` only for a single-operator local development demo. Production always disables switching. |
+| `DEMO_DATABASE_URL` | no | derived from the configured office database | Separate local demo database connection; use the exact same loopback hostname and port, a distinct database name, and no URL parameters. |
+| `AGENT_STAGE_AGE_DAYS` | no | built-in rules | Overrides agent stage-age rules. |
+| `POSTGRES_PASSWORD` | Compose | development fallback | Password for the bundled PostgreSQL service; generate a unique value for deployment. |
+
+The template is for local Node setup; Compose constructs its own `DATABASE_URL`. Compose only passes the optional variables listed in its `app.environment` section into the container. Test-only controls include `TEST_DATABASE_URL`, `AGENT_TEST_DATABASE_URL`, `E2E_*` and `PW_CHROMIUM_PATH`; use disposable databases for tests. `ORQESTRA_LOCAL_SETUP`, `ORQESTRA_DEV_LOGIN`, and `NEXT_DIST_DIR` are development controls, not production configuration.
 
 CI fails when a variable in `.env.example` is missing from this table.
 
@@ -92,7 +117,7 @@ CI fails when a variable in `.env.example` is missing from this table.
 
 The careers pages (`/careers`, `/careers/<job>`) and the form behind them (`POST /api/careers/apply`) need no sign-in. Check these before you link to them:
 
-1. **Real company only:** set `DEMO_ENABLED=0` on a shared server, so the public pages always show the real company.
+1. **Real company only:** shared and production servers always use the real company. Do not expose a development server with `DEMO_ENABLED=1`; its workspace selection is shared by all sessions. Loopback does not isolate local users or forwarded connections.
 2. **Client address:** the reverse proxy passes the visitor's address in `X-Forwarded-For`. Without it every visitor shares one count of 5 per hour.
 3. **One instance:** the per-IP limit is in memory (see Known limits). With more than one instance, a visitor gets 5 per hour on each.
 4. **Honeypot:** the hidden `website` field is in the form. A filled-in value is refused with a plain message.
@@ -101,3 +126,7 @@ The careers pages (`/careers`, `/careers/<job>`) and the form behind them (`POST
 ## Sign-in throttle
 
 Five failed sign-ins per email and per IP address inside 15 minutes lock further attempts for the rest of the window (FR-M1-05). The counter lives in memory in the app process, which is enough for one deployment. If you run more than one instance, each keeps its own count, so a person could try five times on each. Behind a reverse proxy, pass the client address in `X-Forwarded-For`; without it only the per-email limit applies.
+
+### Interview handoff migration
+
+Apply `20261215060000_interview_handoff` before starting code that uses interview handoffs. Existing interviews retain their content and have no inferred meeting details, request ID or delivery status. Pause application writes during deployment if old and new instances cannot be upgraded together. Keep the additive columns during rollback. Older code does not clear the new meeting-details field during anonymization; before rolling back, disable retention/anonymization until compatible cleanup is in place. No migration backfill contacts candidates or sends email.

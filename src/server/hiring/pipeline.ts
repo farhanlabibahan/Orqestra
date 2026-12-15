@@ -60,7 +60,7 @@ export type MoveStore = {
   update(id: string, from: Stage, to: Stage, reason: string | null, at: Date): Promise<boolean>;
 };
 
-export type MoveResult = { ok: true; stage: Stage } | { ok: false; error: string };
+export type MoveResult = { ok: true; stage: Stage; warning?: string } | { ok: false; error: string };
 
 export async function moveStageWith(
   deps: { store: MoveStore; emit: typeof emitHiring; now?: () => Date },
@@ -98,7 +98,8 @@ export async function moveStage(applicationId: string, stage: string, reason?: s
   if (r.ok) {
     // Candidate email with a fresh portal link (FR-M16-05). Imported here to keep pipeline free of mail at load time.
     const { sendStageEmail } = await import("./mail");
-    await sendStageEmail(applicationId, r.stage, reason);
+    const mail = await sendStageEmail(applicationId, r.stage, reason);
+    if (!mail.sent) return { ...r, warning: "Stage changed, but the candidate email was not sent. Contact the candidate separately." };
   }
   return r;
 }

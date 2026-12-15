@@ -53,7 +53,7 @@ export type ScoreStore = {
   application(id: string): Promise<{ id: string; criterionIds: string[]; interviewerIds: string[] } | null>;
   hasScorecard(applicationId: string, interviewerId: string): Promise<boolean>;
   /** Must refuse a second scorecard by the same interviewer even under a race (returns null then). */
-  create(i: { applicationId: string; interviewerId: string; ratings: Record<string, number>; recommendation: number; notes: string | null }): Promise<{ id: string } | null>;
+  create(i: { applicationId: string; interviewerId: string; ratings: Record<string, number>; recommendation: number; notes: string | null }, actor: Pick<SessionUser, "id" | "role">): Promise<{ id: string } | null>;
 };
 
 export type ScoreResult = { ok: true; id: string } | { ok: false; error: string };
@@ -70,7 +70,7 @@ export async function addScorecardWith(
   const parsed = scorecardInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? SCORE_MSG.missing };
   const app = await deps.store.application(parsed.data.applicationId);
-  if (!app) return { ok: false, error: SCORE_MSG.notFound };
+  if (!app) return { ok: false, error: actor.role === "EMPLOYEE" ? SCORE_MSG.notInterviewer : SCORE_MSG.notFound };
   if (!canScore(actor, app.interviewerIds)) return { ok: false, error: SCORE_MSG.notInterviewer };
   const ratings = checkRatings(app.criterionIds, parsed.data.ratings);
   if (!ratings.ok) return ratings;
@@ -79,7 +79,7 @@ export async function addScorecardWith(
   if (await deps.store.hasScorecard(app.id, actor.id)) return { ok: false, error: SCORE_MSG.duplicate };
   const row = await deps.store.create({
     applicationId: app.id, interviewerId: actor.id, ratings: ratings.ratings, recommendation: rec.data, notes: parsed.data.notes || null,
-  });
+  }, actor);
   if (!row) return { ok: false, error: SCORE_MSG.duplicate };
   await deps.emit(actor.id, "scorecard.added", "Application", app.id, { scorecardId: row.id });
   return { ok: true, id: row.id };
@@ -101,26 +101,38 @@ export const prismaScoreStore: ScoreStore = {
   },
   hasScorecard: async (applicationId, interviewerId) => (await db.scorecard.count({ where: { applicationId, interviewerId } })) > 0,
   // The schema has no unique index here (A's file), so the check and insert share a serializable transaction.
-  create: async (i) => {
+  create: async (i, actor) => {
     try {
       return await db.$transaction(
         async (tx) => {
+          if (actor.role === "EMPLOYEE") {
+            // Lock current assignments while committing, so a concurrent reassignment cannot
+            // revoke this interview between the authorization check and the scorecard insert.
+            const assigned = await tx.$queryRaw<{ id: string }[]>`
+              SELECT id FROM "Interview" WHERE "applicationId" = ${i.applicationId}
+              AND ${actor.id} = ANY("interviewerIds") FOR UPDATE`;
+            if (!assigned.length) return null;
+          }
           const n = await tx.scorecard.count({ where: { applicationId: i.applicationId, interviewerId: i.interviewerId } });
           if (n > 0) return null;
-          return tx.scorecard.create({ data: i, select: { id: true } });
+          const row = await tx.scorecard.create({ data: i, select: { id: true } });
+          await tx.event.create({ data: { actorId: actor.id, verb: "scorecard.added", subjectType: "Application", subjectId: i.applicationId, meta: { scorecardId: row.id } } });
+          return row;
         },
         { isolationLevel: "Serializable" },
       );
-    } catch {
-      return null;
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2034") return null;
+      throw error;
     }
   },
 };
 
-/** Hiring team, and Managers who interview. */
+/** Hiring team or a currently assigned interviewer. */
 export async function addScorecard(input: ScorecardInput): Promise<ScoreResult> {
-  const user = await requireRole("ADMIN", "SUPER_ADMIN");
-  return addScorecardWith({ store: prismaScoreStore, emit: emitHiring }, user, input);
+  const user = await requireRole("EMPLOYEE", "ADMIN", "SUPER_ADMIN");
+  // The production store writes the event in its transaction; injected stores use the helper emitter.
+  return addScorecardWith({ store: prismaScoreStore, emit: async () => null }, user, input);
 }
 
 /** Notes are dropped unless the viewer is on the hiring team or wrote the scorecard. */

@@ -1,9 +1,8 @@
 // Which database the app is using: the real company or the demo company.
 // Owner: Person A. The demo company lives in its own database (<name>_demo), so
-// demo data can never mix with real data. The choice is one switch for the whole
-// server process, which fits the desktop app (one person at a time). A shared
-// multi-user server must set DEMO_ENABLED=0, which pins the app to the real database.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// The choice is one switch for the whole server process. It is available only
+// for explicitly enabled single-operator development; production stays real.
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 export type Workspace = "real" | "demo";
@@ -11,7 +10,7 @@ export type Workspace = "real" | "demo";
 const g = globalThis as unknown as { __orqWorkspace?: Workspace };
 
 export function demoEnabled(): boolean {
-  return process.env.DEMO_ENABLED !== "0";
+  return process.env.NODE_ENV === "development" && process.env.DEMO_ENABLED === "1";
 }
 
 function stateFile(): string {
@@ -22,19 +21,14 @@ function stateFile(): string {
 export function getWorkspace(): Workspace {
   if (!demoEnabled()) return "real";
   if (g.__orqWorkspace) return g.__orqWorkspace;
-  let value: Workspace = "real";
-  try {
-    if (readFileSync(stateFile(), "utf8").trim() === "demo") value = "demo";
-  } catch {
-    // no file yet: real company
-  }
-  g.__orqWorkspace = value;
-  return value;
+  // A previous process's demo selection has not been verified in this process.
+  return (g.__orqWorkspace = "real");
 }
 
 export function setWorkspace(next: Workspace): void {
   const value: Workspace = demoEnabled() ? next : "real";
   g.__orqWorkspace = value;
+  if (!demoEnabled()) return;
   try {
     mkdirSync(path.dirname(stateFile()), { recursive: true });
     writeFileSync(stateFile(), value);

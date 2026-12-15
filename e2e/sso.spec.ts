@@ -1,7 +1,7 @@
 // Single sign-on (FR-M22-01) against the local test provider that `npm run e2e` starts.
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BASE, enabled, launch } from "./helpers";
+import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
 
 describe.skipIf(!enabled)("single sign-on", () => {
   let browser: Browser;
@@ -28,5 +28,23 @@ describe.skipIf(!enabled)("single sign-on", () => {
     await page.goto(`${BASE}/dashboard`);
     expect(new URL(page.url()).pathname).toBe("/");
     await ctx.close();
+  });
+
+  it("rejects a copied session after logout while another session stays valid", async () => {
+    const first = await signedIn(browser, USERS.salesperson);
+    const second = await signedIn(browser, USERS.salesperson);
+    const stolen = (await first.ctx.cookies()).find((cookie) => cookie.name === "orq_session_v3");
+    expect(stolen).toBeDefined();
+    const replay = await browser.newContext();
+    await replay.addCookies([stolen!]);
+    await first.page.getByRole("button", { name: "Account menu" }).click();
+    await first.page.getByRole("button", { name: "Log out", exact: true }).click();
+    await first.page.waitForURL(/\/$/);
+    const replayPage = await replay.newPage();
+    await replayPage.goto(`${BASE}/portal`);
+    expect(new URL(replayPage.url()).pathname).toBe("/");
+    await second.page.goto(`${BASE}/portal`);
+    expect(new URL(second.page.url()).pathname).toBe("/portal");
+    await Promise.all([first.ctx.close(), second.ctx.close(), replay.close()]);
   });
 });

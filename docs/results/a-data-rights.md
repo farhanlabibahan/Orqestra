@@ -4,7 +4,7 @@ PRD rows: FR-M17-01 (export), FR-M17-02 (anonymise), FR-M17-03 (retention job, e
 FR-M17-05 (correction request) is not built: the PRD marks it TBD (OQ-09).
 
 ## Files
-- `src/lib/retention.ts` - `RETENTION_MONTHS = 12` (change the default here), `WITHDRAWAL_GRACE_HOURS = 0` (OQ-08 open, currently immediate and not yet read by any code), placeholders, `decideRetention`.
+- `src/lib/retention.ts` - `RETENTION_MONTHS = 12`, `WITHDRAWAL_GRACE_DAYS = 7`, placeholders, and `decideRetention`. Automatic anonymisation starts on or after seven full days, when the scheduler runs.
 - `src/server/rights-core.ts` - pure: `buildExportBundle`, `planAnonymisation`, `anonymiseWithStore`, `runRetentionWithStore`.
 - `src/server/rights.ts` - Prisma/storage wrapper. The old stub folder `src/server/rights/index.ts` was removed (same import path).
 - `src/app/api/cron/retention/route.ts` - bearer `CRON_SECRET` (same as the agents route) or `x-cron-secret` header.
@@ -15,7 +15,7 @@ FR-M17-05 (correction request) is not built: the PRD marks it TBD (OQ-09).
 ## Functions (src/server/rights.ts)
 - `exportApplicationData(applicationId, options?)`, `exportCandidateData(candidateId, options?)` -> bundle `orqestra.data-export.v1`. Emits `data.exported`.
 - `startAnonymisation(target: string | {applicationId} | {candidateId}, options?)` -> result. Emits `data.anonymised`. Idempotent.
-- `withdrawConsent(applicationId, options?)` sets `withdrawnAt`, emits `consent.withdrawn`, anonymises.
+- `withdrawConsent(applicationId, options?)` sets `withdrawnAt` and emits `consent.withdrawn`; scheduled retention anonymises after the grace period. An explicit administrator anonymisation remains immediate.
 - `runRetention(options = {system:true})` -> `{considered, anonymised, candidates}`; emits `retention.run`. `runRetentionNow()` is the guarded admin variant.
 - `options = { system: true }` skips the role check (cron, candidate portal). Otherwise Owner/Admin is required.
 

@@ -5,13 +5,14 @@
 import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { rolesFor } from "@/lib/roles";
-import { exitCasesDue, RETENTION_MONTHS, type DueReason } from "@/lib/retention";
+import { decideRetention, isAnonymisedEmail, RETENTION_MONTHS, type DueReason, type RetentionApplication } from "@/lib/retention";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
 import { storageRoot } from "@/server/storage";
+import { purgeExpiredExitCases } from "@/server/hr/exit-retention";
 import {
-  anonymiseWithStore, buildExportBundle, runRetentionWithStore,
+  anonymiseWithStore, buildExportBundle, FileDeletionPending, runRetentionWithStore,
   type AnonymisationPlan, type AnonymisationResult, type AnonymisationStore, type ExportBundle, type ExportSource, type RetentionStore, type RetentionSummary,
 } from "@/server/rights-core";
 
@@ -30,12 +31,29 @@ async function actor(options?: RightsOptions): Promise<string | null> {
 
 async function deleteStoredFile(key: string): Promise<void> {
   const safe = path.normalize(key);
-  if (path.isAbsolute(safe) || safe.startsWith("..")) return;
+  if (path.isAbsolute(safe) || safe.startsWith("..")) throw new Error("Invalid pending file key");
   try {
     await unlink(path.join(/* turbopackIgnore: true */ storageRoot(), safe));
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
   }
+}
+
+async function deletePendingFiles(candidateId: string): Promise<number> {
+  const pending = await db.pendingFileDeletion.findMany({ where: { candidateId } });
+  let deleted = 0;
+  let failed = false;
+  for (const item of pending) {
+    try {
+      await deleteStoredFile(item.storageKey);
+      await db.pendingFileDeletion.deleteMany({ where: { id: item.id } });
+      deleted++;
+    } catch {
+      failed = true;
+    }
+  }
+  if (failed) throw new Error("Some candidate files could not be removed; deletion remains queued");
+  return deleted;
 }
 
 // ---------- Export ----------
@@ -95,7 +113,7 @@ export async function exportCandidateData(candidateId: string, options?: RightsO
 
 // ---------- Anonymisation ----------
 
-function dbAnonymisationStore(): AnonymisationStore {
+function dbAnonymisationStore(reason: string): AnonymisationStore {
   return {
     snapshot: async (candidateId) => {
       const c = await db.candidate.findUnique({
@@ -126,7 +144,23 @@ function dbAnonymisationStore(): AnonymisationStore {
       };
     },
     apply: async (p: AnonymisationPlan) => {
-      await db.$transaction(async (tx) => {
+      return db.$transaction(async (tx) => {
+        const locked = await tx.$queryRaw<{ email: string }[]>`SELECT email FROM "Candidate" WHERE id = ${p.candidateId} FOR UPDATE`;
+        if (!locked[0] || isAnonymisedEmail(locked[0].email)) return false;
+        if (reason === "consent_withdrawn" || reason === "retention_expired") {
+          const rows = await tx.application.findMany({
+            where: { candidateId: p.candidateId },
+            select: { id: true, candidateId: true, stage: true, stageChangedAt: true, rejectionReason: true, consents: { select: { withdrawnAt: true } } },
+          });
+          const applications = rows.map((row) => toRetentionApplication(row, locked[0].email));
+          if (decideRetention(applications, new Date()).due.length === 0) return false;
+        }
+        for (const storageKey of p.fileKeys) {
+          await tx.pendingFileDeletion.upsert({
+            where: { candidateId_storageKey: { candidateId: p.candidateId, storageKey } },
+            create: { candidateId: p.candidateId, storageKey }, update: {},
+          });
+        }
         await tx.documentChunk.deleteMany({ where: { applicationId: { in: p.applicationIds } } });
         await tx.document.updateMany({ where: { id: { in: p.documentIds } }, data: { text: null, storageKey: "", filename: "removed" } });
         for (const r of p.applicationReasons) await tx.application.update({ where: { id: r.id }, data: { rejectionReason: r.rejectionReason } });
@@ -137,13 +171,14 @@ function dbAnonymisationStore(): AnonymisationStore {
           });
         }
         await tx.scorecard.updateMany({ where: { id: { in: p.scorecardIds } }, data: { notes: null } });
-        await tx.interview.updateMany({ where: { id: { in: p.interviewIds } }, data: { notes: null } });
+        await tx.interview.updateMany({ where: { id: { in: p.interviewIds } }, data: { notes: null, meetingDetails: null } });
         await tx.offer.updateMany({ where: { id: { in: p.offerIds } }, data: { amount: null } });
         // Last: once the email is a placeholder the candidate counts as anonymised.
         await tx.candidate.update({ where: { id: p.candidateId }, data: p.candidate });
+        return true;
       });
     },
-    deleteFile: deleteStoredFile,
+    deletePending: deletePendingFiles,
   };
 }
 
@@ -158,7 +193,17 @@ async function candidateIdOf(target: AnonymiseTarget): Promise<string | null> {
 
 /** Irreversible and idempotent. Anonymises the candidate as a whole: all their applications, documents and evaluations. */
 async function anonymiseCandidateInternal(candidateId: string, actorId: string | null, reason: string): Promise<AnonymisationResult | null> {
-  const result = await anonymiseWithStore(dbAnonymisationStore(), candidateId);
+  let result: AnonymisationResult | null;
+  try {
+    result = await anonymiseWithStore(dbAnonymisationStore(reason), candidateId);
+  } catch (error) {
+    if (error instanceof FileDeletionPending) {
+      await emit(actorId, "data.anonymised", "Candidate", candidateId, {
+        reason, applications: error.applications, documents: error.documents, filesPending: true,
+      });
+    }
+    throw error;
+  }
   if (result && !result.alreadyAnonymised) {
     await emit(actorId, "data.anonymised", "Candidate", candidateId, {
       reason, applications: result.applications, documents: result.documents, filesDeleted: result.filesDeleted,
@@ -183,45 +228,49 @@ export async function startAnonymisation(target: AnonymiseTarget, options?: Righ
 
 // ---------- Consent withdrawal ----------
 
-/** FR-M17-04. Sets withdrawnAt on the open consent records, emits consent.withdrawn, then anonymises. Safe to repeat. */
-export async function withdrawConsent(applicationId: string, options?: RightsOptions): Promise<{ withdrawn: number; anonymisation: AnonymisationResult }> {
+/** FR-M17-04. Records withdrawal; scheduled retention applies the grace period. */
+export async function withdrawConsent(applicationId: string, options?: RightsOptions): Promise<{ withdrawn: number; anonymisation: null }> {
   const actorId = await actor(options);
   const app = await db.application.findUnique({ where: { id: applicationId }, select: { candidateId: true } });
   if (!app) throw new Error("Application not found");
-  const { count } = await db.consentRecord.updateMany({ where: { applicationId, withdrawnAt: null }, data: { withdrawnAt: new Date() } });
+  const { count } = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Candidate" WHERE id = ${app.candidateId} FOR UPDATE`;
+    return tx.consentRecord.updateMany({ where: { applicationId, withdrawnAt: null }, data: { withdrawnAt: new Date() } });
+  });
   if (count > 0) await emit(actorId, "consent.withdrawn", "Application", applicationId, { records: count });
-  const anonymisation = await anonymiseCandidateInternal(app.candidateId, actorId, "consent_withdrawn");
-  if (!anonymisation) throw new Error("Candidate not found");
-  return { withdrawn: count, anonymisation };
+  return { withdrawn: count, anonymisation: null };
 }
 
 // ---------- Retention ----------
 
+function toRetentionApplication(r: { id: string; candidateId: string; stage: string; stageChangedAt: Date; rejectionReason: string | null; consents: { withdrawnAt: Date | null }[] }, candidateEmail: string): RetentionApplication {
+  const timestamps = r.consents.flatMap((c) => c.withdrawnAt ? [c.withdrawnAt] : []);
+  if (r.stage === "REJECTED" && r.rejectionReason === "withdrawn_by_candidate") timestamps.push(r.stageChangedAt);
+  const withdrawnAt = timestamps.length ? new Date(Math.max(...timestamps.map((d) => d.getTime()))) : null;
+  return { applicationId: r.id, candidateId: r.candidateId, candidateEmail, stage: r.stage, stageChangedAt: r.stageChangedAt, withdrawnAt };
+}
+
 async function runRetentionInternal(actorId: string | null): Promise<RetentionSummary> {
+  await db.authSession.deleteMany({ where: { expiresAt: { lte: new Date() } } });
+  const pending = await db.pendingFileDeletion.findMany({ distinct: ["candidateId"], select: { candidateId: true } });
+  const retried = await Promise.allSettled(pending.map((item) => deletePendingFiles(item.candidateId)));
   const store: RetentionStore = {
     listApplications: async () => {
       const rows = await db.application.findMany({
         select: {
-          id: true, candidateId: true, stage: true, stageChangedAt: true,
+          id: true, candidateId: true, stage: true, stageChangedAt: true, rejectionReason: true,
           candidate: { select: { email: true } },
           consents: { select: { withdrawnAt: true } },
         },
       });
-      return rows.map((r) => ({
-        applicationId: r.id, candidateId: r.candidateId, candidateEmail: r.candidate.email, stage: r.stage,
-        stageChangedAt: r.stageChangedAt, consentWithdrawn: r.consents.some((c) => c.withdrawnAt !== null),
-      }));
+      return rows.map((r) => toRetentionApplication(r, r.candidate.email));
     },
     anonymiseCandidate: (candidateId: string, reason: DueReason) => anonymiseCandidateInternal(candidateId, actorId, reason),
   };
   const summary = await runRetentionWithStore(store, new Date());
-  // Exit cases (FR-M5-07): the case and its tasks go 12 months after the last working day; the person's record stays.
-  const exitRows = await db.exitCase.findMany({ select: { id: true, state: true, lastWorkingDay: true } });
-  const dueExit = exitCasesDue(exitRows, new Date());
-  if (dueExit.length > 0) {
-    await db.$transaction([db.exitTask.deleteMany({ where: { caseId: { in: dueExit } } }), db.exitCase.deleteMany({ where: { id: { in: dueExit } } })]);
-  }
-  await emit(actorId, "retention.run", "Retention", "daily", { ...summary, exitCasesPurged: dueExit.length, months: RETENTION_MONTHS });
+  const exitCasesPurged = await purgeExpiredExitCases(db, new Date());
+  await emit(actorId, "retention.run", "Retention", "daily", { ...summary, exitCasesPurged, months: RETENTION_MONTHS });
+  if (retried.some((result) => result.status === "rejected")) throw new Error("Some candidate files could not be removed; deletion remains queued");
   return summary;
 }
 

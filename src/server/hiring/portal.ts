@@ -9,11 +9,12 @@ import { hashToken, newToken } from "@/server/auth-tokens";
 import { exportApplicationData, startAnonymisation } from "@/server/rights";
 import type { Stage } from "./stages";
 import { emitHiring } from "./pipeline";
+import { WITHDRAWAL_GRACE_DAYS } from "@/lib/retention";
 
 export const PORTAL_KIND = "PORTAL";
 export const PORTAL_DAYS = 7;
-/** Days between withdrawal and anonymisation. The PRD leaves the length open (OQ-08); "short" per the Plan. */
-export const WITHDRAW_GRACE_DAYS = 7;
+/** The approved OQ-08 withdrawal grace period. */
+export const WITHDRAW_GRACE_DAYS = WITHDRAWAL_GRACE_DAYS;
 export const WITHDRAWN_REASON = "withdrawn_by_candidate";
 
 // ---- plain words (FR-M16-02) ----
@@ -54,7 +55,7 @@ export function timeline(stage: Stage): TimelineItem[] {
 }
 
 /** The only fields a portal page may carry. Kept as an explicit list so a test can check it. */
-export const PORTAL_FIELDS = ["jobTitle", "organisation", "step", "nextStep", "nextKey", "lastChange", "timeline", "withdrawn", "canWithdraw", "candidateName"] as const;
+export const PORTAL_FIELDS = ["jobTitle", "organisation", "step", "nextStep", "nextKey", "lastChange", "timeline", "withdrawn", "canWithdraw", "candidateName", "appointments"] as const;
 export type PortalView = {
   jobTitle: string;
   organisation: string;
@@ -67,9 +68,10 @@ export type PortalView = {
   timeline: TimelineItem[];
   withdrawn: boolean;
   canWithdraw: boolean;
+  appointments: { scheduledAt: Date; mode: string; meetingDetails: string | null }[];
 };
 
-export function toPortalView(a: { stage: Stage; stageChangedAt: Date; rejectionReason: string | null; jobTitle: string; candidateName: string; organisation: string }): PortalView {
+export function toPortalView(a: { stage: Stage; stageChangedAt: Date; rejectionReason: string | null; jobTitle: string; candidateName: string; organisation: string; appointments?: PortalView["appointments"] }): PortalView {
   const withdrawn = a.stage === "REJECTED" && a.rejectionReason === WITHDRAWN_REASON;
   return {
     jobTitle: a.jobTitle,
@@ -82,6 +84,7 @@ export function toPortalView(a: { stage: Stage; stageChangedAt: Date; rejectionR
     timeline: timeline(a.stage),
     withdrawn,
     canWithdraw: a.stage !== "REJECTED" && a.stage !== "HIRED",
+    appointments: a.stage === "INTERVIEW" ? a.appointments ?? [] : [],
   };
 }
 
@@ -122,7 +125,7 @@ export async function getPortalView(raw: string): Promise<{ ok: true; view: Port
   const [a, org] = await Promise.all([
     db.application.findUnique({
       where: { id: t.applicationId },
-      select: { stage: true, stageChangedAt: true, rejectionReason: true, job: { select: { title: true } }, candidate: { select: { name: true } } },
+      select: { stage: true, stageChangedAt: true, rejectionReason: true, job: { select: { title: true } }, candidate: { select: { name: true } }, interviews: { where: { scheduledAt: { gte: new Date() } }, orderBy: { scheduledAt: "asc" }, select: { scheduledAt: true, mode: true, meetingDetails: true } } },
     }),
     db.organisation.findFirst({ select: { name: true } }),
   ]);
@@ -132,6 +135,7 @@ export async function getPortalView(raw: string): Promise<{ ok: true; view: Port
     view: toPortalView({
       stage: a.stage as Stage, stageChangedAt: a.stageChangedAt, rejectionReason: a.rejectionReason,
       jobTitle: a.job.title, candidateName: a.candidate.name, organisation: org?.name ?? "Orqestra",
+      appointments: a.interviews,
     }),
   };
 }
@@ -163,6 +167,9 @@ export const prismaWithdrawStore: WithdrawStore = {
   application: (id) => db.application.findUnique({ where: { id }, select: { id: true, stage: true } }) as Promise<{ id: string; stage: Stage } | null>,
   withdraw: (id, from, at) =>
     db.$transaction(async (tx) => {
+      const application = await tx.application.findUnique({ where: { id }, select: { candidateId: true } });
+      if (!application) return false;
+      await tx.$queryRaw`SELECT id FROM "Candidate" WHERE id = ${application.candidateId} FOR UPDATE`;
       const r = await tx.application.updateMany({ where: { id, stage: from }, data: { stage: "REJECTED", stageChangedAt: at, rejectionReason: WITHDRAWN_REASON } });
       if (r.count !== 1) return false;
       await tx.consentRecord.updateMany({ where: { applicationId: id, withdrawnAt: null }, data: { withdrawnAt: at } });
@@ -221,34 +228,9 @@ export async function anonymiseWithdrawn(now = new Date()) {
 
 // ---- copy of my data (FR-M16-03, FR-M17-01) ----
 
-/** A's export when it exists; until then, the data the candidate gave us and where it stands. */
+/** A valid portal token authorizes only its own application's full export. */
 export async function exportByToken(raw: string): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
   const t = await resolvePortalToken(raw);
   if (!t.ok) return { ok: false, error: "This link is not valid any more. Ask the recruiter for a new one." };
-  try {
-    return { ok: true, data: await exportApplicationData(t.applicationId) };
-  } catch {
-    const a = await db.application.findUnique({
-      where: { id: t.applicationId },
-      select: {
-        createdAt: true, stage: true, stageChangedAt: true, source: true,
-        job: { select: { title: true } },
-        candidate: { select: { name: true, email: true, phone: true } },
-        consents: { select: { purpose: true, noticeVersion: true, grantedAt: true, withdrawnAt: true } },
-        documents: { select: { kind: true, filename: true, createdAt: true, text: true } },
-      },
-    });
-    if (!a) return { ok: false, error: "This application could not be found." };
-    return {
-      ok: true,
-      data: {
-        exportedAt: new Date().toISOString(),
-        note: "Your application data as we hold it. A fuller export will replace this one.",
-        candidate: a.candidate,
-        application: { job: a.job.title, applied: a.createdAt, status: plainStage(a.stage as Stage), lastChange: a.stageChangedAt, source: a.source },
-        consents: a.consents,
-        documents: a.documents,
-      },
-    };
-  }
+  return { ok: true, data: await exportApplicationData(t.applicationId, { system: true }) };
 }

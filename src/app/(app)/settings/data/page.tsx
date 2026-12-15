@@ -26,7 +26,7 @@ export default async function DataRightsPage() {
         <h2 className="mb-2 text-[17px] font-semibold text-ink">Retention</h2>
         <p className="mb-4 max-w-[60ch] text-muted">
           Rejected and withdrawn applications are anonymised {RETENTION_MONTHS} months after their last stage change.
-          Withdrawing consent anonymises straight away. The job runs daily.
+          Withdrawing consent schedules anonymisation after seven days. The job runs on its configured schedule.
           {last ? ` Last run ${fmtDateTime(last.at)}: looked at ${last.considered}, anonymised ${last.anonymised}.` : " It has not run yet."}
         </p>
         <RunRetention />

@@ -34,6 +34,6 @@ describe("first company setup action", () => {
     await expect(submitSetup({}, form())).rejects.toThrow("Redirect /dashboard");
     expect(stubs.complete).toHaveBeenCalledWith(expect.objectContaining({ name: "Test company" }), null, { aiProvider: "http", aiUrl: "https://api.openai.com/v1", aiModel: "test" });
     expect(JSON.stringify(stubs.complete.mock.calls)).not.toContain(configured);
-    expect(stubs.start).toHaveBeenCalledWith({ id: "owner", role: "SUPER_ADMIN", locale: "en" });
+    expect(stubs.start).toHaveBeenCalledWith({ id: "owner", role: "SUPER_ADMIN", locale: "en", authVersion: 0 });
   });
 });

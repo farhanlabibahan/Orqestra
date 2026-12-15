@@ -45,7 +45,7 @@ export const options = {
   },
 };
 
-const jar = (i) => ({ cookies: { orq_session: cookies[i % cookies.length] } });
+const jar = (i) => ({ cookies: { orq_session_v3: cookies[i % cookies.length] } });
 
 export function checkIn() {
   const i = exec.scenario.iterationInTest;
@@ -62,7 +62,7 @@ export function browse() {
   const i = exec.vu.idInTest;
   const agents = i % 2 === 1;
   const page = agents ? "/agents" : "/leave";
-  const params = agents ? { cookies: { orq_session: prep.adminCookie } } : jar(i);
+  const params = agents ? { cookies: { orq_session_v3: prep.adminCookie } } : jar(i);
   const res = http.get(`${BASE}${page}`, { ...params, tags: { name: page }, redirects: 0 });
   check(res, { "page 200": (r) => r.status === 200 });
   sleep(1 + Math.random() * 2);

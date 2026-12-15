@@ -106,11 +106,9 @@ describe.skipIf(!BASE)("hiring end to end", () => {
     const { ctx, page } = await signedIn(browser, RECRUITER);
     await page.goto(`${BASE}/hiring/applications/${fixtureAppId}`);
     await page.getByText("4 of 6 sourced").waitFor();
-    // Design 12: the candidate page passes axe (WCAG 2.1 AA rules). label-content-name-mismatch is an
-    // experimental rule that flags the app shell's avatar button (initials shown, "Account menu" read); that is A's to decide.
+    // Design 12: the candidate page passes axe (WCAG 2.1 AA rules).
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .disableRules(["label-content-name-mismatch"])
       .analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" | ")}`)).toEqual([]);
     const amber = row(page, "Communicates in English and Bangla");

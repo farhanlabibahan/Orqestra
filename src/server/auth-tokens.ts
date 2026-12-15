@@ -92,7 +92,7 @@ export async function consumeToken(raw: string, password: string): Promise<{ ok:
     await db.$transaction(async (tx) => {
       const changed = await tx.user.updateMany({
         where: eligibleAccount(row.kind as TokenKind, userId),
-        data: invite ? { active: true, onboardingPending: false, passwordHash } : { passwordHash },
+        data: invite ? { active: true, onboardingPending: false, passwordHash, authVersion: { increment: 1 } } : { passwordHash, authVersion: { increment: 1 } },
       });
       if (changed.count !== 1) throw new LoginTokenUnavailable();
       const now = new Date();
@@ -101,6 +101,7 @@ export async function consumeToken(raw: string, password: string): Promise<{ ok:
       });
       // Throw to roll back the password change if a resend/concurrent use beat this attempt.
       if (claimed.count !== 1) throw new LoginTokenUnavailable();
+      await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
     });
   } catch (error) {
     if (!invite && !(error instanceof LoginTokenUnavailable)) throw error;

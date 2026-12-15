@@ -8,20 +8,36 @@ Source documents: `Orqestra Build-From-Scratch Plan.pdf`, `PRD.md`, `design.md`,
 
 ```bash
 npm install
-cp .env.example .env          # fill in DATABASE_URL, AUTH_SECRET, CRON_SECRET, APP_URL
+cp .env.example .env          # configure your database and generate unique secrets
+set -a; . ./.env; set +a     # export settings for Prisma's standalone CLI
 npx prisma migrate deploy     # needs a PostgreSQL database
 npm run dev                   # http://localhost:3000, opens the welcome and company setup
 ```
 
-On a new database the first screen is the company setup (company details, your account, optionally a second admin). To look around first, press "Explore the demo company": a separate demo database with a 40-person company (`npm run demo:setup` creates it once).
+Create a PostgreSQL database first. Replace the placeholders in `.env` and generate
+`AUTH_SECRET` and `CRON_SECRET` independently with `openssl rand -hex 32`.
+Keep `.env` private. See [deployment configuration](docs/deploy.md#environment-variables)
+for optional settings and production guidance. The shell export above assumes `.env`
+contains shell-compatible assignments; quote or escape special characters as needed.
+
+On a new database the first screen is company setup. A single operator can optionally explore the local demo: set `DEMO_ENABLED=1` in `.env`, run `npm run demo:setup`, and start `npm run dev`. Setup creates and overwrites a separate demo database; it requires both databases on the same local PostgreSQL server with distinct identities and no connection URL parameters. Use only a database intended for demo data.
+
+Demo switching is process-wide and is available only in development. Use it with one operator on the local machine; loopback binding does not prevent access from other local browsers or a forwarded proxy. Never expose an opted-in development server as a shared service. Production and Docker Compose always use the real workspace, including packaged production builds.
 
 ```bash
+npm run lint
+npm run typecheck             # regenerate route types, then check TypeScript
 npm test                      # unit tests, no database needed
 npm run e2e                   # browser tests on a throwaway database: roles, leave privacy, accessibility
 npm run build
+npm run typecheck             # check again after the production build
 ```
 
+`npm run typecheck` runs `next typegen` before TypeScript so removed routes do not leave stale generated checks. It uses the configured Next.js output directory and updates the ignored `next-env.d.ts`. When no development server is running, Next.js also removes stale development route types; when a server is active it retains those types for that server. If they are stale, stop the development server and rerun the check. Run the build and typecheck in the same configured output directory, and do not commit generated `.next` files.
+
 `npm run e2e` needs PostgreSQL (from `DATABASE_URL`) and a Chromium for Playwright (`npx playwright install chromium`; set `PW_CHROMIUM_PATH` to use a browser you already have). It creates its own database, starts the app on it, and removes both afterwards.
+
+The browser workflow runs Vitest browser specs followed by Agent Studio under Playwright Test. Pass a Vitest file argument to `npm run e2e -- <file>` to run only that selection; Agent Studio then does not run. `E2E_EMPTY=1 npm run e2e` exercises first-company setup instead of the seeded-company and Agent Studio cases. Browser specs skip without their app URL; Agent Studio also requires its test database URL. Database integration tests skip without `TEST_DATABASE_URL` or `AGENT_TEST_DATABASE_URL`; point these only at migrated disposable databases. The harness requires permission to create and drop databases and loopback ports, and leaves per-run ignored build output and diagnostic logs for inspection.
 
 ## Desktop app (Tauri)
 
@@ -53,9 +69,9 @@ Per-area notes and the requirement rows each one covers are in `docs/results/`:
 ## Known differences from the plan
 
 - Sessions use the app's own signed cookie, not Auth.js; OIDC is implemented directly, so the Auth.js adapter tables were not added.
-- `npm run seed` adds nothing to a real database (the demo seed wipes tables). Use `npm run seed:demo` for the demo company.
+- `npm run seed` adds nothing to a real database. The lower-level `npm run seed:demo` wipes tables in the configured database and is only for disposable test databases; use `npm run demo:setup` for the guarded local demo.
 - Real AI providers (HTTP, Anthropic, Ollama) were only tested against a fake endpoint.
-- The Docker image and the CI workflow have not been run.
+- The Docker Compose stack has been exercised with disposable services; hosted CI has not been run.
 
 ## Layout
 

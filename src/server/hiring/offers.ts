@@ -96,15 +96,15 @@ export type OfferStore = {
   offerByApplication(applicationId: string): Promise<OfferRow | null>;
   offer(id: string): Promise<(OfferRow & { approvals: ApprovalRow[] }) | null>;
   create(i: { applicationId: string; createdById: string; currency: Currency; amount: string }): Promise<{ id: string } | null>;
-  update(id: string, data: { currency: Currency; amount: string }): Promise<boolean>;
+  update(id: string, data: { currency: Currency; amount: string }, actorId: string): Promise<boolean>;
   /** Changes the state only if it is still `from`; extra work runs in the same transaction. */
-  transition(id: string, from: OfferState, to: OfferState, extra?: "submit" | "approve" | "reject" | "accept", payload?: unknown): Promise<boolean>;
+  transition(id: string, from: OfferState, to: "PENDING_APPROVAL" | "SENT" | "ACCEPTED" | "DECLINED", extra: "submit" | "accept" | undefined, payload: unknown, actorId: string): Promise<boolean | { stageChanged: boolean }>;
   eligibleApprovers(): Promise<{ id: string; role: RoleName }[]>;
-  decide(approvalId: string, state: "APPROVED" | "REJECTED", note: string | null): Promise<boolean>;
+  decide(offerId: string, approvalId: string, state: "APPROVED" | "REJECTED", note: string | null, actorId: string): Promise<false | { next: "APPROVED" | "DRAFT" | null }>;
 };
 
 type Deps = { store: OfferStore; emit: typeof emitHiring };
-export type OfferResult = { ok: true; id: string; prefillUrl?: string } | { ok: false; error: string };
+export type OfferResult = { ok: true; id: string; prefillUrl?: string; stageChanged?: boolean; warning?: string } | { ok: false; error: string };
 type Actor = Pick<SessionUser, "id" | "role">;
 
 const offerInput = z.object({ currency: z.enum(CURRENCIES, { error: OFFER_MSG.currency }), amount: z.unknown() });
@@ -132,7 +132,7 @@ export async function updateOfferWith(deps: Deps, actor: Actor, offerId: string,
   const offer = await deps.store.offer(offerId);
   if (!offer) return { ok: false, error: OFFER_MSG.notFound };
   if (offer.state !== "DRAFT") return { ok: false, error: OFFER_MSG.notDraft };
-  if (!(await deps.store.update(offerId, { currency: p.data.currency, amount }))) return { ok: false, error: OFFER_MSG.notDraft };
+  if (!(await deps.store.update(offerId, { currency: p.data.currency, amount }, actor.id))) return { ok: false, error: OFFER_MSG.notDraft };
   await deps.emit(actor.id, "offer.updated", "Offer", offerId);
   return { ok: true, id: offerId };
 }
@@ -145,7 +145,7 @@ export async function submitOfferWith(deps: Deps, actor: Actor, offerId: string)
   const creator = offer.createdById ?? actor.id;
   const approvers = pickApprovers(await deps.store.eligibleApprovers(), creator);
   if (approvers.length === 0) return { ok: false, error: OFFER_MSG.noApprovers };
-  if (!(await deps.store.transition(offerId, "DRAFT", "PENDING_APPROVAL", "submit", { approvers, creator }))) return { ok: false, error: OFFER_MSG.state };
+  if (!(await deps.store.transition(offerId, "DRAFT", "PENDING_APPROVAL", "submit", { approvers, creator }, actor.id))) return { ok: false, error: OFFER_MSG.state };
   await deps.emit(actor.id, "offer.submitted", "Offer", offerId, { approvers: approvers.length });
   return { ok: true, id: offerId };
 }
@@ -160,12 +160,9 @@ export async function decideApprovalWith(deps: Deps, actor: Actor, offerId: stri
   const text = (note ?? "").trim();
   if (decision === "REJECTED" && text.length < 3) return { ok: false, error: OFFER_MSG.note };
   if (text.length > MAX_NOTE) return { ok: false, error: OFFER_MSG.noteLong };
-  if (!(await deps.store.decide(mine.id, decision, text || null))) return { ok: false, error: OFFER_MSG.notApprover };
-
-  const after = offer.approvals.map((a) => (a.id === mine.id ? { ...a, state: decision } : a));
-  const next = outcome(after);
-  if (next === "DRAFT") await deps.store.transition(offerId, "PENDING_APPROVAL", "DRAFT", "reject");
-  if (next === "APPROVED") await deps.store.transition(offerId, "PENDING_APPROVAL", "APPROVED", "approve");
+  const decided = await deps.store.decide(offerId, mine.id, decision, text || null, actor.id);
+  if (!decided) return { ok: false, error: OFFER_MSG.notApprover };
+  const next = decided.next;
   await deps.emit(actor.id, "offer.approval.decided", "Offer", offerId, { decision, ...(next ? { offerState: next } : {}) });
   return { ok: true, id: offerId };
 }
@@ -175,12 +172,13 @@ export async function markWith(deps: Deps, actor: Actor, offerId: string, to: "S
   if (!offer) return { ok: false, error: OFFER_MSG.notFound };
   const from: OfferState = to === "SENT" ? "APPROVED" : "SENT";
   if (offer.state !== from) return { ok: false, error: OFFER_MSG.state };
-  if (!(await deps.store.transition(offerId, from, to, to === "ACCEPTED" ? "accept" : undefined))) return { ok: false, error: OFFER_MSG.state };
+  const transition = await deps.store.transition(offerId, from, to, to === "ACCEPTED" ? "accept" : undefined, undefined, actor.id);
+  if (!transition) return { ok: false, error: OFFER_MSG.state };
   await deps.emit(actor.id, `offer.${to.toLowerCase()}`, "Offer", offerId);
   if (to !== "ACCEPTED") return { ok: true, id: offerId };
   await deps.emit(actor.id, "application.stage_changed", "Application", offer.applicationId, { from: "OFFER", to: "HIRED", via: "offer accepted" });
   const app = await deps.store.application(offer.applicationId);
-  return { ok: true, id: offerId, prefillUrl: app ? employeePrefillUrl({ name: app.candidate.name, email: app.candidate.email, title: app.jobTitle }) : undefined };
+  return { ok: true, id: offerId, ...(typeof transition === "object" ? { stageChanged: transition.stageChanged } : {}), prefillUrl: app ? employeePrefillUrl({ name: app.candidate.name, email: app.candidate.email, title: app.jobTitle }) : undefined };
 }
 
 /** A's new-employee form, prefilled with what the hire already gave us. */
@@ -209,18 +207,29 @@ export const prismaOfferStore: OfferStore = {
   },
   create: async (i) => {
     try {
-      return await db.offer.create({ data: i, select: { id: true } });
-    } catch {
-      return null; // unique on applicationId
+      return await db.$transaction(async (tx) => {
+        const row = await tx.offer.create({ data: i, select: { id: true } });
+        await tx.event.create({ data: { actorId: i.createdById, verb: "offer.created", subjectType: "Offer", subjectId: row.id, meta: { applicationId: i.applicationId } } });
+        return row;
+      });
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return null;
+      throw error;
     }
   },
-  update: async (id, data) => (await db.offer.updateMany({ where: { id, state: "DRAFT" }, data })).count === 1,
-  transition: (id, from, to, extra, payload) =>
+  update: (id, data, actorId) => db.$transaction(async (tx) => {
+    const updated = await tx.offer.updateMany({ where: { id, state: "DRAFT" }, data });
+    if (!updated.count) return false;
+    await tx.event.create({ data: { actorId, verb: "offer.updated", subjectType: "Offer", subjectId: id } });
+    return true;
+  }),
+  transition: (id, from, to, extra, payload, actorId) =>
     db.$transaction(async (tx) => {
       const now = new Date();
+      let stageChanged = false;
       const r = await tx.offer.updateMany({
         where: { id, state: from },
-        data: { state: to, ...(to === "APPROVED" || to === "ACCEPTED" || to === "DECLINED" ? { decidedAt: now } : {}) },
+        data: { state: to, ...(to === "ACCEPTED" || to === "DECLINED" ? { decidedAt: now } : {}) },
       });
       if (r.count !== 1) return false;
       if (extra === "submit") {
@@ -229,20 +238,39 @@ export const prismaOfferStore: OfferStore = {
         await tx.offerApproval.createMany({ data: approvers.map((approverId) => ({ offerId: id, approverId })) });
         await tx.offer.updateMany({ where: { id, createdById: null }, data: { createdById: creator } });
       }
-      if (extra === "reject") await tx.offerApproval.updateMany({ where: { offerId: id, state: "PENDING" }, data: { state: "CANCELLED", decidedAt: now } });
       if (extra === "accept") {
         const o = await tx.offer.findUnique({ where: { id }, select: { applicationId: true } });
-        if (o) await tx.application.updateMany({ where: { id: o.applicationId, stage: "OFFER" }, data: { stage: "HIRED", stageChangedAt: now, rejectionReason: null } });
+        if (o) {
+          const changed = await tx.application.updateMany({ where: { id: o.applicationId, stage: "OFFER" }, data: { stage: "HIRED", stageChangedAt: now, rejectionReason: null } });
+          stageChanged = changed.count === 1;
+          if (changed.count) await tx.event.create({ data: { actorId, verb: "application.stage_changed", subjectType: "Application", subjectId: o.applicationId, meta: { from: "OFFER", to: "HIRED", via: "offer accepted" } } });
+        }
       }
-      return true;
+      const verb = extra === "submit" ? "offer.submitted" : `offer.${to.toLowerCase()}`;
+      const meta = extra === "submit" ? { approvers: (payload as { approvers: string[] }).approvers.length } : undefined;
+      await tx.event.create({ data: { actorId, verb, subjectType: "Offer", subjectId: id, ...(meta ? { meta } : {}) } });
+      return extra === "accept" ? { stageChanged } : true;
     }),
   eligibleApprovers: async () =>
     (await db.user.findMany({ where: { active: true, role: { in: ["ADMIN", "SUPER_ADMIN"] } }, select: { id: true, role: true } })) as { id: string; role: RoleName }[],
-  decide: async (approvalId, state, note) =>
-    (await db.offerApproval.updateMany({ where: { id: approvalId, state: "PENDING" }, data: { state, note, decidedAt: new Date() } })).count === 1,
+  decide: (offerId, approvalId, state, note, actorId) => db.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Offer" WHERE id = ${offerId} AND state = 'PENDING_APPROVAL' FOR UPDATE`;
+    if (!locked.length) return false;
+    const changed = await tx.offerApproval.updateMany({ where: { id: approvalId, offerId, approverId: actorId, state: "PENDING" }, data: { state, note, decidedAt: new Date() } });
+    if (!changed.count) return false;
+    const approvals = await tx.offerApproval.findMany({ where: { offerId }, select: { state: true } });
+    const next = outcome(approvals);
+    if (next) {
+      await tx.offer.update({ where: { id: offerId }, data: { state: next, ...(next === "APPROVED" ? { decidedAt: new Date() } : {}) } });
+      if (next === "DRAFT") await tx.offerApproval.updateMany({ where: { offerId, state: "PENDING" }, data: { state: "CANCELLED", decidedAt: new Date() } });
+    }
+    await tx.event.create({ data: { actorId, verb: "offer.approval.decided", subjectType: "Offer", subjectId: offerId, meta: { decision: state, ...(next ? { offerState: next } : {}) } } });
+    return { next };
+  }),
 };
 
-const deps: Deps = { store: prismaOfferStore, emit: emitHiring };
+// Production stores persist audit events atomically; pure-rule tests inject an emitter.
+const deps: Deps = { store: prismaOfferStore, emit: async () => null };
 const TEAM = ["ADMIN", "SUPER_ADMIN"] as const;
 
 export async function createOffer(applicationId: string, input: { currency: string; amount: unknown }) {
@@ -261,7 +289,14 @@ export async function markSent(offerId: string) {
   return markWith(deps, await requireRole(...TEAM), offerId, "SENT");
 }
 export async function markAccepted(offerId: string) {
-  return markWith(deps, await requireRole(...TEAM), offerId, "ACCEPTED");
+  const user = await requireRole(...TEAM);
+  const offer = await prismaOfferStore.offer(offerId);
+  const result = await markWith(deps, user, offerId, "ACCEPTED");
+  if (result.ok && result.stageChanged && offer) {
+    const { sendStageEmail } = await import("./mail");
+    if (!(await sendStageEmail(offer.applicationId, "HIRED")).sent) return { ...result, warning: "Offer accepted, but the candidate email was not sent. Contact the candidate separately." };
+  }
+  return result;
 }
 export async function markDeclined(offerId: string) {
   return markWith(deps, await requireRole(...TEAM), offerId, "DECLINED");

@@ -26,7 +26,7 @@ export async function anonymiseCandidateAction(candidateId: string): Promise<Act
     return { ok: true, message: r.alreadyAnonymised ? "This candidate was already anonymised." : "Candidate anonymised." };
   } catch (e) {
     if (e instanceof Forbidden) return { ok: false, message: "You do not have access to this." };
-    return { ok: false, message: "Could not anonymise. Nothing was lost; try again." };
+    return { ok: false, message: "Anonymisation could not be completed. Some details may already be removed; file deletion may still be pending. Retry later." };
   }
 }
 

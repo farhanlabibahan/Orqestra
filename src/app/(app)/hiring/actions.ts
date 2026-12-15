@@ -7,6 +7,7 @@ import { Forbidden, requireRole } from "@/server/guard";
 import { addDocumentText, type AddTextResult } from "@/server/hiring/documents";
 import { draftCriteria, type DraftResult } from "@/server/hiring/draft-criteria";
 import { scheduleInterview, type InterviewInput } from "@/server/hiring/interviews";
+import { sendInterviewEmail } from "@/server/hiring/mail";
 import { createJob, publishJob, updateJob, type JobInput } from "@/server/hiring/jobs";
 import { createOffer, decideApproval, markAccepted, markDeclined, markSent, submitOffer, updateOffer } from "@/server/hiring/offers";
 import { moveStage } from "@/server/hiring/pipeline";
@@ -90,14 +91,14 @@ export async function suggestCriteriaAction(jobTitle: string, description: strin
 
 // ---------- pipeline, interviews, scorecards (C-14) ----------
 
-export type PipelineActionResult = { ok: true } | { ok: false; error: string };
+export type PipelineActionResult = { ok: true; warning?: string } | { ok: false; error: string };
 
 export async function moveStageAction(applicationId: string, jobId: string, stage: string, reason?: string): Promise<PipelineActionResult> {
   const r = await guarded(() => moveStage(applicationId, stage, reason));
   if (r.ok) {
     revalidatePath(`/hiring/jobs/${jobId}`);
     revalidatePath(`/hiring/applications/${applicationId}`);
-    return { ok: true };
+    return { ok: true, warning: r.warning };
   }
   return r;
 }
@@ -106,15 +107,24 @@ export async function scheduleInterviewAction(input: InterviewInput): Promise<Pi
   const r = await guarded(() => scheduleInterview(input));
   if (r.ok) {
     revalidatePath(`/hiring/applications/${input.applicationId}`);
-    return { ok: true };
+    revalidatePath("/portal/interviews", "layout");
+    return { ok: true, ...(r.mailSent ? {} : { warning: "Interview saved, but the appointment email was not confirmed. Retry from the interview list or contact the candidate." }) };
   }
   return r;
+}
+
+export async function retryInterviewEmailAction(interviewId: string, applicationId: string): Promise<PipelineActionResult> {
+  const result = await guarded(async () => { await requireRole("ADMIN", "SUPER_ADMIN"); return sendInterviewEmail(interviewId); });
+  if ("ok" in result) return result;
+  revalidatePath(`/hiring/applications/${applicationId}`);
+  return { ok: true, ...(!result.sent ? { warning: result.reason ?? "Email not confirmed." } : {}) };
 }
 
 export async function addScorecardAction(input: ScorecardInput): Promise<PipelineActionResult> {
   const r = await guarded(() => addScorecard(input));
   if (r.ok) {
     revalidatePath(`/hiring/applications/${input.applicationId}`);
+    revalidatePath("/portal/interviews", "layout");
     return { ok: true };
   }
   return r;
@@ -122,13 +132,13 @@ export async function addScorecardAction(input: ScorecardInput): Promise<Pipelin
 
 // ---------- offers (C-15) ----------
 
-export type OfferActionResult = { ok: true; prefillUrl?: string } | { ok: false; error: string };
+export type OfferActionResult = { ok: true; prefillUrl?: string; warning?: string } | { ok: false; error: string };
 
-async function offerAction(applicationId: string, fn: () => Promise<{ ok: true; prefillUrl?: string } | { ok: false; error: string }>): Promise<OfferActionResult> {
+async function offerAction(applicationId: string, fn: () => Promise<{ ok: true; prefillUrl?: string; warning?: string } | { ok: false; error: string }>): Promise<OfferActionResult> {
   const r = await guarded(fn);
   if (!r.ok) return r;
   revalidatePath(`/hiring/applications/${applicationId}`);
-  return { ok: true, prefillUrl: r.prefillUrl };
+  return { ok: true, prefillUrl: r.prefillUrl, warning: r.warning };
 }
 
 export async function offerStepAction(

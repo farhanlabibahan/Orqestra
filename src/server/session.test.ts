@@ -3,7 +3,7 @@ import { signSession, verifySession, type SessionPayload } from "@/server/sessio
 import { demoDatabaseUrl } from "@/server/workspace";
 
 const secret = "s".repeat(32);
-const base: SessionPayload = { uid: "u1", role: "SUPER_ADMIN", locale: "en", ws: "real", exp: Date.now() + 60_000 };
+const base: SessionPayload = { uid: "u1", role: "SUPER_ADMIN", locale: "en", ws: "real", exp: Date.now() + 60_000, sid: "a".repeat(43), version: 0 };
 
 describe("session cookie", () => {
   it("accepts a token it signed", () => {

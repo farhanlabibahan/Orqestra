@@ -20,7 +20,7 @@ if (await listening()) {
 }
 
 console.log(`[orqestra] starting the web app on port ${PORT}`);
-const child = spawn("npx", ["next", "dev", "-p", String(PORT)], { stdio: "inherit" });
+const child = spawn("npx", ["next", "dev", "--hostname", "127.0.0.1", "-p", String(PORT)], { stdio: "inherit" });
 const stop = () => child.kill("SIGTERM");
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);

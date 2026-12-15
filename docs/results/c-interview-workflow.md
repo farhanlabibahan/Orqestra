@@ -1,0 +1,9 @@
+# Interview workflow
+
+Hiring staff schedule an interview by choosing a Dhaka date/time, format, interviewers and candidate-facing meeting details. The time is stored in UTC. Existing interviews created before this feature may have no meeting details or email status; share missing details separately. Hiring staff can still schedule from any open application stage. When the application is in SCREEN, scheduling atomically moves it to INTERVIEW and records both audit events. Other decisions and stage changes remain manual.
+
+Assigned employees can open only their assigned interviews, download their calendar event and submit one scorecard per application. The hiring team can see which assigned interviewers have submitted. Scorecards are per application, not per interview round. Automatic feedback requests, scheduling changes, cancellation, meeting execution status and per-round scorecards are not implemented.
+
+The candidate receives an appointment email with a seven-day portal link when SMTP accepts it. The portal shows upcoming appointment details only for the application authorized by the link, while the application is in INTERVIEW. It does not show interviewer feedback or private notes. An empty meeting-details field means the hiring team must share those details separately.
+
+The interview list reports whether the mail server accepted the appointment message. A failed or unconfirmed attempt can be retried by hiring staff; a claim stuck in progress becomes retryable after five minutes. SMTP acceptance is not proof of final delivery. A lost server response after acceptance can make a retry send a duplicate. Check with the candidate before retrying an uncertain attempt. Other stage-change email failures are reported to the user, who should contact the candidate separately. After withdrawal, the approved seven-day grace period applies; anonymization clears stored meeting details along with other interview notes.

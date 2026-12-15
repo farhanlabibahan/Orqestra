@@ -8,7 +8,7 @@ import {
 const SECRET = "x".repeat(40);
 let p: TestProvider;
 let cfg: OidcConfig;
-const ada: LocalUser = { id: "u1", role: "EMPLOYEE", locale: "en", active: true };
+const ada: LocalUser = { id: "u1", role: "EMPLOYEE", locale: "en", active: true, authVersion: 0 };
 const users: Record<string, LocalUser> = { "ada@example.com": ada, "gone@example.com": { ...ada, id: "u2", active: false } };
 const find = async (e: string) => users[e] ?? null;
 
@@ -52,7 +52,7 @@ describe("oidc core", () => {
   });
   it("signs in an existing active user", async () => {
     const r = await run();
-    expect(r.user).toEqual({ id: "u1", role: "EMPLOYEE", locale: "en" });
+    expect(r.user).toEqual({ id: "u1", role: "EMPLOYEE", locale: "en", authVersion: 0 });
   });
   it("matches email case-insensitively", async () => {
     expect((await run({ email: "Ada@Example.com" })).user.id).toBe("u1");

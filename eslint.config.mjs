@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-check*/**",
+    ".next-e2e-*/**",
     "out/**",
     "build/**",
     "src-tauri/target/**",

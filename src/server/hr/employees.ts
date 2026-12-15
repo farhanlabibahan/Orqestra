@@ -152,7 +152,10 @@ export async function updateEmployee(id: string, raw: z.input<typeof Update>): P
   }
   await db.$transaction([
     db.employee.update({ where: { id }, data: { title: v.title, departmentId: v.departmentId, managerId: v.managerId } }),
-    ...(v.role ? [db.user.update({ where: { id: emp.userId }, data: { role: v.role } })] : []),
+    ...(v.role && v.role !== emp.user.role ? [
+      db.user.update({ where: { id: emp.userId }, data: { role: v.role, authVersion: { increment: 1 } } }),
+      db.authSession.updateMany({ where: { userId: emp.userId, revokedAt: null }, data: { revokedAt: new Date() } }),
+    ] : []),
   ]);
   await emit(actor.id, "employee.updated", "Employee", id, { fields: Object.keys(v) });
 }
@@ -174,9 +177,10 @@ export async function setActive(userId: string, active: boolean): Promise<void> 
           NOT: { employee: { is: { status: "EXITED" } } },
         } : {}),
       },
-      data: { active, onboardingPending: false },
+      data: { active, onboardingPending: false, authVersion: { increment: 1 } },
     });
     if (changed.count !== 1) throw new EmployeeError("Only previously activated, non-exited accounts can be reactivated here.");
+    await tx.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
     if (!active) await tx.loginToken.updateMany({
       where: { userId, kind: { in: ["INVITE", "RESET"] }, usedAt: null }, data: { usedAt: new Date() },
     });

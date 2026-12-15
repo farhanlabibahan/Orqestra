@@ -75,7 +75,7 @@ async function performSetup(_prev: SetupState, formData: FormData): Promise<Setu
   } finally {
     await client?.$disconnect().catch(() => {});
   }
-  await startSession({ id: ownerId, role: "SUPER_ADMIN", locale: "en" });
+  await startSession({ id: ownerId, role: "SUPER_ADMIN", locale: "en", authVersion: 0 });
   // With a second admin, land on their page: that is where the Owner gets their invite link.
   redirect(adminEmployeeId ? `/employees/${adminEmployeeId}?invite=1` : "/dashboard");
 }

@@ -57,11 +57,13 @@ describe("addScorecardWith", () => {
     const { deps } = world();
     expect(await addScorecardWith(deps, { id: "mgr2", role: "EMPLOYEE" }, good)).toEqual({ ok: false, error: SCORE_MSG.notInterviewer });
     expect((await addScorecardWith(deps, { id: "own1", role: "SUPER_ADMIN" }, good)).ok).toBe(true);
+    expect(await addScorecardWith(deps, { id: "mgr2", role: "EMPLOYEE" }, { ...good, applicationId: "missing" })).toEqual({ ok: false, error: SCORE_MSG.notInterviewer });
   });
   it("checks the recommendation and the application", async () => {
     const { deps } = world();
     expect(await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, { ...good, recommendation: 7 })).toEqual({ ok: false, error: SCORE_MSG.recommendation });
-    expect(await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, { ...good, applicationId: "zz" })).toEqual({ ok: false, error: SCORE_MSG.notFound });
+    expect(await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, { ...good, applicationId: "zz" })).toEqual({ ok: false, error: SCORE_MSG.notInterviewer });
+    expect(await addScorecardWith(deps, { id: "hr1", role: "ADMIN" }, { ...good, applicationId: "zz" })).toEqual({ ok: false, error: SCORE_MSG.notFound });
     expect(await addScorecardWith(deps, { id: "mgr1", role: "EMPLOYEE" }, { ...good, notes: "x".repeat(4001) })).toEqual({ ok: false, error: SCORE_MSG.notes });
   });
 });

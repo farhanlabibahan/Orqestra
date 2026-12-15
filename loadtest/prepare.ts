@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createClient } from "../src/server/db";
-import { signSession } from "../src/server/session";
+import { issueSession } from "../src/server/session";
 
 const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -36,12 +36,12 @@ async function main() {
       },
     });
   }
-  const employees = await db.employee.findMany({ where: { status: "ACTIVE" }, take: users, select: { user: { select: { id: true, role: true, locale: true } } } });
-  const exp = Date.now() + 11 * 3600 * 1000;
-  const cookies = employees.map(({ user }) => signSession({ uid: user.id, role: user.role as never, locale: user.locale, ws: "real", exp }, secret));
-  const admin = await db.user.findFirst({ where: { role: { in: ["ADMIN", "SUPER_ADMIN"] }, active: true }, select: { id: true, role: true, locale: true } });
+  const employees = await db.employee.findMany({ where: { status: "ACTIVE", user: { active: true, onboardingPending: false } }, take: users, select: { user: { select: { id: true, role: true, locale: true, authVersion: true } } } });
+  const cookies: string[] = [];
+  for (const { user } of employees) cookies.push(await issueSession(user, "real", secret, db));
+  const admin = await db.user.findFirst({ where: { role: { in: ["ADMIN", "SUPER_ADMIN"] }, active: true, onboardingPending: false }, select: { id: true, role: true, locale: true, authVersion: true } });
   if (!admin) throw new Error("The database has no Admin or Owner to browse the agents page with");
-  const adminCookie = signSession({ uid: admin.id, role: admin.role as never, locale: admin.locale, ws: "real", exp }, secret);
+  const adminCookie = await issueSession(admin, "real", secret, db);
   // A load test must not depend on the calendar: in this disposable database every day is a work day
   // and holidays are removed, so a run on a Friday or a public holiday still measures real check-ins.
   await db.orgPolicy.updateMany({ data: { weekendDays: [] } });

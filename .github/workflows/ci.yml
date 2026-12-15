@@ -42,13 +42,10 @@ jobs:
       - name: Bias test (mock)
         run: AI_PROVIDER=mock npx tsx evals/bias/run.ts
       - run: npm run build
+      - name: Post-build TypeScript check
+        run: npm run typecheck
       - name: Every .env.example variable is documented in docs/deploy.md
-        run: |
-          missing=0
-          for v in $(grep -oE '^[A-Z][A-Z0-9_]*' .env.example); do
-            if ! grep -q "\`$v\`" docs/deploy.md; then echo "Not documented in docs/deploy.md: $v"; missing=1; fi
-          done
-          exit $missing
+        run: node scripts/check-env-template.mjs
 
   database:
     # Integration tests against a real PostgreSQL 18 (they skip when TEST_DATABASE_URL is unset).
@@ -78,6 +75,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://orqestra:orqestra@localhost:5432/orqestra_test
       - run: npx vitest run src/server/hiring
+      - run: npx vitest run src/server/hr/exit.integration.test.ts
 
   hiring_e2e:
     # C-12: hiring end to end in a real browser (FR-M12-01), with the mock AI, on a throwaway database.
@@ -107,6 +105,8 @@ jobs:
       - run: npx prisma generate
       - run: npx prisma migrate deploy
       - run: npm run demo:setup
+        env:
+          DEMO_ENABLED: "1"
       - name: Copy the demo company into the app database
         run: npx tsx e2e/prepare.ts
         env:

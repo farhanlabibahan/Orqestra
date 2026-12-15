@@ -12,14 +12,30 @@ export function KanbanStageMove({ applicationId, jobId, name, options }: { appli
   const [to, setTo] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
   const [pending, start] = useTransition();
   if (options.length === 0) return null;
 
   function submit(stage: string, why?: string) {
     setError(null);
+    setWarning(null);
     start(async () => {
       const r = await moveStageAction(applicationId, jobId, stage, why);
       if (!r.ok) return setError(r.error);
+      setWarning(r.warning ?? null);
+      if (r.warning) {
+        const alert = document.createElement("div");
+        alert.setAttribute("role", "alert");
+        alert.className = "fixed bottom-4 right-4 z-50 max-w-sm rounded-card border border-line bg-surface p-4 text-ink shadow-lg";
+        const message = document.createElement("p");
+        message.textContent = r.warning;
+        const close = document.createElement("button");
+        close.textContent = "Dismiss";
+        close.className = "mt-2 underline";
+        close.onclick = () => alert.remove();
+        alert.append(message, close);
+        document.body.append(alert);
+      }
       setTo("");
       setReason("");
       router.refresh();
@@ -63,6 +79,7 @@ export function KanbanStageMove({ applicationId, jobId, name, options }: { appli
       ) : null}
       {pending ? <p role="status" className="text-[12px] text-muted">Moving...</p> : null}
       {error ? <p role="alert" className="text-[12px] text-danger">{error}</p> : null}
+      {warning ? <p role="alert" className="text-[12px] text-danger">{warning}</p> : null}
     </div>
   );
 }

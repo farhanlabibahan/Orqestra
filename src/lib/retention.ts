@@ -4,8 +4,8 @@
 /** Default retention after the last stage change of a closed (rejected or withdrawn) application. */
 export const RETENTION_MONTHS = 12;
 
-/** Grace period between a consent withdrawal and anonymisation (FR-M17-04, OQ-08 open). 0 = immediate. */
-export const WITHDRAWAL_GRACE_HOURS = 0;
+/** Seven full days after withdrawal before automatic anonymisation. */
+export const WITHDRAWAL_GRACE_DAYS = 7;
 
 export const ANON_NAME = "Anonymised candidate";
 export const ANON_DOMAIN = "anonymised.invalid";
@@ -18,16 +18,19 @@ export type RetentionApplication = {
   candidateEmail: string;
   stage: string;
   stageChangedAt: Date;
-  /** True when any consent record of the application has a withdrawnAt. */
-  consentWithdrawn: boolean;
+  /** Most recent consent or portal withdrawal for this application. */
+  withdrawnAt: Date | null;
 };
 
 export type DueReason = "consent_withdrawn" | "retention_expired";
 
-/** Closed exit cases whose last working day is older than the retention period (FR-M5-07). Open cases are never due. */
-export function exitCasesDue(cases: { id: string; state: string; lastWorkingDay: Date }[], now: Date, months: number = RETENTION_MONTHS): string[] {
+/** Closed cases with a known closure or conservative legacy anchor older than the retention period. */
+export function exitCasesDue(cases: { id: string; state: string; closedAt: Date | null; legacyRetentionAnchorAt: Date | null }[], now: Date, months: number = RETENTION_MONTHS): string[] {
   const cutoff = retentionCutoff(now, months);
-  return cases.filter((c) => c.state === "DONE" && c.lastWorkingDay < cutoff).map((c) => c.id);
+  return cases.filter((c) => {
+    const anchor = c.closedAt ?? c.legacyRetentionAnchorAt;
+    return c.state === "DONE" && anchor !== null && anchor < cutoff;
+  }).map((c) => c.id);
 }
 
 export function retentionCutoff(now: Date, months: number = RETENTION_MONTHS): Date {
@@ -67,8 +70,11 @@ export function decideRetention(apps: RetentionApplication[], now: Date, months:
   for (const [candidateId, list] of byCandidate) {
     considered += list.length;
     const applicationIds = list.map((a) => a.applicationId);
-    if (list.some((a) => a.consentWithdrawn)) {
-      due.push({ candidateId, reason: "consent_withdrawn", applicationIds });
+    const withdrawals = list.flatMap((a) => a.withdrawnAt ? [a.withdrawnAt.getTime()] : []);
+    if (withdrawals.length) {
+      if (Math.max(...withdrawals) <= now.getTime() - WITHDRAWAL_GRACE_DAYS * 86_400_000) {
+        due.push({ candidateId, reason: "consent_withdrawn", applicationIds });
+      }
     } else if (list.every((a) => isClosed(a.stage) && a.stageChangedAt.getTime() <= cutoff.getTime())) {
       due.push({ candidateId, reason: "retention_expired", applicationIds });
     }

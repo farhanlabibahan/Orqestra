@@ -68,6 +68,7 @@ function AmountForm({ initial, submitLabel, onSave, pending }: { initial?: { cur
 export function OfferPanel({ applicationId, offer, steps, canCreate, createHint }: { applicationId: string; offer: OfferView | null; steps: Step[]; canCreate: boolean; createHint: string | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [prefill, setPrefill] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [pending, start] = useTransition();
 
@@ -77,6 +78,7 @@ export function OfferPanel({ applicationId, offer, steps, canCreate, createHint 
       const r: OfferActionResult = await offerStepAction(applicationId, step);
       if (!r.ok) return setError(r.error);
       setRejecting(false);
+      if (r.warning) { setError(r.warning); setPrefill(r.prefillUrl ?? null); router.refresh(); return; }
       if (r.prefillUrl) return router.push(r.prefillUrl);
       router.refresh();
     });
@@ -165,6 +167,7 @@ export function OfferPanel({ applicationId, offer, steps, canCreate, createHint 
       {offer.state === "SENT" || offer.state === "APPROVED" ? <p className="text-[13px] text-muted">Send the offer letter yourself; Orqestra records the steps but does not write the letter.</p> : null}
 
       {error ? <p role="alert" className="text-[14px] text-danger">{error}</p> : null}
+      {prefill ? <a href={prefill} className="text-[14px] text-brand-strong underline">Continue to the prefilled employee form</a> : null}
     </div>
   );
 }

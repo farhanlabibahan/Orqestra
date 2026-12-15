@@ -5,11 +5,14 @@ import { useState } from "react";
 import type { TeamLine } from "@/server/hr/attendance";
 import { fmtTime } from "@/lib/format";
 import { DayStatusChip } from "./StatusChip";
+import { useT } from "@/components/i18n/I18nProvider";
+import { ScrollableTable } from "@/components/ui/ScrollableTable";
 
 const field = "h-10 min-w-0 rounded-control border border-line bg-surface px-3 text-sm text-ink";
 const states = ["on_time", "late", "absent", "on_leave", "weekend", "holiday", "upcoming"];
 
 export function TeamMonitor({ team, timezone, day }: { team: TeamLine[]; timezone: string; day: string }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("");
   const [status, setStatus] = useState("");
@@ -36,14 +39,14 @@ export function TeamMonitor({ team, timezone, day }: { team: TeamLine[]; timezon
       <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-line" aria-hidden>{["on_time", "late", "absent", "on_leave"].map((value, index) => <span key={value} className="bg-brand" style={{ width: `${matching.length ? count(value) / matching.length * 100 : 0}%`, opacity: 1 - index * 0.2 }} />)}</div>
     </section>
     <p role="status" className="text-sm text-muted">{rows.length} of {matching.length} employees</p>
-    <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+    <ScrollableTable label={t("table.attendance")} hint={t("table.scroll_hint")}><table className="w-full text-left text-sm">
       <caption className="sr-only">Employee attendance</caption>
       <thead><tr>{["Employee", "Department", "Check in", "Check out", "Hours", "Status"].map((label) => <th key={label} className="whitespace-nowrap pb-3 pr-5 font-semibold">{label}</th>)}</tr></thead>
       <tbody className="divide-y divide-line">{rows.map((person) => <tr key={person.employeeId}>
         <td className="py-3 pr-5"><Link className="font-bold text-brand-strong hover:underline" href={`/attendance?employee=${person.employeeId}&date=${day}`}>{person.name}</Link><div className="text-xs text-muted">{person.title}</div><div className="text-xs text-muted">{person.email}</div></td>
         <td className="pr-5">{person.department || "—"}</td><td className="whitespace-nowrap pr-5">{fmtTime(person.checkIn, timezone)}</td><td className="whitespace-nowrap pr-5">{fmtTime(person.checkOut, timezone)}</td><td className="pr-5 tabular-nums">{person.hours}</td><td><DayStatusChip status={person.status} /></td>
       </tr>)}</tbody>
-    </table></div>
+    </table></ScrollableTable>
     {!rows.length && <p>No matching employees.</p>}
   </div>;
 }

@@ -32,7 +32,7 @@ export type ExportSource = {
       questions: unknown; criteria: unknown; createdAt: Date;
     }[];
     scorecards: { id: string; ratings: unknown; recommendation: number; notes: string | null; createdAt: Date }[];
-    interviews: { id: string; scheduledAt: Date; interviewerIds: string[]; mode: string; notes: string | null }[];
+    interviews: { id: string; scheduledAt: Date; interviewerIds: string[]; mode: string; notes: string | null; meetingDetails?: string | null }[];
     offer: { id: string; currency: string; amount: string | number | null; state: string; createdAt: Date; decidedAt: Date | null } | null;
   }[];
   events: { at: Date; verb: string; subjectId: string; meta: unknown }[];
@@ -100,6 +100,7 @@ export function buildExportBundle(source: ExportSource, scope: "application" | "
       })),
       interviews: a.interviews.map((i) => ({
         id: i.id, scheduledAt: i.scheduledAt.toISOString(), mode: i.mode, interviewerCount: i.interviewerIds.length,
+        meetingDetails: i.meetingDetails ?? null,
         notes: isSensitiveNote(i.notes) ? null : i.notes,
       })),
       offer: a.offer
@@ -162,7 +163,7 @@ export function planAnonymisation(s: AnonymisationSnapshot): AnonymisationPlan {
     noop: isAnonymisedEmail(s.candidate.email),
     candidateId: s.candidate.id,
     candidate: { name: ANON_NAME, email: anonEmail(s.candidate.id), phone: null },
-    fileKeys: s.documents.map((d) => d.storageKey).filter((k) => k.length > 0),
+    fileKeys: [...new Set(s.documents.map((d) => d.storageKey).filter((k) => k.length > 0 && k !== "inline"))],
     documentIds: s.documents.map((d) => d.id),
     applicationIds: s.applications.map((a) => a.id),
     applicationReasons: s.applications.map((a) => ({ id: a.id, rejectionReason: scrubReason(a.rejectionReason) })),
@@ -176,9 +177,9 @@ export function planAnonymisation(s: AnonymisationSnapshot): AnonymisationPlan {
 export type AnonymisationStore = {
   snapshot(candidateId: string): Promise<AnonymisationSnapshot | null>;
   /** Applies every change in one transaction. The candidate row is changed last so a failed run can be repeated. */
-  apply(plan: AnonymisationPlan): Promise<void>;
-  /** Must tolerate a missing file. */
-  deleteFile(key: string): Promise<void>;
+  apply(plan: AnonymisationPlan): Promise<boolean>;
+  /** Deletes queued files and acknowledges successes; missing files are safe to retry. */
+  deletePending(candidateId: string): Promise<number>;
 };
 
 export type AnonymisationResult = {
@@ -189,19 +190,26 @@ export type AnonymisationResult = {
   filesDeleted: number;
 };
 
+export class FileDeletionPending extends Error {
+  constructor(public readonly candidateId: string, public readonly applications: number, public readonly documents: number) {
+    super("Some candidate files could not be removed; deletion remains queued");
+  }
+}
+
 export async function anonymiseWithStore(store: AnonymisationStore, candidateId: string): Promise<AnonymisationResult | null> {
   const snap = await store.snapshot(candidateId);
   if (!snap) return null;
   const plan = planAnonymisation(snap);
   if (plan.noop) {
-    return { candidateId, alreadyAnonymised: true, applications: plan.applicationIds.length, documents: 0, filesDeleted: 0 };
+    const filesDeleted = await store.deletePending(candidateId);
+    return { candidateId, alreadyAnonymised: true, applications: plan.applicationIds.length, documents: 0, filesDeleted };
   }
-  await store.apply(plan);
-  // Files go after the database commit: a failed delete leaves an orphan file, never a dangling record.
-  let filesDeleted = 0;
-  for (const key of plan.fileKeys) {
-    await store.deleteFile(key);
-    filesDeleted += 1;
+  if (!(await store.apply(plan))) return null;
+  let filesDeleted: number;
+  try {
+    filesDeleted = await store.deletePending(candidateId);
+  } catch {
+    throw new FileDeletionPending(candidateId, plan.applicationIds.length, plan.documentIds.length);
   }
   return { candidateId, alreadyAnonymised: false, applications: plan.applicationIds.length, documents: plan.documentIds.length, filesDeleted };
 }

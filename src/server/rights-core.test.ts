@@ -100,8 +100,9 @@ function memoryStore() {
       for (const r of p.applicationReasons) state.apps.find((a) => a.id === r.id)!.rejectionReason = r.rejectionReason;
       for (const e of p.evaluations) { const t = state.evals.find((v) => v.id === e.id)!; t.summary = e.summary; t.criteria = e.criteria; }
       state.candidate = { ...state.candidate, ...p.candidate };
+      return true;
     },
-    deleteFile: async (k) => { state.files.delete(k); },
+    deletePending: async () => { const count = state.files.size; state.files.clear(); return count; },
   };
   return { state, store };
 }
@@ -164,7 +165,7 @@ describe("anonymisation", () => {
 describe("retention run", () => {
   const now = d("2026-12-09T00:00:00Z");
   const row = (applicationId: string, candidateId: string, o: Partial<RetentionApplication> = {}): RetentionApplication => ({
-    applicationId, candidateId, candidateEmail: `${candidateId}@example.com`, stage: "REJECTED", stageChangedAt: d("2025-01-01T00:00:00Z"), consentWithdrawn: false, ...o,
+    applicationId, candidateId, candidateEmail: `${candidateId}@example.com`, stage: "REJECTED", stageChangedAt: d("2025-01-01T00:00:00Z"), withdrawnAt: null, ...o,
   });
   function retentionStore(rows: RetentionApplication[]) {
     const done: string[] = [];
@@ -176,7 +177,7 @@ describe("retention run", () => {
   }
   it("returns considered and anonymised counts", async () => {
     const { store, done } = retentionStore([
-      row("a1", "c1"), row("a2", "c2", { stage: "SCREEN" }), row("a3", "c3", { stage: "SCREEN", consentWithdrawn: true }),
+      row("a1", "c1"), row("a2", "c2", { stage: "SCREEN" }), row("a3", "c3", { stage: "SCREEN", withdrawnAt: d("2026-11-01T00:00:00Z") }),
       row("a4", "c4", { stageChangedAt: d("2026-06-01T00:00:00Z") }),
     ]);
     expect(await runRetentionWithStore(store, now)).toEqual({ considered: 4, anonymised: 2, candidates: 2 });

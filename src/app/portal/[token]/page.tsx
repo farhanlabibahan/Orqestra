@@ -64,7 +64,12 @@ export default async function PortalPage({ params, searchParams }: { params: Pro
             hereText={tc("portal.here", lang)}
           />
           <h3 className="mt-6 text-[15px] font-semibold text-ink">{tc("portal.nextTitle", lang)}</h3>
-          <p className="mt-1 text-[15px] leading-6 text-ink">{tc(v.nextKey, lang)}</p>
+          <p className="mt-1 text-[15px] leading-6 text-ink">{v.appointments.length ? (lang === "bn" ? "আপনার নির্ধারিত সাক্ষাৎকারের তথ্য নিচে আছে।" : "Your scheduled interview details are below.") : tc(v.nextKey, lang)}</p>
+          {v.appointments.length ? <ul className="mt-4 space-y-3">{v.appointments.map((appointment, index) => <li key={`${appointment.scheduledAt.toISOString()}-${index}`} className="rounded-control border border-line p-3">
+            <p className="font-medium">{new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" }).format(appointment.scheduledAt)} ({lang === "bn" ? "ঢাকার সময়" : "Dhaka time"})</p>
+            <p>{({ video: lang === "bn" ? "ভিডিও কল" : "Video call", onsite: lang === "bn" ? "সরাসরি" : "On site", phone: lang === "bn" ? "ফোন" : "Phone" } as Record<string, string>)[appointment.mode] ?? appointment.mode}</p>
+            <p className="whitespace-pre-wrap break-words">{appointment.meetingDetails || (lang === "bn" ? "নিয়োগ দল বিস্তারিত জানাবে।" : "The hiring team will share meeting details separately.")}</p>
+          </li>)}</ul> : null}
         </section>
 
         <section aria-labelledby="yd" className="rounded-card border border-line bg-surface p-6">

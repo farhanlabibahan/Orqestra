@@ -3,7 +3,7 @@ import { checkToken, consumeToken, createLoginToken, hashToken, MIN_PASSWORD, ne
 
 const store = vi.hoisted(() => ({
   db: { $transaction: vi.fn(), loginToken: { findUnique: vi.fn(), create: vi.fn() } },
-  tx: { user: { update: vi.fn(), updateMany: vi.fn() }, loginToken: { create: vi.fn(), updateMany: vi.fn() } },
+  tx: { user: { update: vi.fn(), updateMany: vi.fn() }, loginToken: { create: vi.fn(), updateMany: vi.fn() }, authSession: { updateMany: vi.fn() } },
   log: vi.fn(),
 }));
 vi.mock("@/server/db", () => ({ db: store.db }));
@@ -17,6 +17,7 @@ beforeEach(() => {
   store.db.$transaction.mockImplementation(async (fn) => fn(store.tx));
   store.tx.user.updateMany.mockResolvedValue({ count: 1 });
   store.tx.loginToken.updateMany.mockResolvedValue({ count: 1 });
+  store.tx.authSession.updateMany.mockResolvedValue({ count: 0 });
 });
 
 describe("company activation", () => {
@@ -37,7 +38,7 @@ describe("company activation", () => {
     stored("RESET");
     await expect(consumeToken("reset-link", "long-enough-password")).resolves.toEqual({ ok: true });
     expect(store.tx.user.updateMany).toHaveBeenCalledWith({
-      where: expect.objectContaining({ id: "user-id", active: true, onboardingPending: false }), data: { passwordHash: "hashed-password" },
+      where: expect.objectContaining({ id: "user-id", active: true, onboardingPending: false }), data: { passwordHash: "hashed-password", authVersion: { increment: 1 } },
     });
   });
 
@@ -46,7 +47,7 @@ describe("company activation", () => {
     await expect(consumeToken("invite-link", "long-enough-password")).resolves.toEqual({ ok: true });
     expect(store.tx.user.updateMany).toHaveBeenCalledWith({
       where: expect.objectContaining({ id: "user-id", active: false, onboardingPending: true }),
-      data: { active: true, onboardingPending: false, passwordHash: "hashed-password" },
+      data: { active: true, onboardingPending: false, passwordHash: "hashed-password", authVersion: { increment: 1 } },
     });
     expect(store.tx.loginToken.updateMany).toHaveBeenCalledWith({
       where: { id: "token-id", usedAt: null, expiresAt: { gt: expect.any(Date) } }, data: { usedAt: expect.any(Date) },

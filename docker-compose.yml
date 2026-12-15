@@ -46,6 +46,7 @@ services:
       CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET to at least 24 random characters}
       APP_URL: ${APP_URL:-http://localhost:3000}
       AI_PROVIDER: ${AI_PROVIDER:-mock}
+      DEMO_ENABLED: "0"
       AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-20000}
       STORAGE_DRIVER: local
       STORAGE_DIR: /data/storage
@@ -55,6 +56,11 @@ services:
       AI_MODEL_EVALUATE:
       AI_MODEL_CRITERIA:
       SMTP_URL:
+      MAIL_FROM:
+      OIDC_ISSUER:
+      OIDC_CLIENT_ID:
+      OIDC_CLIENT_SECRET:
+      OIDC_NAME:
     volumes:
       - storage:/data/storage
 

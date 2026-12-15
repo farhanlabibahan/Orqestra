@@ -5,7 +5,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { matchesEntry, ROLE_ENTRY } from "@/lib/role-entry";
 import { homeForRole, type RoleName } from "@/lib/roles";
-import { db, dbForWorkspace } from "@/server/db";
+import { createClient, dbForWorkspace } from "@/server/db";
+import { databaseUrl } from "@/server/database-config";
+import { verifyDemoDatabases } from "@/server/demo/database-safety";
 import { ensureDemoData } from "@/server/demo/ensure";
 import { DEMO_OWNER_EMAIL } from "@/server/demo/seed";
 import { emit } from "@/server/events";
@@ -13,7 +15,7 @@ import { recordLogbookEvent } from "@/server/platform/logbook";
 import { isSetupComplete } from "@/server/org/setup";
 import { endSession, startSession } from "@/server/session";
 import { emailKey, ipKey, requestIp, signInThrottle } from "@/server/throttle";
-import { demoEnabled, setWorkspace } from "@/server/workspace";
+import { demoDatabaseUrl, demoEnabled, setWorkspace } from "@/server/workspace";
 
 export type SignInState = { error?: string; email?: string };
 
@@ -48,7 +50,7 @@ export async function signIn(expectedRole: RoleName | null, _prev: SignInState, 
   }
 
   setWorkspace("real");
-  await startSession({ id: user.id, role: user.role as RoleName, locale: user.locale });
+  await startSession({ id: user.id, role: user.role as RoleName, locale: user.locale, authVersion: user.authVersion });
   await emit(user.id, "user.signed_in", "User", user.id);
   await recordLogbookEvent("auth.sign_in_succeeded");
   redirect(homeForRole(user.role));
@@ -59,12 +61,21 @@ export async function enterDemo(): Promise<void> {
   if (!demoEnabled()) redirect("/");
   let ok = false;
   try {
-    setWorkspace("demo");
-    await ensureDemoData();
-    const owner = await db.user.findUnique({ where: { email: DEMO_OWNER_EMAIL } });
-    if (owner) {
-      await startSession({ id: owner.id, role: owner.role as RoleName, locale: owner.locale });
-      ok = true;
+    const real = databaseUrl();
+    if (!real) throw new Error("No office database configured");
+    const demo = demoDatabaseUrl(real);
+    await verifyDemoDatabases(real, demo);
+    const client = createClient(demo);
+    try {
+      await ensureDemoData(client);
+      const owner = await client.user.findUnique({ where: { email: DEMO_OWNER_EMAIL } });
+      if (owner) {
+        setWorkspace("demo");
+        await startSession({ id: owner.id, role: owner.role as RoleName, locale: owner.locale, authVersion: owner.authVersion });
+        ok = true;
+      }
+    } finally {
+      await client.$disconnect();
     }
   } catch {
     ok = false;

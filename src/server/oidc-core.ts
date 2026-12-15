@@ -46,13 +46,24 @@ async function getJson(fetchFn: FetchFn, url: string, init?: RequestInit): Promi
 
 const isStr = (v: unknown): v is string => typeof v === "string" && v.length > 0;
 
+function safeProviderUrl(value: string): boolean {
+  try {
+    const u = new URL(value);
+    if (u.username || u.password || u.hash) return false;
+    if (u.protocol === "https:") return true;
+    return process.env.NODE_ENV !== "production" && u.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname);
+  } catch { return false; }
+}
+
 export async function discover(issuer: string, fetchFn: FetchFn = sleepFetch): Promise<Discovery> {
+  if (!safeProviderUrl(issuer) || new URL(issuer).search) throw new OidcError("unsafe_issuer");
   const url = issuer.replace(/\/+$/, "") + "/.well-known/openid-configuration";
   const j = await getJson(fetchFn, url);
   if (j.issuer !== issuer) throw new OidcError("discovery_issuer_mismatch");
   if (!isStr(j.authorization_endpoint) || !isStr(j.token_endpoint) || !isStr(j.jwks_uri)) {
     throw new OidcError("discovery_incomplete");
   }
+  if (![j.authorization_endpoint, j.token_endpoint, j.jwks_uri].every((endpoint) => safeProviderUrl(endpoint as string))) throw new OidcError("unsafe_endpoint");
   return j as unknown as Discovery;
 }
 
@@ -193,15 +204,18 @@ export function verifyIdToken(
   const audOk = typeof aud === "string" ? aud === o.clientId : Array.isArray(aud) && aud.includes(o.clientId);
   if (!audOk) throw new OidcError("audience");
   if (Array.isArray(aud) && aud.length > 1 && claims.azp !== o.clientId) throw new OidcError("azp");
-  if (typeof claims.exp !== "number" || claims.exp * 1000 <= now) throw new OidcError("expired");
+  if (claims.azp !== undefined && claims.azp !== o.clientId) throw new OidcError("azp");
+  if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp * 1000 <= now) throw new OidcError("expired");
+  if (typeof claims.iat !== "number" || !Number.isFinite(claims.iat) || claims.iat * 1000 > now + 60_000) throw new OidcError("iat");
+  if (claims.nbf !== undefined && (typeof claims.nbf !== "number" || !Number.isFinite(claims.nbf) || claims.nbf * 1000 > now + 60_000)) throw new OidcError("nbf");
   if (typeof claims.nonce !== "string" || !stateMatches(claims.nonce, o.nonce)) throw new OidcError("nonce");
-  if (claims.email_verified !== true && claims.email_verified !== "true") throw new OidcError("email_unverified");
+  if (claims.email_verified !== true) throw new OidcError("email_unverified");
   if (!isStr(claims.email) || !isStr(claims.sub)) throw new OidcError("claims");
   return { sub: claims.sub, email: claims.email.trim().toLowerCase() };
 }
 
 // ---- who may sign in ----
-export type LocalUser = { id: string; role: string; locale: string; active: boolean };
+export type LocalUser = { id: string; role: string; locale: string; active: boolean; authVersion: number };
 export type SignInDecision =
   | { ok: true; user: Omit<LocalUser, "active"> }
   | { ok: false; reason: "unknown_user" | "inactive" };
@@ -214,7 +228,7 @@ export async function decideSignIn(
   const u = await findUserByEmail(email.trim().toLowerCase());
   if (!u) return { ok: false, reason: "unknown_user" };
   if (!u.active) return { ok: false, reason: "inactive" };
-  return { ok: true, user: { id: u.id, role: u.role, locale: u.locale } };
+  return { ok: true, user: { id: u.id, role: u.role, locale: u.locale, authVersion: u.authVersion } };
 }
 
 /** The whole callback after the cookie is read, with everything injected. Throws OidcError on any failure. */

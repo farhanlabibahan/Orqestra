@@ -5,6 +5,7 @@ import { db } from "@/server/db";
 import { sendMail, type MailResult } from "@/server/mail";
 import { createPortalLink, plainStage } from "./portal";
 import type { Stage } from "./stages";
+import { formatDhaka } from "./format";
 
 export type MailContext = { candidateName: string; jobTitle: string; organisation: string; link: string };
 
@@ -76,4 +77,30 @@ export async function sendStageEmail(applicationId: string, stage: Stage, reason
   } catch {
     return { sent: false, reason: "The email could not be prepared." };
   }
+}
+
+/** Claim an attempt before sending; stale claims can be retried after five minutes. */
+export async function sendInterviewEmail(interviewId: string): Promise<MailResult> {
+  const now = new Date();
+  const claimed = await db.interview.updateMany({
+    where: { id: interviewId, OR: [{ mailStatus: { in: ["PENDING", "FAILED"] } }, { mailStatus: "SENDING", mailAttemptAt: { lt: new Date(now.getTime() - 5 * 60_000) } }] },
+    data: { mailStatus: "SENDING", mailAttemptAt: now },
+  });
+  if (!claimed.count) return { sent: false, reason: "Message was already sent or an attempt is in progress." };
+  let result: MailResult = { sent: false, reason: "The email could not be prepared." };
+  try {
+    const iv = await db.interview.findUnique({ where: { id: interviewId }, select: {
+      applicationId: true, scheduledAt: true, mode: true, meetingDetails: true,
+      application: { select: { stage: true, candidate: { select: { name: true, email: true } }, job: { select: { title: true } } } },
+    } });
+    if (iv && iv.application.stage !== "REJECTED" && iv.application.stage !== "HIRED" && iv.scheduledAt > now) {
+      const org = await db.organisation.findFirst({ select: { name: true } });
+      const link = await createPortalLink(iv.applicationId);
+      const mode = ({ video: "Video call", onsite: "On site", phone: "Phone" } as Record<string, string>)[iv.mode] ?? iv.mode;
+      const text = [`Dear ${iv.application.candidate.name},`, "", `Your interview for ${iv.application.job.title} is scheduled for ${formatDhaka(iv.scheduledAt, true)} (Dhaka time).`, `Format: ${mode}.`, ...(iv.meetingDetails ? [`Meeting details: ${iv.meetingDetails}`] : ["The hiring team will share the meeting details separately."]), "", `Your application: ${link}`, "", `The hiring team at ${org?.name ?? "Orqestra"}`].join("\n");
+      result = await sendMail(iv.application.candidate.email, `Interview for ${iv.application.job.title}`, text);
+    } else result = { sent: false, reason: "The interview is no longer eligible for an invitation." };
+  } catch { /* The state is recorded below without exposing candidate data. */ }
+  await db.interview.updateMany({ where: { id: interviewId, mailStatus: "SENDING", mailAttemptAt: now }, data: { mailStatus: result.sent ? "SENT" : "FAILED" } });
+  return result;
 }
