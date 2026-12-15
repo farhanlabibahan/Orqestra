@@ -3,8 +3,9 @@
 //   npx tsx evals/evidence/run.ts --write    (also writes evals/results/evidence-<date>.json)
 // Goes through the production path: redaction, runTask('evaluate'), and the core's status derivation.
 // Needs no database: the AI call log goes to memory.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { modelFor, runTask, createBreaker } from "../../src/server/ai/client";
 import { buildEvaluateInput } from "../../src/server/ai/evaluate-input";
 import type { AiStore } from "../../src/server/ai/log";
@@ -13,6 +14,7 @@ import type { EvaluateOut } from "../../src/server/ai/schemas";
 import { quoteInSource } from "../../src/lib/evidence-normalise";
 import { buildEvidenceItems } from "../../src/server/hiring/evidence-status";
 import { buildDataset, ROLE } from "./dataset";
+import { writeEvalResult } from "../result-file";
 
 const TARGETS = { quotePrecision: 0.95, supportAgreement: 0.85, fabricationRate: 0.05 };
 
@@ -27,7 +29,7 @@ const memoryStore: AiStore = {
 const pct = (n: number, d: number) => (d === 0 ? null : Math.round((n / d) * 1000) / 10);
 
 async function main() {
-  const here = path.dirname(new URL(import.meta.url).pathname);
+  const here = path.dirname(fileURLToPath(import.meta.url));
   const labels: Label[] = JSON.parse(readFileSync(path.join(here, "labels.json"), "utf8"));
   const dataset = buildDataset();
   const breaker = createBreaker();
@@ -101,8 +103,8 @@ async function main() {
   console.log(`  shown as sourced, not found ${shownSourcedNotFound}       (must be 0)`);
 
   if (process.argv.includes("--write")) {
-    const file = path.join(here, "..", "results", `evidence-${result.date}.json`);
-    writeFileSync(file, JSON.stringify(result, null, 2) + "\n");
+    const output = process.argv.find((a) => a.startsWith("--out-dir="))?.slice("--out-dir=".length);
+    const file = writeEvalResult(path.resolve(output ?? path.join(here, "..", "results")), "evidence", result.date, result);
     console.log(`Wrote ${path.relative(process.cwd(), file)}`);
   }
   // The core guarantee never depends on the model: nothing unfound may be shown as sourced.

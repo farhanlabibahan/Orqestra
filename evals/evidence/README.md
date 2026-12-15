@@ -10,10 +10,10 @@ Owner: Person C.
 
 ```bash
 npx tsx evals/evidence/run.ts            # print the metrics (AI_PROVIDER, default mock)
-npx tsx evals/evidence/run.ts --write    # also write evals/results/evidence-<date>.json
+npx tsx evals/evidence/run.ts --write    # also write a uniquely named dated result
 ```
 
-The script exits with an error if anything is shown as sourced when its quote is not in the source. That guarantee comes from the core, not the model.
+The script exits with an error if anything is shown as sourced when its quote is not in the source. That guarantee comes from the core, not the model. It does not fail merely because agreement against designed labels misses the human-marking target. Use `--out-dir=/absolute/path` with `--write` to store results elsewhere.
 
 ## Human marking (still to do)
 

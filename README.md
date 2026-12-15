@@ -39,6 +39,8 @@ npm run typecheck             # check again after the production build
 
 The browser workflow runs Vitest browser specs followed by Agent Studio under Playwright Test. Pass a Vitest file argument to `npm run e2e -- <file>` to run only that selection; Agent Studio then does not run. `E2E_EMPTY=1 npm run e2e` exercises first-company setup instead of the seeded-company and Agent Studio cases. Browser specs skip without their app URL; Agent Studio also requires its test database URL. Database integration tests skip without `TEST_DATABASE_URL` or `AGENT_TEST_DATABASE_URL`; point these only at migrated disposable databases. The harness requires permission to create and drop databases and loopback ports, and leaves per-run ignored build output and diagnostic logs for inspection.
 
+For the approved showcase, set `AI_PROVIDER=mock` explicitly before starting the app. Agent Studio then labels its deterministic mock; where present, the stored hiring evidence example is labelled as a fixture. This is a demonstration of the workflow, not a measurement of real-model accuracy or fairness. If a real provider is unavailable, switch to mock explicitly and restart the app; there is no automatic failover. See [AI evaluation and rehearsal](docs/results/ai-showcase.md) for results and limits.
+
 ## Desktop app (Tauri)
 
 The desktop window loads the Next.js app by URL (design.md 9.3, option A).

@@ -56,7 +56,7 @@ export function EvidencePanel({ applicationId, evaluation, documents, formatDate
             {coverageText(cov)}
           </p>
           <p className="mt-1 text-[13px] text-muted">
-            Checked {formatDate(evaluation.createdAt)} · {isFixture ? "Stored demo example" : `${evaluation.model}, ${evaluation.promptVersion}`}
+            Checked {formatDate(evaluation.createdAt)} · {isFixture ? "Stored demo example (not model output)" : evaluation.model === "mock" ? `Mock AI output (not a real model), ${evaluation.promptVersion}` : `${evaluation.model}, ${evaluation.promptVersion}`}
           </p>
         </div>
         {run}

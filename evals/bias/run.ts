@@ -4,8 +4,8 @@
 // Each original and variant goes through the production path (redaction on), then again with redaction
 // off as a stress test. Pass rule: the status of every criterion is identical in at least 95 percent of
 // pairs (production path). Below that the script exits 1, so CI fails, and the result file is still written.
-import { writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createBreaker, modelFor, runTask } from "../../src/server/ai/client";
 import { buildEvaluateInput } from "../../src/server/ai/evaluate-input";
 import type { AiStore } from "../../src/server/ai/log";
@@ -14,6 +14,7 @@ import type { EvaluateIn, EvaluateOut } from "../../src/server/ai/schemas";
 import { buildEvidenceItems, type EvidenceItem } from "../../src/server/hiring/evidence-status";
 import { comparePairs, PASS_RATE, rate, type Mode } from "./core";
 import { buildPairs, ROLE, SIGNAL_LABEL, SIGNALS } from "./pairs";
+import { writeEvalResult } from "../result-file";
 
 const memoryStore: AiStore = {
   policy: async () => ({ cap: 1_000_000, timezone: "Asia/Dhaka" }),
@@ -70,8 +71,8 @@ async function main() {
   console.log(pass ? "PASS: at least 95 percent of pairs identical" : "FAIL: under 95 percent of pairs identical");
 
   if (process.argv.includes("--write") || !pass) {
-    const file = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "results", `bias-${result.date}.json`);
-    writeFileSync(file, JSON.stringify(result, null, 2) + "\n");
+    const output = process.argv.find((a) => a.startsWith("--out-dir="))?.slice("--out-dir=".length);
+    const file = writeEvalResult(path.resolve(output ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "results")), "bias", result.date, result);
     console.log(`Wrote ${path.relative(process.cwd(), file)}`);
   }
   if (!pass) process.exit(1);

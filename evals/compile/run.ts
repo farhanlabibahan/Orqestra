@@ -1,4 +1,3 @@
-import { readFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DateTime } from "luxon";
@@ -15,6 +14,7 @@ import { loadCompileCases } from "./cases";
 import { matchesSemantics, metric, RELEASE_THRESHOLDS } from "./metrics";
 import { referenceIds } from "./reference";
 import { COMPACT_PROMPT_VERSION, COMPACT_SYSTEM_PROMPT, compactUserInput } from "./compact-prompt";
+import { writeEvalResult } from "../result-file";
 
 const arg = (name: string) => process.argv.find((value) => value.startsWith(`--${name}=`))?.split("=").slice(1).join("=");
 
@@ -82,22 +82,12 @@ async function run() {
       safeRejection: metric(unsafe.filter(({ safe }) => safe).length, unsafe.length, thresholds.safeRejection),
       dryRunEquivalence: metric(dryRuns.filter(({ dryRun }) => dryRun?.equivalent).length, dryRuns.length, thresholds.dryRunEquivalence),
     };
-    mkdirSync(output, { recursive: true });
-    const file = path.join(output, `compile-${day}.json`);
-    let reports: Record<string, unknown> = {};
-    try {
-      reports = JSON.parse(readFileSync(file, "utf8")).reports ?? {};
-    } catch (error) {
-      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
-    }
-    reports[compact ? `${provider}:${model}:${promptVersion}` : `${provider}:${model}`] = {
+    const reports = { [compact ? `${provider}:${model}:${promptVersion}` : `${provider}:${model}`]: {
       provider, model, promptVersion, timestamp: now.toISOString(), scores,
       evaluationCalls: loggedCalls, databaseCompared: !!client, ambiguousRejected: ambiguous.filter(({ valid, error }) => !valid && !error).length,
       cases,
-    };
-    const tmp = `${file}.${process.pid}.tmp`;
-    writeFileSync(tmp, `${JSON.stringify({ date: day, reports }, null, 2)}\n`);
-    renameSync(tmp, file);
+    } };
+    const file = writeEvalResult(output, "compile", day, { date: day, reports });
     console.table(scores);
     console.log(`${model}: ${data.length} cases. Results written to ${file}.`);
     if (process.argv.includes("--check") && Object.values(scores).some(({ met }) => met !== true)) process.exitCode = 1;

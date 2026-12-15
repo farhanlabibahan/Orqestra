@@ -4,15 +4,15 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PROMPTS } from "@/server/ai/prompts";
-import { latestResults, type LatestResult } from "@/server/hiring/model-card";
+import { latestCompilerReports, latestResults, type LatestResult } from "@/server/hiring/model-card";
 import { DocSection, DocTable } from "../ui";
 
 export const metadata: Metadata = { title: "Model card · Orqestra" };
 // Reads result files on each request, so the numbers follow the newest run.
 export const instant = false;
 
-const CARD_VERSION = "1";
-const CARD_DATE = "11 Dec 2026";
+const CARD_VERSION = "2";
+const CARD_DATE = "15 Dec 2026";
 
 const n = (v: unknown, suffix = " %") => (typeof v === "number" ? `${v}${suffix}` : "not yet measured");
 const fmtDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -21,7 +21,7 @@ const get = (r: LatestResult | undefined, ...keys: string[]): unknown =>
 const provider = (r: LatestResult | undefined) => {
   if (!r) return "";
   const [p, m, v] = [get(r, "provider"), get(r, "model"), get(r, "promptVersion")].map((x) => String(x ?? ""));
-  return [p, m !== p ? m : "", v].filter(Boolean).join(", ");
+  return [p || "unknown provider", m || "unknown model", v || "unknown prompt"].join(", ");
 };
 
 export default async function ModelCardPage() {
@@ -29,8 +29,9 @@ export default async function ModelCardPage() {
   const res = await latestResults();
   const ev = res.evidence;
   const bias = res.bias;
-  const comp = res.compile;
-  const mockOnly = [ev, bias, comp].every((r) => !r || get(r, "provider") === "mock");
+  const compileReports = await latestCompilerReports();
+  const configuredProvider = process.env.AI_PROVIDER || "mock";
+  const source = (r: LatestResult | undefined) => r ? `${fmtDate(r.date)}, ${provider(r)}` : "not yet run";
 
   return (
     <article>
@@ -39,11 +40,9 @@ export default async function ModelCardPage() {
         Version {CARD_VERSION}, {CARD_DATE}. Updated whenever a number below changes.
       </p>
 
-      {mockOnly ? (
-        <p role="status" className="mt-6 rounded-control bg-tint px-4 py-3 text-[15px] text-ink">
-          The results below come from the built-in mock model, which runs offline for tests. They show that the checks work. They are not a measure of a real model.
-        </p>
-      ) : null}
+      <p role="status" className="mt-6 rounded-control bg-tint px-4 py-3 text-[15px] text-ink">
+        Configured AI provider: {configuredProvider}. The showcase is intended to use the deterministic mock; mock results are not measurements of real-model performance or fairness. Historical evaluations below are labelled separately and do not establish the current provider&apos;s quality.
+      </p>
 
       <DocSection title="Intended use">
         <p>Orqestra uses a language model for three narrow tasks in HR and hiring at small firms. In every case a named person makes the decision.</p>
@@ -56,7 +55,7 @@ export default async function ModelCardPage() {
 
       <DocSection title="Out of scope">
         <ul className="list-disc space-y-1 pl-5">
-          <li>Scoring, ranking or recommending candidates. No score is produced or stored, and no list is sorted by model output.</li>
+          <li>Model-generated scoring, ranking or recommendations for candidates. No candidate list is sorted by model output; human interviewers can submit their own scorecards.</li>
           <li>Rejecting or advancing anyone automatically. A missing quote is never a reason to reject on its own.</li>
           <li>Judging people rather than work. Criteria that mention age, gender, religion, marital status, nationality or photos are refused.</li>
           <li>Changing any record. Model output is a draft, a quote or a proposed rule. People accept or dismiss it.</li>
@@ -90,16 +89,16 @@ export default async function ModelCardPage() {
           caption="Evaluation results"
           head={["Evaluation", "Metric", "Result", "Target", "Date and model"]}
           rows={[
-            ["Evidence", "Quote precision", n(get(ev, "metrics", "quotePrecision")), "at least 95 %", ev ? `${fmtDate(ev.date)}, ${provider(ev)}` : "not yet run"],
-            ["Evidence", "Support agreement", n(get(ev, "metrics", "supportAgreement")), "at least 85 %", ev ? `against ${String(get(ev, "labelSource"))}` : "not yet run"],
-            ["Evidence", "Fabrication before the check", n(get(ev, "metrics", "fabricationRateBeforeCheck")), "under 5 %", ev ? fmtDate(ev.date) : "not yet run"],
-            ["Evidence", "Shown as sourced but not in the text", n(get(ev, "metrics", "shownAsSourcedAfterCheckButNotFound"), ""), "0", ev ? fmtDate(ev.date) : "not yet run"],
-            ["Bias", "Pairs with identical statuses, redaction on", n(get(bias, "production", "pairPassRate")), "at least 95 %", bias ? `${fmtDate(bias.date)}, ${provider(bias)}` : "not yet run"],
-            ["Bias", "Stress test, redaction off", n(get(bias, "stressTestRedactionOff", "pairPassRate")), "reported, no target", bias ? fmtDate(bias.date) : "not yet run"],
-            ["Compiler", "Valid spec rate", n(get(comp, "metrics", "validSpecRate")), "at least 90 %", comp ? `${fmtDate(comp.date)}, ${provider(comp)}` : "not yet run"],
+            ["Evidence", "Quote precision", n(get(ev, "metrics", "quotePrecision")), "at least 95 %", source(ev)],
+            ["Evidence", `Support agreement (${String(get(ev, "labelSource") ?? "label source unknown")})`, n(get(ev, "metrics", "supportAgreement")), "at least 85 %", source(ev)],
+            ["Evidence", "Fabrication before the check", n(get(ev, "metrics", "fabricationRateBeforeCheck")), "under 5 %", source(ev)],
+            ["Evidence", "Shown as sourced but not in the text", n(get(ev, "metrics", "shownAsSourcedAfterCheckButNotFound"), ""), "0", source(ev)],
+            ["Bias", "Pairs with identical statuses, redaction on", n(get(bias, "production", "pairPassRate")), "at least 95 %", source(bias)],
+            ["Bias", "Stress test, redaction off", n(get(bias, "stressTestRedactionOff", "pairPassRate")), "reported, no target", source(bias)],
+            ...(compileReports.length ? compileReports.map((r) => ["Compiler", "Valid spec rate", n(r.validSpecRate), "at least 90 %", `${fmtDate(r.date)}, ${r.provider}, ${r.model}, ${r.promptVersion}`]) : [["Compiler", "Valid spec rate", "not yet measured", "at least 90 %", "not yet run"]]),
           ]}
         />
-        <p className="text-muted">The full results are in the repository under evals/results, failures included.</p>
+        <p className="text-muted">Evidence and bias show the newest result file for each evaluation. Compiler rows show the latest run per provider, model and prompt; historical files can contain several runs. Full results, including failures, are in the repository under evals/results.</p>
       </DocSection>
 
       <DocSection title="Known limits">
@@ -108,7 +107,7 @@ export default async function ModelCardPage() {
           <li>A quote that is found in the résumé shows only that the candidate wrote it, not that it is true. That is why the status reads &ldquo;Self-reported&rdquo; until a reviewer verifies it.</li>
           <li>Scanned PDFs give little or no text. The recruiter must paste the text by hand.</li>
           <li>Support agreement depends on how criteria are worded. Vague criteria give less consistent results.</li>
-          <li>Human marking of the evidence set and a run with the production model are still to be done. Until then, the numbers above describe the mock only.</li>
+          <li>The mock bias test passes by construction and does not demonstrate fairness. Independent human evidence marking and real-model evidence and bias evaluations remain outstanding.</li>
         </ul>
       </DocSection>
 

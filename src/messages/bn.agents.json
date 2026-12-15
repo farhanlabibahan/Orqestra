@@ -1,4 +1,5 @@
 {
+  "agents.Mock AI is active. This deterministic demo does not measure a real model.": "মক এআই সক্রিয়। এই নির্দিষ্ট ডেমো কোনো বাস্তব মডেলের মূল্যায়ন নয়।",
   "agents.Agents": "এজেন্ট",
   "agents.Agent": "এজেন্ট",
   "agents.Status": "অবস্থা",
