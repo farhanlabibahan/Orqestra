@@ -59,3 +59,6 @@ loadtest/.sessions.json
 
 # per-customer stacks made by deploy/new-tenant.sh (hold secrets)
 tenants/
+
+# Playwright output
+/test-results/
