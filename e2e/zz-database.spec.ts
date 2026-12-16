@@ -1,5 +1,6 @@
 // Real-database checks the PRD asks for (A-8): exit close, candidate anonymisation, double check-in.
 // They run inside `npm run e2e`, so DATABASE_URL points at the throwaway database the app is using.
+import { DateTime } from "luxon";
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createClient } from "../src/server/db";
@@ -18,22 +19,35 @@ describe.skipIf(!enabled)("database behaviour (A-8)", () => {
   });
 
   it("two check-ins at the same moment leave exactly one attendance row (FR-M3-07)", async () => {
-    const user = await client.user.findUniqueOrThrow({ where: { email: USERS.salesperson }, include: { employee: true } });
-    const empId = user.employee!.id;
-    await client.attendance.deleteMany({ where: { employeeId: empId, checkOutAt: null } });
-    const before = await client.attendance.count({ where: { employeeId: empId } });
+    // Check-in is offered only on working days. Make today one in this throwaway database, whatever the
+    // calendar says (the demo seed has public holidays such as 16 Dec, and Friday/Saturday weekends), then restore it.
+    const policy = await client.orgPolicy.findFirstOrThrow();
+    const local = DateTime.now().setZone(policy.timezone);
+    const today = new Date(`${local.toISODate()}T00:00:00Z`);
+    const holiday = await client.holiday.findUnique({ where: { date: today } });
+    if (holiday) await client.holiday.delete({ where: { id: holiday.id } });
+    await client.orgPolicy.update({ where: { id: policy.id }, data: { weekendDays: policy.weekendDays.filter((d) => d !== local.weekday % 7) } });
+    try {
+      const user = await client.user.findUniqueOrThrow({ where: { email: USERS.salesperson }, include: { employee: true } });
+      const empId = user.employee!.id;
+      await client.attendance.deleteMany({ where: { employeeId: empId, checkOutAt: null } });
+      const before = await client.attendance.count({ where: { employeeId: empId } });
 
-    const { ctx, page } = await signedIn(browser, USERS.salesperson);
-    const page2 = await ctx.newPage();
-    await Promise.all([page.goto(`${BASE}/attendance`), page2.goto(`${BASE}/attendance`)]);
-    const b1 = page.getByRole("button", { name: "Check in", exact: true });
-    const b2 = page2.getByRole("button", { name: "Check in", exact: true });
-    await Promise.all([b1.waitFor({ timeout: 30_000 }), b2.waitFor({ timeout: 30_000 })]);
-    await Promise.all([b1.click(), b2.click()]);
-    await page.waitForTimeout(3000);
-    const after = await client.attendance.count({ where: { employeeId: empId } });
-    expect(after - before).toBe(1);
-    await ctx.close();
+      const { ctx, page } = await signedIn(browser, USERS.salesperson);
+      const page2 = await ctx.newPage();
+      await Promise.all([page.goto(`${BASE}/attendance`), page2.goto(`${BASE}/attendance`)]);
+      const b1 = page.getByRole("button", { name: "Check in", exact: true });
+      const b2 = page2.getByRole("button", { name: "Check in", exact: true });
+      await Promise.all([b1.waitFor({ timeout: 30_000 }), b2.waitFor({ timeout: 30_000 })]);
+      await Promise.all([b1.click(), b2.click()]);
+      await page.waitForTimeout(3000);
+      const after = await client.attendance.count({ where: { employeeId: empId } });
+      expect(after - before).toBe(1);
+      await ctx.close();
+    } finally {
+      await client.orgPolicy.update({ where: { id: policy.id }, data: { weekendDays: policy.weekendDays } });
+      if (holiday) await client.holiday.create({ data: { date: holiday.date, name: holiday.name } });
+    }
   });
 
   it("closing an exit case: blocked while access/knowledge tasks are open, then needs a reason for an open handover, then deactivates the login (FR-M5-05)", async () => {
