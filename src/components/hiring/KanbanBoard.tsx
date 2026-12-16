@@ -5,14 +5,14 @@ import { allowedMoves, SORT_LABEL, SORTS, type BoardCard, type SortKey } from "@
 import { STAGES, STAGE_LABEL, type Stage } from "@/server/hiring/stages";
 import { KanbanStageMove } from "./KanbanStageMove";
 
-export function KanbanSort({ jobId, sort }: { jobId: string; sort: SortKey }) {
+export function KanbanSort({ jobId, sort, base }: { jobId?: string; sort: SortKey; base?: string }) {
   return (
     <nav aria-label="Sort cards" className="flex flex-wrap items-center gap-2 text-[13px]">
       <span className="text-muted">Sort by</span>
       {SORTS.map((k) => (
         <Link
           key={k}
-          href={`/hiring/jobs/${jobId}?sort=${k}`}
+          href={`${base ?? `/hiring/jobs/${jobId}`}${(base ?? "").includes("?") ? "&" : "?"}sort=${k}`}
           aria-current={k === sort ? "true" : undefined}
           className={`rounded-full border px-3 py-1 ${k === sort ? "border-brand bg-tint font-medium text-brand-strong" : "border-line text-ink hover:bg-tint"}`}
           scroll={false}
@@ -25,12 +25,14 @@ export function KanbanSort({ jobId, sort }: { jobId: string; sort: SortKey }) {
 }
 
 function KanbanCard({ card, jobId, canMove }: { card: BoardCard; jobId: string; canMove: boolean }) {
+  const moveJobId = card.jobId ?? jobId;
   const options = canMove ? allowedMoves(card.stage).map((s) => ({ value: s, label: STAGE_LABEL[s] })) : [];
   return (
     <li className="group relative rounded-card border border-line bg-surface p-4 transition duration-fast ease-standard motion-safe:hover:-translate-y-0.5 hover:border-brand hover:shadow-[0_8px_20px_rgba(14,42,51,0.08)]">
       <Link href={`/hiring/applications/${card.id}`} className="block font-medium text-ink after:absolute after:inset-0 after:content-[''] focus-visible:underline">
         {card.name}
       </Link>
+      {card.jobTitle ? <p className="mt-0.5 text-[13px] text-brand-strong">{card.jobTitle}</p> : null}
       <p className="mt-1 text-[13px] text-muted">
         {card.days === 0 ? "Moved today" : card.days === 1 ? "1 day in stage" : `${card.days} days in stage`}
       </p>
@@ -38,7 +40,7 @@ function KanbanCard({ card, jobId, canMove }: { card: BoardCard; jobId: string; 
       {card.stage === "REJECTED" && card.rejectionReason ? <p className="mt-1 text-[13px] text-muted">Reason: {card.rejectionReason}</p> : null}
       {options.length ? (
         <div className="relative z-10">
-          <KanbanStageMove applicationId={card.id} jobId={jobId} name={card.name} options={options} />
+          <KanbanStageMove applicationId={card.id} jobId={moveJobId} name={card.name} options={options} />
         </div>
       ) : null}
     </li>

@@ -7,9 +7,11 @@ import { Card } from "@/components/ui/Card";
 import { ScrollableTable } from "@/components/ui/ScrollableTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
+import { PersonAvatar } from "@/components/employees/PersonAvatar";
 import { can } from "@/lib/roles";
 import { getSignedInUser } from "@/server/current-user";
 import { listDepartments, searchEmployees } from "@/server/hr/employees";
+import { employeePhotoUrls } from "@/server/hr/photos";
 import { getT } from "@/server/i18n";
 
 export const instant = false;
@@ -21,7 +23,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
   const { q = "", dept = "", page: pageParam } = await searchParams;
   const user = await getSignedInUser();
   const canManage = can("users.invite", user?.role);
-  const [data, departments] = await Promise.all([searchEmployees({ q, departmentId: dept || undefined, page: Number(pageParam) || 1 }), listDepartments()]);
+  const [data, departments, photos] = await Promise.all([searchEmployees({ q, departmentId: dept || undefined, page: Number(pageParam) || 1 }), listDepartments(), employeePhotoUrls()]);
   const rows = data.rows;
   const qs = (p: number) => new URLSearchParams({ ...(q ? { q } : {}), ...(dept ? { dept } : {}), page: String(p) }).toString();
 
@@ -57,7 +59,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
               <tbody className="divide-y divide-line">
                 {rows.map((e) => (
                   <tr key={e.id} className="hover:bg-tint/60">
-                    <td className="py-2.5 pr-3"><Link href={`/employees/${e.id}`} className="text-ink hover:text-brand-strong">{e.name}</Link><p className="text-[13px] text-muted">{e.email}</p></td>
+                    <td className="py-2.5 pr-3"><div className="flex items-center gap-3"><PersonAvatar name={e.name} src={photos.get(e.id)} /><div className="min-w-0"><Link href={`/employees/${e.id}`} className="text-ink hover:text-brand-strong">{e.name}</Link><p className="text-[13px] text-muted">{e.email}</p></div></div></td>
                     <td className="py-2.5 pr-3 text-ink">{e.title}</td>
                     <td className="hidden py-2.5 pr-3 text-muted md:table-cell">{e.department ?? "–"}</td>
                     <td className="hidden py-2.5 pr-3 text-muted lg:table-cell">{e.manager ?? "–"}</td>

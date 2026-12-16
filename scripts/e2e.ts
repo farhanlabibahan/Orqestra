@@ -70,6 +70,8 @@ async function main() {
       await new Promise<void>((resolve) => modelServer!.listen(0, "127.0.0.1", resolve));
       e2eSetup.E2E_MODEL_URL = `http://127.0.0.1:${(modelServer.address() as AddressInfo).port}/v1`;
     }
+    // The server below starts Next directly (no npm "predev" hook), so make sure the client matches the schema.
+    execSync("npx prisma generate", { stdio: "inherit", env });
     execSync("npx prisma migrate deploy", { stdio: "inherit", env });
     if (process.env.E2E_EMPTY !== "1") {
       const client = createClient(url.toString());

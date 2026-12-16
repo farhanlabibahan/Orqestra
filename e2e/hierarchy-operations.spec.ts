@@ -1,7 +1,7 @@
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient } from "../src/server/db";
-import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
+import { BASE, enabled, launch, PASSWORD, signedIn, USERS } from "./helpers";
 
 describe.skipIf(!enabled)("three workspace operations", () => {
   let browser: Browser;
@@ -59,6 +59,7 @@ describe.skipIf(!enabled)("three workspace operations", () => {
       const name = `Platform Support ${Date.now()}`;
       await page.goto(`${BASE}/departments`);
       await page.getByRole("textbox", { name: "Department name", exact: true }).filter({ visible: true }).fill(name);
+      await page.getByLabel("Your password").fill(PASSWORD);
       await page.getByRole("button", { name: "Add department", exact: true }).click();
       await page.getByRole("region", { name: "Department list" }).getByText(name, { exact: true }).waitFor();
     } finally { await ctx.close(); }

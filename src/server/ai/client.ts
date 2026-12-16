@@ -136,13 +136,21 @@ export async function isOverDailyCap(store: AiStore = dbStore, now: () => number
   return used >= cap;
 }
 
+/** The environment AI calls use: the server settings, overridden by the AI service chosen at setup. */
+async function effectiveEnv(env: Env = process.env): Promise<Env> {
+  const saved = await db.organisation.findFirst({ select: { aiConnection: true } });
+  const config = SetupConnectionsSchema.safeParse(saved?.aiConnection);
+  return config.success ? aiEnvironment(config.data, env) : env;
+}
+
+/** Issue #24: what the "Mock AI is active" notice must reflect, the same provider runTask uses. */
+export async function activeAiProvider(): Promise<string> {
+  return (await effectiveEnv()).AI_PROVIDER || "mock";
+}
+
 export async function runTask<T = unknown>(task: TaskName, input: unknown, deps: RunDeps = {}): Promise<T> {
   let env = deps.env ?? process.env;
-  if (!deps.env && !deps.store && !deps.provider) {
-    const saved = await db.organisation.findFirst({ select: { aiConnection: true } });
-    const config = SetupConnectionsSchema.safeParse(saved?.aiConnection);
-    if (config.success) env = aiEnvironment(config.data, env);
-  }
+  if (!deps.env && !deps.store && !deps.provider) env = await effectiveEnv(env);
   const now = deps.now ?? Date.now;
   const store = deps.store ?? dbStore;
   const breaker = deps.breaker ?? defaultBreaker;

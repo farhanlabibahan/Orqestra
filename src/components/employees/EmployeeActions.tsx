@@ -63,7 +63,7 @@ export function AccountActions({ userId, employeeId, active, invited, isOwner, i
       </div>
       {state.error ? <p role="alert" className="text-[13px] text-danger">{state.error}</p> : null}
       {state.ok && state.emailed ? <p className="text-[13px] text-success">Email sent.</p> : null}
-      {state.link ? <LinkBox link={state.link} /> : null}
+      {state.link ? <LinkBox link={state.link} reset={!invited} /> : null}
     </div>
   );
 }

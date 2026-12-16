@@ -7,6 +7,9 @@ import { MonthView } from "@/components/attendance/MonthView";
 import { isMonth } from "@/lib/attendance-summary";
 import { localDate } from "@/lib/hr-policy";
 import { AccountActions, EmployeeEditor } from "@/components/employees/EmployeeActions";
+import { PersonAvatar } from "@/components/employees/PersonAvatar";
+import { PhotoEditor } from "@/components/employees/PhotoEditor";
+import { employeePhotoUrl } from "@/server/hr/photos";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
@@ -32,13 +35,14 @@ export default async function EmployeePage({ params, searchParams }: { params: P
   const canManage = can("employees.manage", user?.role);
   const policy = await getPolicy();
   const ym = isMonth(sp.month) ? sp.month : localDate(new Date(), policy).slice(0, 7);
-  const [month, departments, people, raw, balances, exitCase] = await Promise.all([
+  const [month, departments, people, raw, balances, exitCase, photo] = await Promise.all([
     getMonth(id, ym),
     listDepartments(),
     listEmployees(),
     db.employee.findUnique({ where: { id }, select: { departmentId: true, managerId: true, startDate: true } }),
     leaveBalancesFor(id),
     db.exitCase.findFirst({ where: { employeeId: id }, orderBy: { createdAt: "desc" }, select: { id: true, state: true, lastWorkingDay: true } }),
+    employeePhotoUrl(id),
   ]);
 
   return (
@@ -48,7 +52,10 @@ export default async function EmployeePage({ params, searchParams }: { params: P
           {emp.name} is set up as an administrator. Use <span className="font-medium">Send invite again</span> under Account to get their link to choose a password.
         </div>
       ) : null}
-      <PageHeader title={emp.name} description={`${emp.title}${emp.department ? ` · ${emp.department}` : ""}`} />
+      <div className="flex items-center gap-4">
+        {canManage ? null : <PersonAvatar name={emp.name} src={photo} size={56} />}
+        <PageHeader title={emp.name} description={`${emp.title}${emp.department ? ` · ${emp.department}` : ""}`} />
+      </div>
       <Card>
         <dl className="grid gap-4 text-[15px] sm:grid-cols-[minmax(0,1.8fr)_repeat(3,minmax(0,1fr))]">
           <div><dt className="text-[13px] text-muted">Email</dt><dd className="break-words text-ink">{emp.email}</dd></div>
@@ -62,6 +69,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
         <>
           <Card>
             <h2 className="mb-4 text-[17px] font-semibold text-ink">Details</h2>
+            <div className="mb-6"><PhotoEditor id={id} name={emp.name} src={photo} /></div>
             <EmployeeEditor
               id={id} title={emp.title} departmentId={raw?.departmentId ?? ""} managerId={raw?.managerId ?? ""} role={emp.role} isOwner={emp.role === "SUPER_ADMIN"}
               departments={departments.map((d) => ({ id: d.id, label: d.name }))}

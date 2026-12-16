@@ -12,8 +12,11 @@
     font-family: "Haffer", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   }
   .wrap { text-align: center; max-width: 420px; padding: 24px; }
-  .mark { width: 44px; height: 44px; border-radius: 50%; background: #0A7F98; margin: 0 auto 28px;
-          animation: breathe 1.8s ease-in-out infinite; }
+  .mark { display: block; width: 72px; height: 72px; margin: 0 auto 28px; }
+  .mark .orbit { transform-origin: 36px 36px; animation: spin 2.4s linear infinite; }
+  .bar { position: relative; width: 180px; height: 3px; margin: 22px auto 0; overflow: hidden; border-radius: 3px; background: #E8F5F8; }
+  .bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 3px; background: #0A7F98;
+                animation: slide 1.3s ease-in-out infinite; }
   h1 { font-family: "Perfectly Nineties", "Iowan Old Style", Georgia, serif; font-weight: 400;
        font-size: 32px; letter-spacing: -0.01em; margin: 0; }
   p { color: #52707A; font-size: 14px; line-height: 22px; margin: 12px 0 0; }
@@ -22,16 +25,23 @@
            color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
   button:hover { background: #094657; }
   [hidden] { display: none !important; }
-  @keyframes breathe { 0%,100% { transform: scale(.92); opacity: .7 } 50% { transform: scale(1); opacity: 1 } }
-  @media (prefers-reduced-motion: reduce) { .mark { animation: none } }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  @keyframes slide { 0% { transform: translateX(-100%) } 100% { transform: translateX(250%) } }
+  @media (prefers-reduced-motion: reduce) { .mark .orbit, .bar::after { animation: none } }
 </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="mark" aria-hidden="true"></div>
-    <section id="wait">
+    <!-- Issue #9: the Orqestra mark (the app icon: a teal disc with a ring and a note that travels round it) and a loading bar. -->
+    <svg class="mark" viewBox="0 0 72 72" aria-hidden="true">
+      <circle cx="36" cy="36" r="36" fill="#0A7F98"/>
+      <circle cx="36" cy="36" r="17" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+      <g class="orbit"><circle cx="36" cy="19" r="5.5" fill="#BFE6EE"/></g>
+    </svg>
+    <section id="wait" role="status" aria-live="polite">
       <h1>Starting Orqestra</h1>
-      <p>Waiting for the app to come up.</p>
+      <p id="status">Getting things ready&hellip;</p>
+      <div class="bar" aria-hidden="true"></div>
     </section>
     <section id="fail" hidden>
       <h1>Can&rsquo;t reach the app</h1>
@@ -44,7 +54,9 @@
   // The address is set by the desktop shell (window.__ORQESTRA_URL__).
   var target = window.__ORQESTRA_URL__ || "http://localhost:3000";
   var started = Date.now();
-  var GIVE_UP_MS = 25000;
+  // The first start also prepares the database client and compiles the app, which can take a minute.
+  var GIVE_UP_MS = 90000;
+  var SLOW_MS = 10000;
   var timer = null;
   document.getElementById("addr").textContent = target;
 
@@ -53,7 +65,11 @@
     fetch(target, { mode: "no-cors", cache: "no-store" })
       .then(function () { window.location.replace(target); })
       .catch(function () {
-        if (Date.now() - started > GIVE_UP_MS) {
+        var waited = Date.now() - started;
+        document.getElementById("status").textContent = waited > SLOW_MS
+          ? "The first start can take up to a minute."
+          : "Getting things ready\u2026";
+        if (waited > GIVE_UP_MS) {
           document.getElementById("wait").hidden = true;
           document.getElementById("fail").hidden = false;
         } else {

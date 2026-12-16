@@ -127,6 +127,9 @@ export type BoardCard = {
   /** "4 of 6 sourced", or null before the first evidence check. Never a percentage. */
   coverage: string | null;
   rejectionReason: string | null;
+  /** Set on the all-jobs pipeline (issue #25) so each card says which job it belongs to. */
+  jobId?: string;
+  jobTitle?: string;
 };
 
 /** Recruiter-chosen order. Ties break on name, then id, so the order is stable. */
@@ -146,13 +149,15 @@ export function groupByStage(cards: BoardCard[]): Record<Stage, BoardCard[]> {
   return out;
 }
 
-export async function getBoard(jobId: string, sort: SortKey, now = new Date()) {
+/** One job's board, or with jobId null every job's applications on one board (issue #25). */
+export async function getBoard(jobId: string | null, sort: SortKey, now = new Date()) {
   await requireRole(...BOARD_ROLES);
   const apps = await db.application.findMany({
-    where: { jobId },
+    where: jobId ? { jobId } : {},
     select: {
       id: true, stage: true, stageChangedAt: true, createdAt: true, rejectionReason: true,
       candidate: { select: { name: true } },
+      job: { select: { id: true, title: true } },
       evaluations: { orderBy: { createdAt: "desc" }, take: 1, select: { criteria: true } },
     },
   });
@@ -166,6 +171,7 @@ export async function getBoard(jobId: string, sort: SortKey, now = new Date()) {
       days: daysInStage(a.stageChangedAt, now),
       coverage: ev ? coverageText(coverage(parseEvidenceItems(ev.criteria))) : null,
       rejectionReason: a.rejectionReason,
+      ...(jobId ? {} : { jobId: a.job.id, jobTitle: a.job.title }),
     };
   });
   return groupByStage(sortCards(cards, sort));

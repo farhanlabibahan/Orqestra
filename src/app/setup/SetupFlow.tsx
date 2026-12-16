@@ -5,10 +5,13 @@
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ImagePlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { INDUSTRIES, LOGO_MAX_BYTES, SIZE_BANDS } from "@/lib/setup-schema";
+import { SetupConnectionsSchema } from "@/lib/setup-connections";
+import { compressLogo, LOGO_MAX_INPUT_BYTES } from "@/lib/compress-logo";
 import { BrandPanel, headlineSize } from "@/components/auth/BrandPanel";
 import { DemoButton } from "@/components/auth/DemoButton";
 import { ModelPicker } from "./ModelPicker";
 import { submitSetup } from "./actions";
+import { DatabaseUrlField } from "./DatabaseUrlField";
 
 type Values = {
   name: string;
@@ -40,7 +43,7 @@ const EMPTY: Values = {
   phone: "",
   address: "",
   workStart: "09:30",
-  databaseUrl: "",
+  databaseUrl: "postgresql://postgres@localhost:5432/orqestra",
   aiProvider: "configured",
   aiUrl: "",
   aiModel: "",
@@ -154,6 +157,12 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
     if (step === "name" && v.name.trim().length < 2) e.name = "Enter the company name";
     if (step === "about" && !/^\d{2}:\d{2}$/.test(v.workStart)) e.workStart = "Choose a start time";
     if (step === "connections" && localDatabase && !v.databaseUrl.trim()) e.databaseUrl = "Enter the configured PostgreSQL URL";
+    // Issue #7: check the AI settings on this step, not only when the last step submits.
+    if (step === "connections") {
+      const ai = SetupConnectionsSchema.safeParse({ aiProvider: v.aiProvider, aiUrl: v.aiUrl, aiModel: v.aiModel });
+      if (!ai.success) for (const issue of ai.error.issues) e[String(issue.path[0])] ??= issue.message;
+      if (e.aiUrl && v.aiUrl.trim() && !v.aiUrl.includes("://")) e.aiUrl = "Start the address with http:// or https://, for example http://localhost:11434.";
+    }
     if (step === "contact" && v.website.trim()) {
       try {
         new URL(v.website.trim());
@@ -166,12 +175,17 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
     go(STEPS[index + 1]);
   }
 
-  function pickLogo(file: File | undefined) {
-    if (!file) return;
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+  async function pickLogo(picked: File | undefined) {
+    if (!picked) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(picked.type)) {
       return setErrors({ logo: "Use a PNG, JPEG or WebP image" });
     }
-    if (file.size > LOGO_MAX_BYTES) return setErrors({ logo: "The logo must be 2 MB or smaller" });
+    if (picked.size > LOGO_MAX_INPUT_BYTES) return setErrors({ logo: "Choose an image smaller than 25 MB" });
+    // Issue #6: large images are resized and compressed here, so they never reach the server at full size.
+    let file = picked;
+    try { file = await compressLogo(picked); }
+    catch { return setErrors({ logo: "This image could not be read. Try a different PNG, JPEG or WebP file." }); }
+    if (file.size > LOGO_MAX_BYTES) return setErrors({ logo: "This image is still too large after compressing. Try a simpler logo." });
     setErrors({});
     setLogo(file);
     setPreview((old) => {
@@ -424,10 +438,10 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
-                  pickLogo(e.dataTransfer.files?.[0]);
+                  void pickLogo(e.dataTransfer.files?.[0]);
                 }}
               >
-                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => pickLogo(e.target.files?.[0])} aria-label="Company logo" />
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pickLogo(e.target.files?.[0])} aria-label="Company logo" />
                 {preview ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={preview} alt="Your logo" className="pop size-full object-cover" />
@@ -440,7 +454,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
               </label>
               <Err>{errors.logo}</Err>
               <p className="rise mt-4 text-[13px] text-muted" style={{ animationDelay: "160ms" }}>
-                PNG, JPEG or WebP, up to 2 MB
+                PNG, JPEG or WebP. Large images are resized automatically.
               </p>
 
               <div className="rise mt-10 flex items-center gap-4" style={{ animationDelay: "220ms" }}>
@@ -461,7 +475,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
               <h2 className="font-display text-[36px] leading-[44px] text-ink">Connect your workspace</h2>
               <p className="mt-2 text-sm text-muted">{localDatabase ? "Choose the PostgreSQL database for this company and the AI service for agents and hiring." : "This installation uses its server database. Choose the AI service for agents and hiring."}</p>
               <div className="mt-5 grid gap-4">
-                {localDatabase ? <div><Label htmlFor="databaseUrl">PostgreSQL connection URL</Label><input id="databaseUrl" type="password" autoComplete="off" maxLength={4096} className={field} value={v.databaseUrl} onChange={(e) => set("databaseUrl", e.target.value)} /><Err>{errors.databaseUrl}</Err></div> : null}
+                {localDatabase ? <DatabaseUrlField field={field} value={v.databaseUrl} error={errors.databaseUrl} change={(url) => set("databaseUrl", url)} /> : null}
                 <div><Label htmlFor="aiProvider">Agent / AI provider</Label><select id="aiProvider" className={field} value={v.aiProvider} onChange={(e) => { set("aiProvider", e.target.value); set("aiModel", ""); }}>
                   <option value="configured">Use server configuration</option><option value="mock">Mock (no external service)</option><option value="http">OpenAI-compatible HTTP</option><option value="ollama">Ollama</option><option value="anthropic">Anthropic</option>
                 </select><Err>{errors.aiProvider}</Err></div>

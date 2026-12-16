@@ -13,6 +13,8 @@ import { startSession } from "@/server/session";
 import { setWorkspace } from "@/server/workspace";
 
 type SetupState = { error?: string; fieldErrors?: Record<string, string> };
+const ALREADY_SET_UP = "/super-admin?setup=complete";
+const CREATED_SIGN_IN = "/super-admin?setup=done";
 const boot = globalThis as typeof globalThis & { orqSetupRunning?: boolean };
 
 export async function submitSetup(previous: SetupState, formData: FormData): Promise<SetupState> {
@@ -23,7 +25,8 @@ export async function submitSetup(previous: SetupState, formData: FormData): Pro
 }
 
 async function performSetup(_prev: SetupState, formData: FormData): Promise<SetupState> {
-  if (await isSetupComplete()) return { error: "Setup is already complete." };
+  // A company already exists (another tab, or an earlier submit that failed after commit): go to sign-in, not an error loop.
+  if (await isSetupComplete()) redirect(ALREADY_SET_UP);
 
   const raw = Object.fromEntries(
     [...formData.entries()].filter(([k, v]) => k !== "logo" && typeof v === "string"),
@@ -55,8 +58,9 @@ async function performSetup(_prev: SetupState, formData: FormData): Promise<Setu
     logo = { bytes: new Uint8Array(await file.arrayBuffer()) };
   }
 
-  let ownerId: string;
-  let adminEmployeeId: string | null;
+  let ownerId!: string;
+  let adminEmployeeId: string | null = null;
+  let alreadySetUp = false;
   setWorkspace("real");
   let client: ReturnType<typeof createClient> | undefined;
   try {
@@ -70,12 +74,21 @@ async function performSetup(_prev: SetupState, formData: FormData): Promise<Setu
     }
   } catch (e) {
     if (e instanceof OfficeDatabaseError) return { error: "Check the connection settings.", fieldErrors: { databaseUrl: e.message } };
-    if (e instanceof SetupError) return { error: e.message };
-    return { error: "Company setup could not finish. Check the database and server configuration." };
+    if (e instanceof SetupError && e.alreadyComplete) alreadySetUp = true;
+    else if (e instanceof SetupError) return { error: e.message };
+    else return { error: "Company setup could not finish. Check the database and server configuration." };
   } finally {
     await client?.$disconnect().catch(() => {});
   }
-  await startSession({ id: ownerId, role: "SUPER_ADMIN", locale: "en", authVersion: 0 });
+  if (alreadySetUp) redirect(ALREADY_SET_UP);
+  // The company is committed from here on. If signing in fails, never report "could not save":
+  // send the founder to sign in with the password they just chose.
+  try {
+    await startSession({ id: ownerId, role: "SUPER_ADMIN", locale: "en", authVersion: 0 });
+  } catch (error) {
+    console.error("setup: company created but the first session could not start", error);
+    redirect(CREATED_SIGN_IN);
+  }
   // With a second admin, land on their page: that is where the Owner gets their invite link.
   redirect(adminEmployeeId ? `/employees/${adminEmployeeId}?invite=1` : "/dashboard");
 }

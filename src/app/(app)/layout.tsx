@@ -35,7 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
       <Sidebar brand={brand} account={{ name: user.name, email: user.email, role: user.role, designation: user.employee?.title, demo: user.workspace === "demo" }} />
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface">
-        <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pt-12">
+        <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pb-12 md:pt-12">
           <div className="mx-auto w-full max-w-[1120px]">{children}</div>
         </main>
         <QuickActions role={user.role} />
