@@ -5,6 +5,10 @@ import { allowed } from "@/server/page-access";
 import { Holidays } from "@/components/settings/Holidays";
 import { LeaveTypes } from "@/components/settings/LeaveTypes";
 import { PolicyForm } from "@/components/settings/PolicyForm";
+import { MailSetup } from "@/components/settings/MailSetup";
+import { commonCompanyDomain, domainFromWebsite } from "@/lib/company-email";
+import { getEnv } from "@/env";
+import { db } from "@/server/db";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { listLeaveTypes } from "@/server/hr/leave";
@@ -17,6 +21,11 @@ export default async function SettingsPage() {
   if (!(await allowed("settings.edit"))) return <NoAccess />;
   const platform = await allowed("data.manage");
   const [policy, holidays, leaveTypes] = await Promise.all([getPolicyForEdit(), listHolidays(), listLeaveTypes()]);
+  // Issue #26: the company domain for the mail and DNS guide (Super Admin only).
+  const domain = platform
+    ? domainFromWebsite((await db.organisation.findFirst({ select: { website: true } }))?.website)
+      ?? commonCompanyDomain((await db.user.findMany({ select: { email: true } })).map((u) => u.email))
+    : null;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" />
@@ -32,6 +41,10 @@ export default async function SettingsPage() {
         <h2 className="mb-4 text-[17px] font-semibold text-ink">Leave types</h2>
         <LeaveTypes types={leaveTypes.map((t) => ({ id: t.id, name: t.name, annualDays: t.annualDays }))} />
       </Card>
+      {platform ? <Card>
+        <h2 className="mb-3 text-[17px] font-semibold text-ink">Company email and DNS</h2>
+        <MailSetup domain={domain} mailConfigured={Boolean(getEnv().SMTP_URL)} />
+      </Card> : null}
       {platform ? <Card>
         <h2 className="mb-2 text-[17px] font-semibold text-ink">People and access</h2>
         <p className="text-ink">

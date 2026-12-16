@@ -1,15 +1,15 @@
 "use client";
 // Role-aware navigation. Owner: Person A.
-import { Building2, ClipboardList, ScrollText, ShieldCheck, Bot, BarChart3, Briefcase, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, Inbox, LayoutDashboard, Menu, Settings, Clock, UserRound, Users } from "lucide-react";
+import { Building2, ClipboardList, ShieldCheck, Bot, BarChart3, Briefcase, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, Inbox, LayoutDashboard, Menu, Settings, Clock, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { AccountMenu, type SidebarAccount } from "@/components/dashboard/AccountMenu";
 import { useT } from "@/components/i18n/I18nProvider";
-import { canSee } from "@/lib/roles";
+import { canSee, type RoleName } from "@/lib/roles";
 
 type IconType = ComponentType<{ size?: number; strokeWidth?: number; className?: string; "aria-hidden"?: boolean }>;
-type Item = { key: string; href: string; section: Parameters<typeof canSee>[0]; icon: IconType; exact?: boolean; relatedPath?: string };
+type Item = { key: string; href: string; section: Parameters<typeof canSee>[0]; icon: IconType; exact?: boolean; relatedPath?: string; hideFor?: RoleName[] };
 type Group = { label: string; items: Item[] };
 
 const GROUPS: Group[] = [
@@ -31,13 +31,14 @@ const GROUPS: Group[] = [
       { key: "inbox", href: "/inbox", section: "inbox", icon: Inbox },
       { key: "reports", href: "/reports", section: "reports", icon: BarChart3 },
       { key: "settings", href: "/settings", section: "settings", icon: Settings },
-      { key: "employee_portal", href: "/portal", section: "portal", icon: UserRound },
+      // Issue #20: the Super Admin runs the company and has no personal portal link; HR Admins keep theirs.
+      { key: "employee_portal", href: "/portal", section: "portal", icon: UserRound, hideFor: ["SUPER_ADMIN"] },
     ],
   },
   { label: "platform", items: [
     { key: "agents", href: "/agents", section: "agents", icon: Bot },
-    { key: "audit", href: "/audit", section: "audit", icon: ShieldCheck },
-    { key: "logbook", href: "/logbook", section: "logbook", icon: ScrollText },
+    // Issue #22: the logbook is a tab of the audit page, so it has no entry of its own.
+    { key: "audit", href: "/audit", section: "audit", icon: ShieldCheck, relatedPath: "/logbook" },
     { key: "database", href: "/settings/database", section: "audit", icon: Settings },
   ] },
 ];
@@ -122,7 +123,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
   const visibleGroups = groups.map((g) => ({
     ...g,
     title: t(`nav.group.${g.label}`),
-    items: g.items.filter((i) => canSee(i.section, role)),
+    items: g.items.filter((i) => canSee(i.section, role) && !i.hideFor?.includes(role)),
   })).filter((g) => g.items.length > 0);
 
   const activeItem = visibleGroups.flatMap((group) => group.items)

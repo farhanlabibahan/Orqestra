@@ -4,6 +4,7 @@ import { NoAccess } from "@/components/ui/NoAccess";
 import { allowed } from "@/server/page-access";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { AuditTabs } from "@/components/platform/AuditTabs";
 import { fmtDateTime } from "@/lib/format";
 import { listAudit } from "@/server/audit";
 
@@ -20,8 +21,9 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const sel = "h-11 rounded-control border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-brand";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col">
       <PageHeader title="Audit log" />
+      <AuditTabs current="/audit" />
       <Card>
         <form className="mb-5 flex flex-wrap items-end gap-3">
           <select name="verb" defaultValue={sp.verb ?? ""} aria-label="Action" className={sel}><option value="">All actions</option>{data.verbs.map((v) => <option key={v} value={v}>{v}</option>)}</select>

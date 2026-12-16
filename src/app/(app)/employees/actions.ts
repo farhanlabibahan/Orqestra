@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { PHOTO_MAX_BYTES, PhotoError, removeEmployeePhoto, saveEmployeePhoto } from "@/server/hr/photos";
 import { createDepartment, createEmployee, EmployeeError, resendInvite, setActive, updateEmployee, type EmployeeInput } from "@/server/hr/employees";
 
 export type FormState = { error?: string; link?: string; emailed?: boolean; ok?: boolean; employeeId?: string };
@@ -69,4 +70,32 @@ export async function createDepartmentAction(_p: FormState, fd: FormData): Promi
     if (e instanceof EmployeeError) return { error: e.message };
     throw e;
   }
+}
+
+/** Issue #18: add, replace or remove an employee's profile photo. */
+export async function savePhotoAction(id: string, fd: FormData): Promise<FormState> {
+  const file = fd.get("photo");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a picture first." };
+  if (file.size > PHOTO_MAX_BYTES) return { error: "That picture is too large. Use one under 512 KB." };
+  try {
+    await saveEmployeePhoto(id, new Uint8Array(await file.arrayBuffer()));
+  } catch (e) {
+    if (e instanceof PhotoError) return { error: e.message };
+    throw e;
+  }
+  revalidatePath("/employees");
+  revalidatePath(`/employees/${id}`);
+  return { ok: true };
+}
+
+export async function removePhotoAction(id: string): Promise<FormState> {
+  try {
+    await removeEmployeePhoto(id);
+  } catch (e) {
+    if (e instanceof PhotoError) return { error: e.message };
+    throw e;
+  }
+  revalidatePath("/employees");
+  revalidatePath(`/employees/${id}`);
+  return { ok: true };
 }

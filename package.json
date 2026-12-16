@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "prisma generate",
+    "predev": "prisma generate",
     "dev": "ORQESTRA_LOCAL_SETUP=1 next dev --hostname 127.0.0.1",
     "build": "prisma generate && next build",
     "start": "next start",
@@ -17,7 +19,8 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "demo:setup": "tsx scripts/demo-setup.ts",
-    "e2e": "tsx scripts/e2e.ts"
+    "e2e": "tsx scripts/e2e.ts",
+    "reset-password": "tsx --require ./scripts/server-only-stub.cjs scripts/reset-password.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1186.0",

@@ -1,11 +1,14 @@
 "use client";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { RoleName } from "@/lib/roles";
 import { signIn, type SignInState } from "@/app/session-actions";
 
 const field =
   "h-12 w-full rounded-control border border-line bg-surface px-4 text-[16px] text-ink outline-none transition-colors duration-fast ease-standard placeholder:text-muted/70 hover:border-muted/40 focus:border-brand aria-[invalid=true]:border-danger";
+
+const ENTRANCE: Record<RoleName, string> = { SUPER_ADMIN: "super-admin", ADMIN: "admin", EMPLOYEE: "employee" };
 
 export function SignInForm({ role }: { role?: RoleName }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn.bind(null, role ?? null), {});
@@ -39,6 +42,10 @@ export function SignInForm({ role }: { role?: RoleName }) {
           {state.error}
         </p>
       ) : null}
+      {state.error === "That email and password do not match." ? (
+        // Issue #29: the usual reasons, without saying whether the account exists.
+        <p className="-mt-2 text-[13px] text-muted">New accounts must be activated first with the link from your administrator.</p>
+      ) : null}
       <button
         type="submit"
         disabled={pending}
@@ -47,6 +54,10 @@ export function SignInForm({ role }: { role?: RoleName }) {
         {pending ? <span className="spinner" aria-hidden /> : <LockKeyhole size={16} aria-hidden />}
         {pending ? "Signing in" : "Sign in"}
       </button>
+      {/* Issue #10: a way back in for every company account. */}
+      <Link href={`/forgot-password${role ? `?from=${ENTRANCE[role]}` : ""}`} className="self-start text-[14px] font-medium text-brand-strong underline-offset-4 hover:underline">
+        Forgot password?
+      </Link>
     </form>
   );
 }

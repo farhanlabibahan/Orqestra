@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { Forbidden } from "@/server/guard";
+import { confirmPassword } from "@/server/confirm-password";
 import { createDepartment, DepartmentError, renameDepartment, mergeDepartments } from "@/server/hr/departments";
 
 export type DepartmentFormState = { error?: string; success?: string; name?: string };
@@ -9,7 +10,12 @@ export type DepartmentFormState = { error?: string; success?: string; name?: str
 async function submit(form: FormData, id?: FormDataEntryValue | null): Promise<DepartmentFormState> {
   const name = form.get("name");
   try {
-    if (id === undefined) await createDepartment(name);
+    if (id === undefined) {
+      // Issue #17: adding a department asks for the person's password.
+      const check = await confirmPassword(form.get("password"));
+      if (!check.ok) return { error: check.error, name: typeof name === "string" ? name.slice(0, 120) : "" };
+      await createDepartment(name);
+    }
     else await renameDepartment(id, name);
   } catch (error) {
     if (error instanceof Forbidden) return { error: "You do not have access to manage departments." };

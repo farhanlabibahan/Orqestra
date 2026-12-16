@@ -56,9 +56,18 @@ export async function signIn(expectedRole: RoleName | null, _prev: SignInState, 
   redirect(homeForRole(user.role));
 }
 
-/** Opens the demo company as its owner. The demo has its own database and its own data. */
-export async function enterDemo(): Promise<void> {
+/** One seeded demo person per role entrance (issue #5). */
+const DEMO_ACCOUNTS: Record<RoleName, string> = {
+  SUPER_ADMIN: DEMO_OWNER_EMAIL,
+  ADMIN: "rukhsana.parvin@brightwave.example",
+  EMPLOYEE: "rafiq.hasan@brightwave.example",
+};
+
+/** Opens the demo company as the chosen role (the owner by default). The demo has its own database and its own data. */
+export async function enterDemo(role: unknown = "SUPER_ADMIN"): Promise<void> {
   if (!demoEnabled()) redirect("/");
+  const email = typeof role === "string" && Object.hasOwn(DEMO_ACCOUNTS, role) ? DEMO_ACCOUNTS[role as RoleName] : DEMO_OWNER_EMAIL;
+  let home = "/dashboard";
   let ok = false;
   try {
     const real = databaseUrl();
@@ -68,10 +77,11 @@ export async function enterDemo(): Promise<void> {
     const client = createClient(demo);
     try {
       await ensureDemoData(client);
-      const owner = await client.user.findUnique({ where: { email: DEMO_OWNER_EMAIL } });
-      if (owner) {
+      const person = await client.user.findUnique({ where: { email } });
+      if (person?.active) {
         setWorkspace("demo");
-        await startSession({ id: owner.id, role: owner.role as RoleName, locale: owner.locale, authVersion: owner.authVersion });
+        await startSession({ id: person.id, role: person.role as RoleName, locale: person.locale, authVersion: person.authVersion });
+        home = homeForRole(person.role as RoleName);
         ok = true;
       }
     } finally {
@@ -84,7 +94,7 @@ export async function enterDemo(): Promise<void> {
     setWorkspace("real");
     redirect("/?demo=unavailable");
   }
-  redirect("/dashboard");
+  redirect(home);
 }
 
 /** Signs out. Leaving the demo also returns the app to the real company. */

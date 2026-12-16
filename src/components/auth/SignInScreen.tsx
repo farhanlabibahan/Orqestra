@@ -13,11 +13,11 @@ import { getOrganisation } from "@/server/org/setup";
 
 // Role-specific sign-in entrance (/super-admin, /admin, /employee).
 // Gated on the database (first-run check), so the route is rendered per request.
-export type SignInParams = { demo?: string; error?: string; reference?: string };
+export type SignInParams = { demo?: string; error?: string; reference?: string; setup?: string };
 
 export async function SignInScreen({ searchParams, role }: { searchParams: Promise<SignInParams>; role: RoleName }) {
   await connection();
-  const { demo, error, reference } = await searchParams;
+  const { demo, error, reference, setup } = await searchParams;
   const safeReference = typeof reference === "string" && /^LB-[a-f0-9-]{12,40}$/i.test(reference) ? reference : null;
   const user = await getSignedInUser();
   const org = await getOrganisation(user?.workspace ?? "real");
@@ -61,6 +61,11 @@ export async function SignInScreen({ searchParams, role }: { searchParams: Promi
             <Link href={homeForRole(user.role)} className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-control bg-action px-4 text-[16px] font-semibold text-on-action transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Continue to workspace <ArrowRight size={17} aria-hidden /></Link>
             <form action={signOut} className="mt-2"><button type="submit" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control text-[15px] font-semibold text-ink hover:bg-tint focus-visible:outline-2 focus-visible:outline-brand"><LogOut size={17} aria-hidden /> Log out</button></form>
           </div> : <>
+          {role === "SUPER_ADMIN" && (setup === "done" || setup === "complete") ? (
+            <p role="status" className="mt-4 rounded-control bg-tint px-4 py-3 text-[14px] text-ink">
+              {setup === "done" ? "Your company was created. Sign in to continue." : "This company is already set up. Sign in to continue."}
+            </p>
+          ) : null}
           <div className="mt-8">
             <SignInForm role={role} />
           </div>

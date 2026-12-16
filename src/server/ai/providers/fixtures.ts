@@ -66,6 +66,62 @@ export const LEAVE_CHASER_SPEC: AgentSpec = {
   limits: { maxPerRun: 50, maxRemindersPerDay: 50 },
 };
 
+// Issue #24: further mock-only specs so the offline demo answers common requests.
+// They are not prompt examples; they also pass AgentSpecSchema and validateAgainstCatalog.
+const spec = (s: Omit<AgentSpec, "version">): AgentSpec => ({ version: 1, ...s });
+
+export const ABSENCE_SPEC = spec({
+  name: "Absence today",
+  job: "Reports who is away on approved leave starting today so the manager can plan cover.",
+  source: "leave_request",
+  trigger: { kind: "schedule", frequency: "weekdays", at: "09:30" },
+  conditions: [{ field: "state", op: "eq", value: "APPROVED" }, { field: "startDate", op: "is_today" }],
+  output: { kind: "finding", title: "Away today: {{employee.name}}", body: "{{employee.name}} is on approved leave for {{leave.days}} day(s) from today.", severity: "info", recipient: { role: "MANAGER" } },
+  limits: { maxPerRun: 50, maxRemindersPerDay: 50 },
+});
+
+export const UPCOMING_LEAVE_SPEC = spec({
+  name: "Upcoming leave",
+  job: "Tells managers about approved leave that starts within the next three working days.",
+  source: "leave_request",
+  trigger: { kind: "schedule", frequency: "weekdays", at: "10:00" },
+  conditions: [{ field: "state", op: "eq", value: "APPROVED" }, { field: "startDate", op: "due_within_working_days", value: 3 }],
+  output: { kind: "reminder", title: "Leave coming up: {{employee.name}}", body: "{{employee.name}} starts {{leave.days}} day(s) of approved leave within 3 working days.", severity: "info", recipient: { role: "MANAGER" } },
+  limits: { maxPerRun: 50, maxRemindersPerDay: 50 },
+});
+
+export const MISSED_CHECKOUT_SPEC = spec({
+  name: "Missed check-out",
+  job: "Reminds people who checked in on an earlier day but never checked out.",
+  source: "attendance",
+  trigger: { kind: "schedule", frequency: "weekdays", at: "09:00" },
+  conditions: [{ field: "checkInAt", op: "not_null" }, { field: "checkOutAt", op: "is_null" }, { field: "workDate", op: "older_than_days", value: 0 }],
+  output: { kind: "reminder", title: "Check-out missing: {{employee.name}}", body: "{{employee.name}} checked in but did not check out on an earlier day. Please correct the record.", severity: "info", recipient: { userField: "employee.userId" } },
+  limits: { maxPerRun: 50, maxRemindersPerDay: 50 },
+});
+
+export const OVERDUE_EXIT_TASK_SPEC = spec({
+  name: "Overdue exit tasks",
+  job: "Flags open exit tasks that are past their due date.",
+  source: "exit_task",
+  trigger: { kind: "schedule", frequency: "weekdays", at: "09:00" },
+  conditions: [{ field: "state", op: "eq", value: "OPEN" }, { field: "dueOn", op: "older_than_days", value: 0 }],
+  output: { kind: "task_proposal", title: "Exit task overdue: {{task.title}}", body: "The exit task \"{{task.title}}\" for {{employee.name}} is past its due date.", severity: "attention", recipient: { role: "MANAGER" } },
+  limits: { maxPerRun: 20, maxRemindersPerDay: 20 },
+});
+
+export const STALE_APPLICATION_SPEC = spec({
+  name: "Stuck applications",
+  job: "Flags applications that have stayed in an early hiring stage for more than a week.",
+  source: "application",
+  trigger: { kind: "schedule", frequency: "weekdays", at: "10:00" },
+  conditions: [{ field: "stage", op: "in", value: ["APPLIED", "SCREEN"] }, { field: "stageChangedAt", op: "older_than_days", value: 7 }],
+  output: { kind: "finding", title: "Application waiting: {{job.title}}", body: "An application for {{job.title}} has been in {{application.stage}} for more than 7 days.", severity: "attention", recipient: { role: "ADMIN" } },
+  limits: { maxPerRun: 20, maxRemindersPerDay: 20 },
+});
+
+export const MOCK_ONLY_SPECS = [ABSENCE_SPEC, UPCOMING_LEAVE_SPEC, MISSED_CHECKOUT_SPEC, OVERDUE_EXIT_TASK_SPEC, STALE_APPLICATION_SPEC];
+
 export type CompileExample = { request: string; output: CompileOut };
 
 /** The three worked examples in the compile-agent prompt (AI-19). */

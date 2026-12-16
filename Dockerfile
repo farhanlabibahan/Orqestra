@@ -13,6 +13,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
+# npm ci runs the postinstall `prisma generate`; prisma.config.ts imports this file.
+COPY src/server/database-config.ts ./src/server/database-config.ts
 RUN npm ci
 
 FROM node:${NODE_VERSION}-bookworm-slim AS build

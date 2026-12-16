@@ -191,3 +191,29 @@ describe("mock draft-criteria", () => {
     expect(JSON.stringify(out)).not.toMatch(/\b(age|gender|religion|marital|nationality|photo)\b/i);
   });
 });
+
+describe("mock compile covers everyday demo requests (issue #24)", () => {
+  it("builds a valid spec for each new request", async () => {
+    const { AgentSpecSchema } = await import("@/lib/agent-spec");
+    const { validateAgainstCatalog } = await import("@/server/agents/catalog");
+    const f = await import("./providers/fixtures");
+    const cases: [string, unknown][] = [
+      ["report absence", f.ABSENCE_SPEC],
+      ["Tell me who is away today", f.ABSENCE_SPEC],
+      ["Remind people who forgot to check out", f.MISSED_CHECKOUT_SPEC],
+      ["Warn managers about upcoming leave next week", f.UPCOMING_LEAVE_SPEC],
+      ["Flag overdue exit tasks like laptop returns", f.OVERDUE_EXIT_TASK_SPEC],
+      ["Show applications stuck in the hiring pipeline", f.STALE_APPLICATION_SPEC],
+    ];
+    for (const [request, expected] of cases) expect(mockCompile(request).spec, request).toEqual(expected);
+    for (const spec of f.MOCK_ONLY_SPECS) {
+      expect(AgentSpecSchema.safeParse(spec).success, spec.name).toBe(true);
+      expect(validateAgainstCatalog(AgentSpecSchema.parse(spec)), spec.name).toEqual([]);
+    }
+  });
+  it("explains what the demo understands when nothing matches", () => {
+    const out = mockCompile("Write a poem about the office");
+    expect(out.spec).toBeNull();
+    expect(out.unsupported[0]).toMatch(/absence, late arrivals/);
+  });
+});

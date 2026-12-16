@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { AuditTabs } from "@/components/platform/AuditTabs";
 import { StatusPill } from "@/components/ui/Status";
 import { Forbidden } from "@/server/guard";
 import { allowed } from "@/server/page-access";
@@ -51,6 +52,7 @@ export default async function LogbookPage({ searchParams }: { searchParams: Prom
         <PageHeader title="Logbook" />
         <Link href="/logbook/accounts" className={link}>Account directory</Link>
       </div>
+      <AuditTabs current="/logbook" />
       <Card className="min-w-0">
         <form method="get" aria-label="Filter diagnostic events" className="mb-5 flex flex-wrap items-end gap-3">
           <label className="grid w-full gap-1 text-[13px] text-muted sm:w-auto">

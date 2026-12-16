@@ -7,6 +7,7 @@ import { AgentStudio } from "@/components/agents/AgentStudio";
 import { rolesFor } from "@/lib/roles";
 import { COMPILE_EXAMPLES } from "@/server/ai/providers/fixtures";
 import { db } from "@/server/db";
+import { activeAiProvider } from "@/server/ai/client";
 import { Forbidden, requireRole } from "@/server/guard";
 
 export const instant = false;
@@ -30,7 +31,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   return (
     <div lang={locale}>
       <PageHeader title={tr("Agent Studio")} />
-      {(!process.env.AI_PROVIDER || process.env.AI_PROVIDER === "mock") ? <p role="status" className="mb-4 rounded-control bg-tint p-3 text-sm text-ink">{tr("Mock AI is active. This deterministic demo does not measure a real model.")}</p> : null}
+      {(await activeAiProvider()) === "mock" ? <p role="status" className="mb-4 rounded-control bg-tint p-3 text-sm text-ink">{tr("Mock AI is active. This deterministic demo does not measure a real model.")}</p> : null}
       <AgentStudio locale={locale} examples={COMPILE_EXAMPLES.map(({ request }) => request)} agentId={existing?.id} initialRequest={existing?.versions[0]?.request} />
     </div>
   );

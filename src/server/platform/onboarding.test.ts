@@ -34,6 +34,12 @@ beforeEach(() => {
 });
 
 describe("company account provisioning", () => {
+  it("tells the new person where to sign in (issue #28)", async () => {
+    deps.db.user.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ role: "EMPLOYEE" });
+    await createEmployee(input);
+    expect(deps.mail.mock.calls[0][2]).toMatch(/Afterwards, sign in at https?:\/\/\S+\/employee with new\.hire@company\.test/);
+  });
+
   it("creates an inactive, passwordless account and sends activation to the verified contact", async () => {
     await expect(createEmployee(input)).resolves.toMatchObject({ id: "employee", emailed: true });
     expect(deps.role).toHaveBeenCalledWith("SUPER_ADMIN");
@@ -81,6 +87,21 @@ describe("company account provisioning", () => {
     await expect(resendInvite("new-user")).resolves.toMatchObject({ emailed: true });
     expect(deps.token).toHaveBeenCalledWith("INVITE", "new-user");
     expect(deps.mail.mock.calls[0][0]).toBe("reachable@personal.test");
+  });
+
+  it("shows a password reset link on screen when no mail server is configured (issue #23)", async () => {
+    deps.db.user.findUnique.mockResolvedValue({ email: "member@company.test", onboardingEmail: null, active: true, onboardingPending: false });
+    deps.mail.mockResolvedValue({ sent: false, reason: "No mail server is configured." });
+    await expect(resendInvite("member")).resolves.toEqual({ emailed: false, link });
+    expect(deps.token).toHaveBeenCalledWith("RESET", "member");
+  });
+
+  it("still reports a failed reset delivery when a configured mail server rejects it", async () => {
+    deps.db.user.findUnique.mockResolvedValue({ email: "member@company.test", onboardingEmail: null, active: true, onboardingPending: false });
+    deps.mail.mockResolvedValue({ sent: false, reason: "The mail server did not accept the message." });
+    const out = await resendInvite("member");
+    expect(out).toEqual({ emailed: false, error: expect.stringContaining("Email was not delivered") });
+    expect(out).not.toHaveProperty("link");
   });
 
   it("does not send a link to an inactive, revoked account", async () => {

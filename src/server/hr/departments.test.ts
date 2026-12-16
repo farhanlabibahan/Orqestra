@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
   const tx = { department: { create: vi.fn(), update: vi.fn() }, event: { create: vi.fn() } };
   return {
     user: vi.fn(),
+    confirm: vi.fn(async (): Promise<{ ok: true } | { ok: false; error: string }> => ({ ok: true })),
     revalidatePath: vi.fn(),
     findMany: vi.fn(),
     tx,
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("@/server/current-user", () => ({ getSignedInUser: mocks.user }));
+vi.mock("@/server/confirm-password", () => ({ confirmPassword: mocks.confirm }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/server", () => ({ connection: vi.fn() }));
 vi.mock("@/components/ui/NoAccess", () => ({ NoAccess: vi.fn() }));
@@ -125,6 +127,17 @@ describe("department form actions", () => {
     await expect(createDepartmentAction({}, form)).resolves.toEqual({ success: "Department added." });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/departments");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/(app)/employees", "layout");
+  });
+
+  it("asks for the password before adding a department (issue #17)", async () => {
+    const form = new FormData();
+    form.set("name", "People");
+    form.set("password", "wrong");
+    mocks.confirm.mockResolvedValueOnce({ ok: false, error: "That password is not correct." });
+    await expect(createDepartmentAction({}, form)).resolves.toEqual({ error: "That password is not correct.", name: "People" });
+    expect(mocks.confirm).toHaveBeenCalledWith("wrong");
+    expect(mocks.tx.department.create).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("returns an error to the submitted form without refreshing on validation failure", async () => {

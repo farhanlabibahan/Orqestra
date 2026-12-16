@@ -1,5 +1,5 @@
 "use client";
-// Floating pill of quick actions (design.md 6, item 4): bottom centre of the content card,
+// Quick actions bar for compact widths (design.md 6, item 4; hidden on desktop since issue #19):
 // icon buttons plus one dark rounded-square primary button. Owner: Person A.
 import { ArrowRight, Briefcase, CalendarDays, Clock, Users } from "lucide-react";
 import Link from "next/link";

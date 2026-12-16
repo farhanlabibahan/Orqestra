@@ -98,6 +98,7 @@ export async function moveStageAction(applicationId: string, jobId: string, stag
   if (r.ok) {
     revalidatePath(`/hiring/jobs/${jobId}`);
     revalidatePath(`/hiring/applications/${applicationId}`);
+    revalidatePath("/hiring");
     return { ok: true, warning: r.warning };
   }
   return r;

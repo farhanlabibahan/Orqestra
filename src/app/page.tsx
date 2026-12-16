@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import Link from "next/link";
 import { BrandPanel } from "@/components/auth/BrandPanel";
-import { DemoButton } from "@/components/auth/DemoButton";
+import { DemoRoleButtons } from "@/components/auth/DemoButton";
 import { RoleEntryLinks } from "@/components/auth/RoleEntryLinks";
 import { homeForRole } from "@/lib/roles";
 import { getSignedInUser } from "@/server/current-user";
@@ -42,7 +42,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               Continue to workspace
             </Link>
           ) : demoEnabled() ? (
-            <DemoButton variant="link" />
+            <DemoRoleButtons />
           ) : null}
           {demo === "unavailable" ? (
             <p role="alert" className="text-[13px] text-danger">

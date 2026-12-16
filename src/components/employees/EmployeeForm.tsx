@@ -1,15 +1,17 @@
 "use client";
 import { UserPlus } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
+import { suggestCompanyEmail } from "@/lib/company-email";
 import { createEmployeeAction, type FormState } from "@/app/(app)/employees/actions";
 import { LinkBox } from "./LinkBox";
 
 const field = "h-11 w-full rounded-control border border-line bg-surface px-3 text-[15px] text-ink outline-none transition-colors duration-fast focus:border-brand";
 type Opt = { id: string; label: string };
 
-export function EmployeeForm({ departments, managers, roles, applications }: {
+export function EmployeeForm({ departments, managers, roles, applications, domain = null, takenEmails = [] }: {
   departments: Opt[]; managers: Opt[]; roles: readonly string[]; applications: (Opt & { email: string })[];
+  domain?: string | null; takenEmails?: string[];
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createEmployeeAction, {});
   const [role, setRole] = useState("EMPLOYEE");
@@ -17,14 +19,31 @@ export function EmployeeForm({ departments, managers, roles, applications }: {
   const [mailboxConfirmed, setMailboxConfirmed] = useState(false);
   const [contactConfirmed, setContactConfirmed] = useState(false);
   const selected = role === "EMPLOYEE" ? applications.find((application) => application.id === applicationId) : undefined;
+  // Issue #27: suggest first.last@company-domain until the address is typed by hand.
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailEdited, setEmailEdited] = useState(false);
+  const taken = useMemo(() => new Set(takenEmails), [takenEmails]);
+  const shownEmail = emailEdited ? email : suggestCompanyEmail(name, domain, taken);
+  // Kept from the submit, because the suggestion moves on once the new address exists.
+  const [submittedEmail, setSubmittedEmail] = useState("");
   if (state.ok && state.employeeId) {
+    // Issue #28: show the sign-in address with the link, plus a ready-to-send message.
+    const entrance = typeof window === "undefined" ? "" : `${window.location.origin}${role === "ADMIN" ? "/admin" : "/employee"}`;
+    const message = state.link
+      ? `Hi ${name.trim()},\n\nYour Orqestra account is ready.\nSign-in address: ${submittedEmail}\nChoose your password with this one-time link (it works for 72 hours):\n${state.link}\n\nAfterwards, sign in at ${entrance} with that address and your new password.`
+      : "";
     return (
-      <div className="flex max-w-[560px] flex-col gap-4">
+      <div className="flex max-w-[640px] flex-col gap-4">
         <p role="status" className="text-ink">{state.emailed ? "Activation email sent to the verified onboarding contact." : "The account is pending activation."}</p>
+        <p className="text-sm text-ink">Company sign-in address: <strong className="font-mono">{submittedEmail}</strong></p>
         {state.error ? <p role="alert" className="text-[13px] text-danger">{state.error}</p> : null}
         {state.link ? <>
           <p className="text-sm text-ink">Share the company address and this link only with the verified onboarding contact.</p>
           <LinkBox link={state.link} />
+          <label htmlFor="onboarding-message" className="text-[13px] font-medium text-ink">Message to send (address, link and where to sign in)</label>
+          <textarea id="onboarding-message" readOnly rows={8} value={message} onFocus={(e) => e.currentTarget.select()}
+            className="w-full rounded-control border border-line bg-surface p-3 font-mono text-[13px] text-ink" />
         </> : null}
         <Link href={`/employees/${state.employeeId}`} className="text-brand-strong underline underline-offset-4">Open employee record</Link>
       </div>
@@ -32,7 +51,7 @@ export function EmployeeForm({ departments, managers, roles, applications }: {
   }
   const label = "mb-1.5 block text-[13px] font-medium text-ink";
   return (
-    <form action={action} className="grid max-w-[640px] gap-4 sm:grid-cols-2">
+    <form action={action} onSubmit={() => setSubmittedEmail(shownEmail.trim().toLowerCase())} className="grid max-w-[640px] gap-4 sm:grid-cols-2">
       <div>
         <label className={label} htmlFor="role">Role</label>
         <select id="role" name="role" className={field} value={role} onChange={(e) => { setRole(e.target.value); setApplicationId(""); setContactConfirmed(false); }}>
@@ -48,8 +67,14 @@ export function EmployeeForm({ departments, managers, roles, applications }: {
           </select>
         </div>
       ) : null}
-      <div className="sm:col-span-2"><label className={label} htmlFor="name">Full name</label><input id="name" name="name" required className={field} /></div>
-      <div><label className={label} htmlFor="email">Company email (sign-in)</label><input id="email" name="email" type="email" autoComplete="off" required className={field} onChange={() => setMailboxConfirmed(false)} /></div>
+      <div className="sm:col-span-2"><label className={label} htmlFor="name">Full name</label><input id="name" name="name" required className={field} value={name} onChange={(e) => { setName(e.target.value); if (!emailEdited) setMailboxConfirmed(false); }} /></div>
+      <div>
+        <label className={label} htmlFor="email">Company email (sign-in)</label>
+        <input id="email" name="email" type="email" autoComplete="off" required className={field} value={shownEmail}
+          aria-describedby={domain ? "email-hint" : undefined}
+          onChange={(e) => { setEmail(e.target.value); setEmailEdited(true); setMailboxConfirmed(false); }} />
+        {domain ? <p id="email-hint" className="mt-1 text-[12px] text-muted">{emailEdited ? `Company domain: ${domain}` : `Suggested from your company domain (${domain}). You can change it.`}</p> : null}
+      </div>
       <div>
         <label className={label} htmlFor="onboardingEmail">Onboarding contact email</label>
         <input key={selected?.id ?? "unlinked"} id="onboardingEmail" name="onboardingEmail" type="email" autoComplete="off" required defaultValue={selected?.email} readOnly={Boolean(selected)} className={field} onChange={() => setContactConfirmed(false)} />

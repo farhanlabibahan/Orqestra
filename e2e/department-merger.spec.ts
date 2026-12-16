@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
+import { BASE, enabled, launch, PASSWORD, signedIn, USERS } from "./helpers";
 import { createClient } from "../src/server/db";
 
 it.skipIf(!enabled)("places creation first and lets HR rename but not merge or delete", async () => {
@@ -13,6 +13,7 @@ it.skipIf(!enabled)("places creation first and lets HR rename but not merge or d
     expect((await add.boundingBox())!.y).toBeLessThan((await list.boundingBox())!.y);
     const name = `Customer Care ${Date.now()}`;
     await add.getByLabel("Department name").fill(name);
+    await add.getByLabel("Your password").fill(PASSWORD);
     await add.getByRole("button", { name: "Add department", exact: true }).click();
     await page.getByRole("status").filter({ hasText: "Department added." }).waitFor();
     const job = await db.job.create({ data: { title: "Department rename fixture", department: name, workMode: "onsite", description: "Verify job labels remain linked after renaming.", criteria: [] } });

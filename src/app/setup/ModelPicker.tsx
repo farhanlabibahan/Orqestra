@@ -26,7 +26,12 @@ export function ModelPicker({ provider, url, value, change, field }: { provider:
         }
         if (!cancelled) setResult({ key, models: result.models ?? [], error: result.error });
       } catch {
-        if (!cancelled) setResult({ key, models: [], error: "Couldn't list models. You can still enter a model ID manually." });
+        // Issue #8: a hosted server cannot reach a model on this computer, and the browser check needs CORS.
+        const local = ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname);
+        const error = local
+          ? `Couldn't reach ${base.host} from this page. A hosted Orqestra server cannot use AI running on your computer; use the desktop app or a hosted AI service. To list models here, allow this site in the model server (for Ollama: OLLAMA_ORIGINS=${window.location.origin}).`
+          : "Couldn't list models. You can still enter a model ID manually.";
+        if (!cancelled) setResult({ key, models: [], error });
       }
     }, 400);
     run();

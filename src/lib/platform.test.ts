@@ -79,3 +79,28 @@ describe("guard (Plan 5.3)", () => {
     await expect(requireRole()).rejects.toBeInstanceOf(Forbidden);
   });
 });
+
+describe("Prisma client generation (issues #11, #16)", () => {
+  // Prisma 7 does not generate its client on install. Every entry point that runs the app must
+  // regenerate it, or a client from an older schema fails at runtime (e.g. sign-in on authVersion).
+  it("regenerates the client on install, dev and build", async () => {
+    const { readFileSync } = await import("node:fs");
+    const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
+    expect(scripts.postinstall).toMatch(/\bprisma generate\b/);
+    expect(scripts.predev).toMatch(/\bprisma generate\b/);
+    expect(scripts.build).toMatch(/^prisma generate && /);
+  });
+
+  it("regenerates the client before the Tauri launcher starts Next", async () => {
+    const { readFileSync } = await import("node:fs");
+    const launcher = readFileSync("scripts/dev-server.mjs", "utf8");
+    const generate = launcher.indexOf('["prisma", "generate"]');
+    expect(generate).toBeGreaterThan(-1);
+    expect(generate).toBeLessThan(launcher.indexOf('["next", "dev"'));
+  });
+
+  it("starts the Tauri web app as a local installation (issues #8, #12)", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("scripts/dev-server.mjs", "utf8")).toMatch(/ORQESTRA_LOCAL_SETUP: process\.env\.ORQESTRA_LOCAL_SETUP \?\? "1"/);
+  });
+});

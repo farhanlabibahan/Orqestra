@@ -8,10 +8,11 @@ import { DepartmentsScreen } from "./screen";
 
 export const instant = false;
 
-export default async function DepartmentsPage() {
+export default async function DepartmentsPage({ searchParams }: { searchParams?: Promise<{ merge?: string }> } = {}) {
   await connection();
   const user = await getSignedInUser();
   if (!canSee("employees", user?.role) || !(await allowed("employees.manage"))) return <NoAccess />;
 
-  return <DepartmentsScreen departments={await listManagedDepartments(true)} canMerge={user?.role === "SUPER_ADMIN"} />;
+  const { merge } = (await searchParams) ?? {};
+  return <DepartmentsScreen departments={await listManagedDepartments(true)} canMerge={user?.role === "SUPER_ADMIN"} mergeSource={typeof merge === "string" ? merge : undefined} />;
 }

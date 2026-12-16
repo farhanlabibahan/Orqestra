@@ -7,9 +7,9 @@ import { mergeDepartmentsAction } from "./actions";
 const field = "h-11 w-full border border-line bg-surface px-3 text-[15px] text-ink focus-visible:outline-brand";
 type Option = { id: string; name: string; _count: { employees: number } };
 
-export function MergeDepartmentsForm({ departments }: { departments: Option[] }) {
+export function MergeDepartmentsForm({ departments, initialSourceId }: { departments: Option[]; initialSourceId?: string }) {
   const ready = useHydrated();
-  const [sourceId, setSourceId] = useState("");
+  const [sourceId, setSourceId] = useState(initialSourceId ?? "");
   const [targetId, setTargetId] = useState("");
   const source = departments.find((department) => department.id === sourceId);
   const target = departments.find((department) => department.id === targetId);

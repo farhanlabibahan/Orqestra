@@ -1,11 +1,12 @@
 // Deterministic, keyword-driven mock provider (Plan 8.12, AI-07). Needs no env and no network,
 // so tests, CI and the offline demo behave the same every time.
 import type { CompileOut, DraftCriteriaOut, EvaluateIn, EvaluateOut } from "../schemas";
-import { HANDOVER_SPEC, LATE_SPEC, LEAVE_CHASER_SPEC } from "./fixtures";
+import { ABSENCE_SPEC, HANDOVER_SPEC, LATE_SPEC, LEAVE_CHASER_SPEC, MISSED_CHECKOUT_SPEC, OVERDUE_EXIT_TASK_SPEC, STALE_APPLICATION_SPEC, UPCOMING_LEAVE_SPEC } from "./fixtures";
 import type { Provider } from "./types";
 
 const OUTSIDE_EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
 const PAY = /\b(salary|salaries|pay|paid|payroll|wage|wages)\b/i;
+const SENSITIVE = /\b(email|e-mail|phone|address|r[ée]sum[ée]|cv|private|note|notes|reason|reasons|evaluation|rank|score|scorecard|rating|religion|nationality|born|password|token|url|link|website|external|compensation|offer|salary|personal)\b|https?:|www\./i;
 const WRITE_REQUEST = /^\s*(?:please\s+)?(?:approve|reject|cancel|update|change|delete|modify|assign)\b/i;
 
 export function mockCompile(request: string): CompileOut {
@@ -37,10 +38,34 @@ export function mockCompile(request: string): CompileOut {
       unsupported: [],
     };
   }
+  // Issue #24: more everyday requests, so the offline demo is useful beyond the three prompt examples.
+  // Anything touching personal or protected data, rankings, links or other systems is never matched here.
+  if (SENSITIVE.test(r)) {
+    return { spec: null, assumptions: [], unsupported: ["Agents cannot read personal or protected details, rank people, or reach outside Orqestra."] };
+  }
+  if (/check(?:ed)?[\s-]?out|clock(?:ed)?[\s-]?out/.test(r)) {
+    return { spec: MISSED_CHECKOUT_SPEC, assumptions: ["Missing check-out means checked in on an earlier day with no check-out.", "Checked every weekday at 09:00."], unsupported: [] };
+  }
+  if (/\b(absen\w*|away|off today|out of office|on leave today|who is off)\b/.test(r)) {
+    return {
+      spec: ABSENCE_SPEC,
+      assumptions: ["Absence means approved leave starting today.", "Days with no check-in are not stored as records, so unplanned absences are not listed.", "Checked every weekday at 09:30."],
+      unsupported: [],
+    };
+  }
+  if (/\b(upcoming|coming up|starts? soon|next week)\b/.test(r) && r.includes("leave")) {
+    return { spec: UPCOMING_LEAVE_SPEC, assumptions: ["Soon means within 3 working days.", "Checked every weekday at 10:00."], unsupported: [] };
+  }
+  if (/\b(overdue|past due|late)\b/.test(r) && /\b(exit|offboard\w*|access|asset|laptop|task)\b/.test(r)) {
+    return { spec: OVERDUE_EXIT_TASK_SPEC, assumptions: ["Overdue means an open exit task whose due date has passed.", "Checked every weekday at 09:00."], unsupported: [] };
+  }
+  if (/\b(application|applicant|candidate|hiring|pipeline)s?\b/.test(r)) {
+    return { spec: STALE_APPLICATION_SPEC, assumptions: ["Stuck means in Applied or Screen for more than 7 days.", "Checked every weekday at 10:00."], unsupported: [] };
+  }
   return {
     spec: null,
     assumptions: [],
-    unsupported: ["This request does not match anything the agent catalog can read."],
+    unsupported: ["The demo AI understands requests about absence, late arrivals, missed check-outs, pending or upcoming leave, handovers, overdue exit tasks and stuck applications. Try one of those."],
   };
 }
 
