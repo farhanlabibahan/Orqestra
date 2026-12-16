@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType }
 import { AccountMenu, type SidebarAccount } from "@/components/dashboard/AccountMenu";
 import { useT } from "@/components/i18n/I18nProvider";
 import { canSee, type RoleName } from "@/lib/roles";
+import { useHydrated } from "@/lib/use-hydrated";
 
 type IconType = ComponentType<{ size?: number; strokeWidth?: number; className?: string; "aria-hidden"?: boolean }>;
 type Item = { key: string; href: string; section: Parameters<typeof canSee>[0]; icon: IconType; exact?: boolean; relatedPath?: string; hideFor?: RoleName[] };
@@ -92,6 +93,8 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
   const pathname = usePathname();
   const storedCollapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, readCollapsedOnServer);
   const toggle = () => writeCollapsed(!readCollapsed());
+  // The toggle only works once React has attached its click handler (an early click would be lost).
+  const hydrated = useHydrated();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
 
@@ -144,7 +147,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
           <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-chip text-[12px] font-semibold text-ink">{brand.name.charAt(0).toUpperCase()}</span>
         )}
         {!collapsed ? <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold tracking-[-0.01em] text-ink" title={brand.name}>{brand.name}</span> : null}
-        {docked ? <button type="button" onClick={toggle} aria-controls="workspace-sidebar" aria-expanded={!collapsed} aria-label={label} title={label}
+        {docked ? <button type="button" onClick={toggle} disabled={!hydrated} aria-controls="workspace-sidebar" aria-expanded={!collapsed} aria-label={label} title={label}
           className="grid size-7 shrink-0 place-items-center rounded-[7px] text-sidebar-muted transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-brand">
           <ToggleIcon size={16} strokeWidth={1.75} aria-hidden />
         </button> : <button type="button" onClick={() => setDrawerOpen(false)} aria-label={t("sidebar.close")} className="grid size-7 shrink-0 place-items-center rounded-[7px] text-sidebar-muted transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-brand"><X size={16} aria-hidden /></button>}
@@ -178,7 +181,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
   );
 
   return <>
-    <button type="button" aria-label={t("sidebar.menu")} aria-controls="workspace-drawer" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}
+    <button type="button" aria-label={t("sidebar.menu")} aria-controls="workspace-drawer" aria-expanded={drawerOpen} disabled={!hydrated} onClick={() => setDrawerOpen(true)}
       className="fixed left-3 top-8 z-30 grid size-9 place-items-center rounded-[9px] border border-sidebar-line bg-sidebar text-ink transition-colors duration-fast hover:bg-sidebar-hover focus-visible:outline-brand md:hidden">
       <Menu size={18} aria-hidden />
     </button>

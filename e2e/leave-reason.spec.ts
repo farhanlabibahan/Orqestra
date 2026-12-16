@@ -7,7 +7,8 @@ const REASON = "Private medical appointment 7391";
 
 describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
   let browser: Browser;
-  const start = futureSunday(45);
+  // 60+ days ahead never lands on the Sunday roles.spec books (futureSunday(40)), so the two requests cannot overlap.
+  const start = futureSunday(60);
   beforeAll(async () => { browser = await launch(); });
   afterAll(async () => { await browser?.close(); });
 
