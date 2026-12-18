@@ -147,6 +147,8 @@ model User {
   announcementReads    AnnouncementRead[]
   conversationMemberships ConversationMember[]
   messagesSent         Message[]          @relation("MessageSender")
+  tasksAssigned        WorkTask[]         @relation("TaskAssigner")
+  tasksReceived        WorkTask[]         @relation("TaskAssignee")
 }
 
 model AuthSession {
@@ -649,4 +651,41 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
+}
+
+// ---------- work tasks between people (issue #55) ----------
+
+enum WorkTaskState {
+  PENDING_ACCEPT
+  ACTIVE
+  DECLINED
+  SUBMITTED
+  DONE
+  CANCELLED
+}
+
+model WorkTask {
+  id             String        @id @default(cuid())
+  title          String
+  description    String        @db.Text
+  assignerId     String
+  assigner       User          @relation("TaskAssigner", fields: [assignerId], references: [id])
+  assigneeId     String
+  assignee       User          @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  state          WorkTaskState @default(PENDING_ACCEPT)
+  forced         Boolean       @default(false) // a manager or admin assigned it without needing acceptance
+  priority       String        @default("normal") // low | normal | high
+  dueOn          DateTime?     @db.Date
+  respondedAt    DateTime?
+  declineReason  String?
+  submittedAt    DateTime?
+  submissionNote String?       @db.Text
+  reviewNote     String?
+  completedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([assigneeId, state])
+  @@index([assignerId, state])
+  @@index([state, dueOn])
 }

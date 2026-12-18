@@ -25,6 +25,7 @@ const GROUPS: Group[] = [
       { key: "exit", href: "/exit", section: "exit", icon: DoorOpen },
       { key: "hiring", href: "/hiring", section: "hiring", icon: Briefcase },
       { key: "pipeline", href: "/pipeline", section: "hiring", icon: Workflow },
+      { key: "task_monitor", href: "/tasks", section: "task_monitor", icon: ClipboardList },
     ],
   },
   {
@@ -164,7 +165,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
                 const onRelatedPage = item.relatedPath && (pathname === item.relatedPath || pathname.startsWith(`${item.relatedPath}/`));
                 const Icon = item.icon;
                 const text = t(`nav.${item.key}`);
-                const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMessages ?? 0) : 0;
+                const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMessages ?? 0) : item.key === "tasks" || item.key === "task_monitor" ? (account.tasksWaiting ?? 0) : 0;
                 return <li key={item.key}>
                   <Link href={item.href} onClick={() => setDrawerOpen(false)} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} title={collapsed ? text : undefined}
                     className={`flex h-9 w-full items-center text-[13px] font-normal transition-colors duration-fast ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected text-ink" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>

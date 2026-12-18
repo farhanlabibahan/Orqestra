@@ -14,7 +14,7 @@ export const NAV_ACCESS = {
   dashboard: ADMIN_ROLES, employees: ADMIN_ROLES, departments: ADMIN_ROLES,
   attendance: SIGNED_IN, leave: SIGNED_IN, portal: SIGNED_IN, exit: SIGNED_IN, inbox: SIGNED_IN,
   team_attendance: ADMIN_ROLES, team_leave: ADMIN_ROLES, hiring: ADMIN_ROLES,
-  agents: ADMIN_ROLES, reports: ADMIN_ROLES, announcements: SIGNED_IN, settings: ADMIN_ROLES, audit: PLATFORM, logbook: PLATFORM,
+  agents: ADMIN_ROLES, reports: ADMIN_ROLES, announcements: SIGNED_IN, task_monitor: ADMIN_ROLES, settings: ADMIN_ROLES, audit: PLATFORM, logbook: PLATFORM,
 } as const satisfies Record<string, readonly RoleName[]>;
 
 export function canSee(section: keyof typeof NAV_ACCESS, role: RoleName | undefined): boolean {
@@ -31,6 +31,8 @@ export const PERMISSIONS = {
   "settings.edit": ADMIN_ROLES,
   "audit.view": PLATFORM,
   "logbook.view": PLATFORM,
+  "tasks.work": SIGNED_IN,
+  "tasks.monitor": ADMIN_ROLES,
   "announcements.publish": ADMIN_ROLES,
   "announcements.submit": SIGNED_IN,
   "agents.manage": ADMIN_ROLES,

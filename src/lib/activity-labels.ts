@@ -7,6 +7,7 @@ export const ACTIVITY_CATEGORIES = {
   hiring: "Hiring",
   exit: "Exits",
   agents: "Agents",
+  work: "Tasks",
   company: "Company settings and data",
 } as const;
 export type ActivityCategory = keyof typeof ACTIVITY_CATEGORIES;
@@ -56,6 +57,10 @@ export const ACTIVITY: Record<string, { text: string; category: ActivityCategory
   "agent.proposal.created": { text: "received an agent proposal", category: "agents" },
   "agent.proposal.decided": { text: "decided an agent proposal", category: "agents" },
   "briefing.sent": { text: "sent the weekly briefing", category: "agents" },
+  "task.assigned": { text: "assigned a task", category: "work" },
+  "task.responded": { text: "answered a task", category: "work" },
+  "task.submitted": { text: "submitted a task for review", category: "work" },
+  "task.reviewed": { text: "reviewed a task", category: "work" },
   "announcement.published": { text: "published an announcement", category: "company" },
   "announcement.submitted": { text: "submitted an announcement for approval", category: "company" },
   "announcement.decided": { text: "decided on an announcement", category: "company" },
@@ -79,6 +84,6 @@ const SUBJECTS: Record<string, string> = {
   User: "Account", Employee: "Employee", Department: "Department", Attendance: "Attendance", LeaveRequest: "Leave request", LeaveType: "Leave types",
   Holiday: "Holidays", OrgPolicy: "Work policy", Organisation: "Company", Settings: "Settings", Job: "Job", Application: "Application", Candidate: "Candidate",
   Document: "Document", Offer: "Offer", ExitCase: "Exit case", ExitTask: "Exit task", AgentProposal: "Agent proposal", AgentVersion: "Agent", AgentRun: "Agent run",
-  Retention: "Retention", Interview: "Interview", Announcement: "Announcement",
+  Retention: "Retention", Interview: "Interview", Announcement: "Announcement", WorkTask: "Task",
 };
 export const subjectLabel = (type: string): string => SUBJECTS[type] ?? type.replace(/([a-z])([A-Z])/g, "$1 $2");
