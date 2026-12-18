@@ -14,13 +14,13 @@ export function DecideAnnouncement({ id }: { id: string }) {
     <div className="mt-3 flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={pending} onClick={() => run("PUBLISHED")} className={`${btn} bg-action text-on-action hover:bg-action-hover`}><Check size={16} aria-hidden />Approve and publish</button>
-        <button type="button" disabled={pending} onClick={() => setRejecting((v) => !v)} className={`${btn} border border-line text-ink hover:bg-tint`}><X size={16} aria-hidden />Not approved</button>
+        <button type="button" disabled={pending} onClick={() => setRejecting((v) => !v)} className={`${btn} bg-danger text-white hover:bg-[#98201f]`}><X size={16} aria-hidden />Not approved</button>
       </div>
       {rejecting ? (
         <div className="flex flex-col gap-2">
           <label htmlFor={`note-${id}`} className="text-[13px] font-medium text-ink">Why? The author will see this.</label>
           <input id={`note-${id}`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className="h-11 max-w-[480px] rounded-control border border-line bg-surface px-3 text-[15px]" />
-          <button type="button" disabled={pending} onClick={() => run("REJECTED")} className={`${btn} w-fit border border-danger text-danger hover:bg-tint`}>Send back</button>
+          <button type="button" disabled={pending} onClick={() => run("REJECTED")} className={`${btn} w-fit bg-danger text-white hover:bg-[#98201f]`}>Send back</button>
         </div>
       ) : null}
       {error ? <p role="alert" className="text-[13px] text-danger">{error}</p> : null}

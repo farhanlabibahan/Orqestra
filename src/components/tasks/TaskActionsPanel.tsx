@@ -8,6 +8,7 @@ import type { TaskActions } from "@/server/work-tasks";
 const btn = "inline-flex h-10 items-center gap-2 rounded-control px-4 text-[15px] disabled:opacity-60";
 const primary = `${btn} bg-action text-on-action hover:bg-action-hover`;
 const secondary = `${btn} border border-line text-ink hover:bg-tint`;
+const danger = `${btn} bg-danger text-white hover:bg-[#98201f]`;
 
 type Needs = { action: TaskAction; label: string; hint: string; button: string };
 const NOTE: Partial<Record<TaskAction, Needs>> = {
@@ -30,16 +31,16 @@ export function TaskActionsPanel({ id, actions }: { id: string; actions: TaskAct
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         {actions.accept ? <button type="button" disabled={pending} onClick={() => run("accept")} className={primary}><Check size={16} aria-hidden />Accept task</button> : null}
-        {actions.decline ? <button type="button" onClick={() => { setOpen(open === "decline" ? null : "decline"); setError(null); }} className={secondary}><X size={16} aria-hidden />Decline</button> : null}
+        {actions.decline ? <button type="button" onClick={() => { setOpen(open === "decline" ? null : "decline"); setError(null); }} className={danger}><X size={16} aria-hidden />Decline</button> : null}
         {actions.submit ? <button type="button" onClick={() => { setOpen(open === "submit" ? null : "submit"); setError(null); }} className={primary}><Send size={16} aria-hidden />Submit work</button> : null}
         {actions.approve ? <button type="button" onClick={() => { setOpen(open === "approve" ? null : "approve"); setError(null); }} className={primary}><Check size={16} aria-hidden />Approve</button> : null}
         {actions.changes ? <button type="button" onClick={() => { setOpen(open === "changes" ? null : "changes"); setError(null); }} className={secondary}><RotateCcw size={16} aria-hidden />Ask for changes</button> : null}
-        {actions.cancel ? <button type="button" onClick={() => { setOpen(open === "cancel" ? null : "cancel"); setError(null); }} className={secondary}>Cancel task</button> : null}
+        {actions.cancel ? <button type="button" onClick={() => { setOpen(open === "cancel" ? null : "cancel"); setError(null); }} className={danger}>Cancel task</button> : null}
       </div>
       {open && needs ? (
         <div className="flex max-w-[560px] flex-col gap-2 rounded-card border border-line p-3">
           {needs.label ? <><label htmlFor="task-note" className="text-[13px] font-medium text-ink">{needs.label}</label><textarea id="task-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} className="rounded-control border border-line bg-surface px-3 py-2 text-[15px]" /><p className="text-[13px] text-muted">{needs.hint}</p></> : <p className="text-[14px] text-ink">The task stops here. The person is not asked to do it.</p>}
-          <button type="button" disabled={pending} onClick={() => run(open)} className={`${open === "cancel" || open === "decline" ? secondary : primary} w-fit`}>{pending ? "Saving…" : needs.button}</button>
+          <button type="button" disabled={pending} onClick={() => run(open)} className={`${open === "cancel" || open === "decline" ? danger : primary} w-fit`}>{pending ? "Saving…" : needs.button}</button>
         </div>
       ) : null}
       {error ? <p role="alert" className="text-[13px] text-danger">{error}</p> : null}

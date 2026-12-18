@@ -42,7 +42,7 @@ export default async function InboxPage() {
                   <details className="min-w-48">
                     <summary className="cursor-pointer px-2 py-2 text-sm font-medium">{tr("Dismiss proposal")}</summary>
                     <AgentFormAction locale={locale} action={decideProposalAction.bind(null, proposal.id, "DISMISSED")}
-                      label={tr("Dismiss")} pendingLabel={tr("Dismissing…")}>
+                      label={tr("Dismiss")} pendingLabel={tr("Dismissing…")} variant="destructive">
                       <label className="block text-sm font-medium" htmlFor={`reason-${proposal.id}`}>{tr("Dismissal reason")}</label>
                       <select id={`reason-${proposal.id}`} name="reason" required defaultValue="" className="block w-full rounded-control border border-line p-2">
                         <option value="" disabled>{tr("Choose a reason")}</option>
