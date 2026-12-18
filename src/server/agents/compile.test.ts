@@ -1,3 +1,4 @@
+import { mockCompile } from "@/server/ai/providers/mock";
 import { describe, expect, it } from "vitest";
 import { AgentSpecSchema } from "@/lib/agent-spec";
 import { createBreaker, runTask } from "@/server/ai/client";
@@ -178,5 +179,24 @@ describe("compileAgent repair loop (FR-M7-12, AI-15, AI-16)", () => {
     expect(r.ok).toBe(false);
     expect(rows).toHaveLength(3);
     expect(JSON.stringify(rows)).not.toContain("Check handover tasks");
+  });
+});
+
+describe("compileAgent fallback (issue #46)", () => {
+  it("builds the rule with the rules interpreter when the model returns no spec", async () => {
+    const run = async () => ({ spec: null, assumptions: [], unsupported: ["unclear"] }) as CompileOut;
+    const r = await compileAgent("Count Absent of the employee", { run, fallback: mockCompile });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.assumptions[0]).toMatch(/built-in rules interpreter/);
+  });
+
+  it("builds the rule when the model call throws", async () => {
+    const run = async (): Promise<CompileOut> => { throw new Error("offline"); };
+    expect((await compileAgent("who is absent today please", { run, fallback: mockCompile })).ok).toBe(true);
+  });
+
+  it("still refuses pay requests even with the fallback", async () => {
+    const run = async () => ({ spec: null, assumptions: [], unsupported: [] }) as CompileOut;
+    expect((await compileAgent("show what each person is paid", { run, fallback: mockCompile })).ok).toBe(false);
   });
 });
