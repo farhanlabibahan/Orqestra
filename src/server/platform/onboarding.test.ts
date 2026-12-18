@@ -10,6 +10,7 @@ const deps = vi.hoisted(() => ({
 vi.mock("@/server/db", () => ({ db: deps.db }));
 vi.mock("@/server/auth-tokens", () => ({ createLoginToken: deps.token, LoginTokenUnavailable: class extends Error {}, TOKEN_HOURS: { INVITE: 72, RESET: 2 } }));
 vi.mock("@/server/guard", () => ({ requireRole: deps.role }));
+vi.mock("@/env", () => ({ getEnv: () => ({ APP_URL: "https://orqestra.test" }) }));
 vi.mock("@/server/events", () => ({ emit: vi.fn() }));
 vi.mock("@/server/mail", () => ({ sendMail: deps.mail }));
 vi.mock("@/server/platform/logbook", () => ({ recordLogbookEvent: deps.log }));
