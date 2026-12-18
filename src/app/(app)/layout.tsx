@@ -34,11 +34,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <I18nProvider locale={locale}>
-    <div lang={locale} data-role-theme={roleTheme(user.role)} className="flex h-dvh w-full overflow-hidden bg-bg">
+    <div lang={locale} data-role-theme={roleTheme(user.role)} className="flex h-dvh w-full overflow-hidden">
       {/* Drag strip for the window title bar area (Tauri, macOS overlay). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
       <Sidebar brand={brand} account={{ name: user.name, email: user.email, role: user.role, designation: user.employee?.title, demo: user.workspace === "demo", unreadAnnouncements, unreadMessages, tasksWaiting }} />
-      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-surface">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pb-12 md:pt-12">
           <div className="mx-auto w-full max-w-[1120px]">{children}</div>
         </main>
