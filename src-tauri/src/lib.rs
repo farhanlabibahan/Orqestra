@@ -35,9 +35,26 @@ pub fn run() {
                 apply_vibrancy(&window, NSVisualEffectMaterial::UnderWindowBackground, Some(NSVisualEffectState::Active), None)
                     .map_err(|e| format!("could not apply window vibrancy: {e}"))?;
             }
+            // `tauri dev` runs a bare binary, so macOS shows a generic dock icon. Set ours explicitly.
+            #[cfg(target_os = "macos")]
+            set_dock_icon();
             window.set_focus()?;
             Ok(())
         })
         .run(tauri::generate_context!())
         .expect("error while running Orqestra");
+}
+
+#[cfg(target_os = "macos")]
+fn set_dock_icon() {
+    use objc2::{AnyThread, MainThreadMarker};
+    use objc2_app_kit::{NSApplication, NSImage};
+    use objc2_foundation::NSData;
+
+    static ICON: &[u8] = include_bytes!("../icons/icon.png");
+    let Some(mtm) = MainThreadMarker::new() else { return };
+    let data = NSData::with_bytes(ICON);
+    if let Some(image) = NSImage::initWithData(NSImage::alloc(), &data) {
+        unsafe { NSApplication::sharedApplication(mtm).setApplicationIconImage(Some(&image)) };
+    }
 }
