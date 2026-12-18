@@ -67,7 +67,7 @@ describe.skipIf(!enabled)("three workspace operations", () => {
 
   it("shows assigned tasks in the employee portal rather than the management workspace", async () => {
     const db = createClient(process.env.DATABASE_URL!);
-    const task = await db.exitTask.findFirstOrThrow({ where: { kind: "HANDOVER", state: "OPEN", ownerId: { not: null } } });
+    const task = await db.exitTask.findFirstOrThrow({ where: { kind: "HANDOVER", state: "OPEN", ownerId: { not: null }, owner: { user: { role: "EMPLOYEE" } } } });
     const employee = await db.employee.findUniqueOrThrow({ where: { id: task.ownerId! }, select: { user: { select: { email: true } } } });
     await db.$disconnect();
     const { ctx, page } = await signedIn(browser, employee.user.email);

@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { CheckInPanel } from "@/components/attendance/CheckInPanel";
 import { fmtDate } from "@/lib/format";
 import { getSignedInUser } from "@/server/current-user";
+import { keepAdminsOutOfPortal } from "@/server/portal-access";
 import { getMyToday } from "@/server/hr/attendance";
 import { getPolicy } from "@/server/hr/policy";
 import { getLocale, getT } from "@/server/i18n";
@@ -21,6 +22,7 @@ export default async function EmployeePortalPage() {
   await connection();
   const user = await getSignedInUser();
   if (!user) redirect("/");
+  keepAdminsOutOfPortal(user.role);
   const [t, locale, [today, policy]] = await Promise.all([
     getT(), getLocale(),
     user.employee ? Promise.all([getMyToday(), getPolicy()]) : [null, null] as const,
