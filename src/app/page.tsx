@@ -5,6 +5,8 @@ import { BrandPanel } from "@/components/auth/BrandPanel";
 import { DemoRoleButtons } from "@/components/auth/DemoButton";
 import { RoleEntryLinks } from "@/components/auth/RoleEntryLinks";
 import { homeForRole } from "@/lib/roles";
+import { leaveCompany } from "@/app/session-actions";
+import { isLocalSetup } from "@/server/office-bootstrap";
 import { getSignedInUser } from "@/server/current-user";
 import { getOrganisation } from "@/server/org/setup";
 import { demoEnabled } from "@/server/workspace";
@@ -17,6 +19,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const safeReference = typeof reference === "string" && /^LB-[a-f0-9-]{12,40}$/i.test(reference) ? reference : null;
   const user = await getSignedInUser();
   if (user?.workspace === "demo") redirect(homeForRole(user.role));
+  const local = await isLocalSetup();
   const org = await getOrganisation("real");
   if (!org) redirect("/setup");
 
@@ -50,6 +53,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             </p>
           ) : null}
         </div>
+        {local ? (
+          <form action={leaveCompany} className="mt-6 border-t border-line pt-4">
+            <p className="text-[13px] text-muted">Not {org.name}? Disconnect this computer from it, then set up or reconnect another company. Nothing is deleted.</p>
+            <button type="submit" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong hover:underline">Switch company</button>
+          </form>
+        ) : null}
         </div>
       </section>
     </main>
