@@ -26,9 +26,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   return (
     <main className="relative flex min-h-dvh flex-col bg-surface md:grid md:grid-cols-[minmax(320px,42%)_1fr]">
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-8" aria-hidden />
-      <BrandPanel brand={{ name: org.name, logoUrl: org.logoPath ? "/api/branding/logo" : undefined }} />
+      <BrandPanel />
       <section aria-labelledby="role-heading" className="flex flex-1 items-center justify-center px-6 py-10 md:px-10">
         <div className="w-full max-w-[440px]">
+        <div className="mb-10 flex items-center gap-3">
+          {org.logoPath ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/api/branding/logo" alt="" className="size-11 shrink-0 border border-line bg-white object-contain p-1" />
+          ) : (
+            <span aria-hidden className="grid size-11 shrink-0 place-items-center bg-brand-strong font-display text-[20px] text-white">{org.name.charAt(0).toUpperCase()}</span>
+          )}
+          <span className="min-w-0 truncate text-[15px] font-medium text-ink">{org.name}</span>
+        </div>
         <h1 id="role-heading" className="mb-8 font-display text-[34px] font-normal leading-tight tracking-normal text-ink md:text-[40px]">
           Choose a role
         </h1>
