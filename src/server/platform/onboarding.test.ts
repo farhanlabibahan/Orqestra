@@ -48,7 +48,7 @@ describe("company account provisioning", () => {
       onboardingEmail: "reachable@personal.test", onboardingPending: true, onboardingApplicationId: null,
     } });
     expect(deps.token).toHaveBeenCalledWith("INVITE", "new-user");
-    expect(deps.mail).toHaveBeenCalledWith("reachable@personal.test", expect.any(String), expect.stringContaining("new.hire@company.test"));
+    expect(deps.mail).toHaveBeenCalledWith("reachable@personal.test", expect.any(String), expect.stringContaining("new.hire@company.test"), { outbox: true });
     expect(deps.mail.mock.calls[0][2]).toContain(link);
     expect(deps.log.mock.calls).toEqual([["provisioning.account_created"], ["invite.delivered"]]);
   });

@@ -5,7 +5,9 @@ import { allowed } from "@/server/page-access";
 import { Holidays } from "@/components/settings/Holidays";
 import { LeaveTypes } from "@/components/settings/LeaveTypes";
 import { PolicyForm } from "@/components/settings/PolicyForm";
+import { MailServerForm } from "@/components/settings/MailServerForm";
 import { MailSetup } from "@/components/settings/MailSetup";
+import { listOutbox, publicMailSettings } from "@/server/mail-settings";
 import { commonCompanyDomain, domainFromWebsite } from "@/lib/company-email";
 import { getEnv } from "@/env";
 import { db } from "@/server/db";
@@ -42,8 +44,12 @@ export default async function SettingsPage() {
         <LeaveTypes types={leaveTypes.map((t) => ({ id: t.id, name: t.name, annualDays: t.annualDays }))} />
       </Card>
       {platform ? <Card>
+        <h2 className="mb-3 text-[17px] font-semibold text-ink">Mail server</h2>
+        <MailServerForm settings={publicMailSettings()} envOverride={Boolean(process.env.SMTP_URL)} outbox={listOutbox(20)} />
+      </Card> : null}
+      {platform ? <Card>
         <h2 className="mb-3 text-[17px] font-semibold text-ink">Company email and DNS</h2>
-        <MailSetup domain={domain} mailConfigured={Boolean(getEnv().SMTP_URL)} />
+        <MailSetup domain={domain} mailConfigured={Boolean(getEnv().SMTP_URL) || publicMailSettings().mode === "smtp"} />
       </Card> : null}
       {platform ? <Card>
         <h2 className="mb-2 text-[17px] font-semibold text-ink">People and access</h2>
