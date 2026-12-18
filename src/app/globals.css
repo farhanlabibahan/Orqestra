@@ -256,3 +256,24 @@ html[data-desktop="macos"] main {
 @keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 main > div { animation: page-in 180ms var(--ease-out-soft) both; }
 @media (prefers-reduced-motion: reduce) { main > div { animation: none; } }
+
+/* Buttons respond: a small lift, a soft glow in their own colour, a press. */
+button:where([class*="bg-"], [class*="border"]):not(:disabled, [aria-disabled="true"]),
+a:where([class*="bg-action"], [class*="bg-danger"]) {
+  transition: transform var(--duration-fast) var(--ease-out-soft), box-shadow var(--duration-base) var(--ease-out-soft), background-color var(--duration-fast) var(--ease-standard), filter var(--duration-fast);
+}
+button:where([class*="bg-"], [class*="border"]):not(:disabled, [aria-disabled="true"]):hover,
+a:where([class*="bg-action"], [class*="bg-danger"]):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(10, 127, 152, 0.24);
+}
+button[class*="bg-danger"]:not(:disabled):hover { box-shadow: 0 6px 18px rgba(180, 35, 42, 0.32); }
+button:where([class*="bg-"], [class*="border"]):not(:disabled):active,
+a:where([class*="bg-action"], [class*="bg-danger"]):active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+  transition-duration: 60ms;
+}
+#workspace-sidebar a svg { transition: transform var(--duration-base) var(--ease-out-soft); }
+#workspace-sidebar a:hover svg { transform: scale(1.12); }
+#workspace-sidebar a, #workspace-sidebar a:hover { transition-property: background-color, color, padding; }
