@@ -40,7 +40,6 @@ const GROUPS: Group[] = [
     { key: "agents", href: "/agents", section: "agents", icon: Bot },
     // Issue #22: the logbook is a tab of the audit page, so it has no entry of its own.
     { key: "audit", href: "/audit", section: "audit", icon: ShieldCheck, relatedPath: "/logbook" },
-    { key: "database", href: "/settings/database", section: "audit", icon: Settings },
   ] },
 ];
 

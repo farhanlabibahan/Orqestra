@@ -5,6 +5,9 @@ import { allowed } from "@/server/page-access";
 import { Holidays } from "@/components/settings/Holidays";
 import { LeaveTypes } from "@/components/settings/LeaveTypes";
 import { PolicyForm } from "@/components/settings/PolicyForm";
+import { DatabaseForm } from "@/components/settings/DatabaseForm";
+import { databaseUrl, describeDatabaseUrl } from "@/server/database-config";
+import { isLocalSetup } from "@/server/office-bootstrap";
 import { CompanyForm } from "@/components/settings/CompanyForm";
 import { MailServerForm } from "@/components/settings/MailServerForm";
 import { MailSetup } from "@/components/settings/MailSetup";
@@ -13,6 +16,7 @@ import { resolveCompanyDomain, suggestDomainFromName } from "@/lib/company-email
 import { getCompanyProfile } from "@/server/org/profile";
 import { getEnv } from "@/env";
 import { db } from "@/server/db";
+import { getWorkspace } from "@/server/workspace";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { listLeaveTypes } from "@/server/hr/leave";
@@ -29,6 +33,10 @@ export default async function SettingsPage() {
   const company = platform ? await getCompanyProfile() : null;
   const emails = platform ? (await db.user.findMany({ select: { email: true } })).map((u) => u.email) : [];
   const domain = company ? resolveCompanyDomain(company, emails) : null;
+  let dbAvailable = false;
+  if (platform) { try { await db.$queryRaw`SELECT 1`; dbAvailable = true; } catch { /* shown as unavailable */ } }
+  const dbTarget = platform ? describeDatabaseUrl(databaseUrl()) : null;
+  const canChangeDb = platform && (await isLocalSetup()) && getWorkspace() === "real";
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" />
@@ -47,6 +55,16 @@ export default async function SettingsPage() {
       {platform && company ? <Card>
         <h2 className="mb-3 text-[17px] font-semibold text-ink">Company details</h2>
         <CompanyForm company={company} suggestedDomain={suggestDomainFromName(company.name)} />
+      </Card> : null}
+      {platform ? <Card>
+        <h2 className="mb-2 text-[17px] font-semibold text-ink">Database</h2>
+        <p className="text-ink">{dbAvailable ? "Connected" : "Unavailable"}{dbTarget ? <> to <code className="font-mono">{dbTarget}</code> (password hidden)</> : null}</p>
+        {canChangeDb ? <details className="mt-4">
+          <summary className="cursor-pointer text-[15px] font-medium text-brand-strong">Change database</summary>
+          <p className="mb-3 mt-3 max-w-[60ch] text-[14px] text-muted">Point Orqestra at another PostgreSQL database that already holds an Orqestra company. You will be asked to check the connection, type the database name and enter your password. Everyone signs in again afterwards.</p>
+          <DatabaseForm />
+        </details> : <p className="mt-3 text-[14px] text-muted">This server&rsquo;s database is set by its administrator (DATABASE_URL), so it can&rsquo;t be changed here.</p>}
+        <p className="mt-4 text-[14px]"><Link href="/settings/database" className="text-brand-strong underline underline-offset-4">Export, import and data retention</Link></p>
       </Card> : null}
       {platform ? <Card>
         <h2 className="mb-3 text-[17px] font-semibold text-ink">Mail server</h2>
