@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { LogOut } from "lucide-react";
-import Link from "next/link";
 import { BrandPanel } from "@/components/auth/BrandPanel";
 import { DemoRoleButtons } from "@/components/auth/DemoButton";
 import { RoleEntryLinks } from "@/components/auth/RoleEntryLinks";
@@ -42,7 +41,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
         {/* Middle: choose a role. */}
         <div className="my-auto w-full max-w-[520px] py-14">
-          <h1 id="role-heading" className="mb-12 font-display text-[34px] font-normal leading-tight tracking-normal text-ink md:text-[40px]">
+          <h1 id="role-heading" className="mb-12 text-center font-display text-[34px] font-normal leading-tight tracking-normal text-ink md:text-[40px]">
             Choose a role
           </h1>
           <RoleEntryLinks />
@@ -52,13 +51,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               {safeReference ? ` Reference: ${safeReference}` : ""}
             </p>
           ) : null}
-          {user ? (
-            <Link href={homeForRole(user.role)} className="mt-12 inline-flex h-11 items-center bg-action px-5 text-[15px] font-medium text-on-action hover:bg-action-hover">
-              Continue to workspace
-            </Link>
-          ) : demoEnabled() ? (
-            <div className="mt-12"><DemoRoleButtons /></div>
-          ) : null}
+          {!user && demoEnabled() ? <div className="mt-12"><DemoRoleButtons /></div> : null}
           {demo === "unavailable" ? (
             <p role="alert" className="mt-6 text-[13px] text-danger">
               The demo company is not set up on this computer. Run <code className="font-mono">npm run demo:setup</code> once, then try again.
