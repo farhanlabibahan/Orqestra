@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { db } from "@/server/db";
 import { requireRole } from "@/server/guard";
+import { keepAdminsOutOfPortal } from "@/server/portal-access";
 import { getLocale, getT } from "@/server/i18n";
 import { fmtDate } from "@/lib/format";
 
@@ -12,6 +13,7 @@ export const instant = false;
 export default async function MyTasksPage() {
   await connection();
   const user = await requireRole();
+  keepAdminsOutOfPortal(user.role);
   const [employee, t, locale] = await Promise.all([
     db.employee.findUnique({ where: { userId: user.id }, select: { id: true } }), getT(), getLocale(),
   ]);

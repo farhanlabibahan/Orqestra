@@ -32,8 +32,8 @@ const GROUPS: Group[] = [
       { key: "inbox", href: "/inbox", section: "inbox", icon: Inbox },
       { key: "reports", href: "/reports", section: "reports", icon: BarChart3 },
       { key: "settings", href: "/settings", section: "settings", icon: Settings },
-      // Issue #20: the Super Admin runs the company and has no personal portal link; HR Admins keep theirs.
-      { key: "employee_portal", href: "/portal", section: "portal", icon: UserRound, hideFor: ["SUPER_ADMIN"] },
+      // Issues #20 and #51: Super Admin and HR Admin run the company and have no personal portal link.
+      { key: "employee_portal", href: "/portal", section: "portal", icon: UserRound, hideFor: ["SUPER_ADMIN", "ADMIN"] },
     ],
   },
   { label: "platform", items: [
