@@ -1,6 +1,6 @@
 "use client";
 // Role-aware navigation. Owner: Person A.
-import { Building2, ClipboardList, ShieldCheck, Bot, BarChart3, Briefcase, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, Inbox, LayoutDashboard, Menu, Settings, Clock, UserRound, Users } from "lucide-react";
+import { Building2, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, Inbox, LayoutDashboard, Menu, Settings, Clock, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
@@ -30,7 +30,7 @@ const GROUPS: Group[] = [
     label: "workspace",
     items: [
       { key: "inbox", href: "/inbox", section: "inbox", icon: Inbox },
-      { key: "reports", href: "/reports", section: "reports", icon: BarChart3 },
+      { key: "announcements", href: "/announcements", section: "announcements", icon: Megaphone },
       { key: "settings", href: "/settings", section: "settings", icon: Settings },
       // Issues #20 and #51: Super Admin and HR Admin run the company and have no personal portal link.
       { key: "employee_portal", href: "/portal", section: "portal", icon: UserRound, hideFor: ["SUPER_ADMIN", "ADMIN"] },
@@ -50,6 +50,7 @@ const EMPLOYEE_GROUPS: Group[] = [
       { key: "overview", href: "/portal", section: "portal", icon: LayoutDashboard, exact: true },
       { key: "tasks", href: "/portal/tasks", section: "portal", icon: ClipboardList, relatedPath: "/exit" },
       { key: "inbox", href: "/inbox", section: "inbox", icon: Inbox },
+      { key: "announcements", href: "/announcements", section: "announcements", icon: Megaphone },
     ],
   },
   {
@@ -167,6 +168,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
                     className={`flex h-9 w-full items-center text-[13px] font-normal transition-colors duration-fast ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected text-ink" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>
                     <Icon size={16} strokeWidth={1.7} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
                     <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{text}</span>
+                    {item.key === "announcements" && (account.unreadAnnouncements ?? 0) > 0 ? <span className={collapsed ? "sr-only" : "ml-auto rounded-full bg-brand px-1.5 text-[11px] font-medium leading-5 text-white"} aria-label={`${account.unreadAnnouncements} unread`}>{account.unreadAnnouncements}</span> : null}
                   </Link>
                 </li>;
               })}

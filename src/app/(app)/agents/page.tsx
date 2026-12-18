@@ -44,6 +44,7 @@ export default async function AgentsPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageHeader title={tr("Agents")} />
         <div className="flex items-center gap-4">
+          <Link href="/reports/impact" className="text-sm text-brand-strong underline underline-offset-4">{tr("Impact report")}</Link>
           <Link href="/agents/import" className="text-sm text-brand-strong underline underline-offset-4">{tr("CSV import")}</Link>
           <Link href="/agents/integrations" className="text-sm text-brand-strong underline underline-offset-4">{tr("Integrations")}</Link>
           <Link href="/agents/studio" className="inline-flex h-10 items-center gap-2 rounded-control bg-action px-4 font-medium text-on-action hover:bg-action-hover">

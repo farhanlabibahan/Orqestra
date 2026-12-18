@@ -56,6 +56,9 @@ export const ACTIVITY: Record<string, { text: string; category: ActivityCategory
   "agent.proposal.created": { text: "received an agent proposal", category: "agents" },
   "agent.proposal.decided": { text: "decided an agent proposal", category: "agents" },
   "briefing.sent": { text: "sent the weekly briefing", category: "agents" },
+  "announcement.published": { text: "published an announcement", category: "company" },
+  "announcement.submitted": { text: "submitted an announcement for approval", category: "company" },
+  "announcement.decided": { text: "decided on an announcement", category: "company" },
   "settings.updated": { text: "changed company settings", category: "company" },
   "organisation.setup": { text: "set up the company", category: "company" },
   "data.exported": { text: "exported data", category: "company" },
@@ -76,6 +79,6 @@ const SUBJECTS: Record<string, string> = {
   User: "Account", Employee: "Employee", Department: "Department", Attendance: "Attendance", LeaveRequest: "Leave request", LeaveType: "Leave types",
   Holiday: "Holidays", OrgPolicy: "Work policy", Organisation: "Company", Settings: "Settings", Job: "Job", Application: "Application", Candidate: "Candidate",
   Document: "Document", Offer: "Offer", ExitCase: "Exit case", ExitTask: "Exit task", AgentProposal: "Agent proposal", AgentVersion: "Agent", AgentRun: "Agent run",
-  Retention: "Retention", Interview: "Interview",
+  Retention: "Retention", Interview: "Interview", Announcement: "Announcement",
 };
 export const subjectLabel = (type: string): string => SUBJECTS[type] ?? type.replace(/([a-z])([A-Z])/g, "$1 $2");
