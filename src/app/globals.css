@@ -52,7 +52,7 @@
   --shadow-float: 0 12px 40px rgba(10, 127, 152, 0.14);
 
   --font-sans: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans Bengali", system-ui, sans-serif;
-  --font-display: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif Bengali", "Noto Sans Bengali", serif;
+  --font-display: "Iowan Old Style", "Charter", "Palatino Linotype", Georgia, "Noto Serif Bengali", "Noto Sans Bengali", serif;
   --font-serif: var(--font-display);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, "Noto Sans Bengali", monospace;
 }
@@ -84,16 +84,20 @@
   }
 
   /* Page titles use the regular serif weight. */
-  h1, h2 {
+  /* Page titles: a wide, readable serif at normal spacing. Smaller headings stay
+     in the sans so card titles are not cramped. */
+  h1 {
     font-family: var(--font-display);
     font-weight: 400;
     font-synthesis-weight: none;
-    letter-spacing: -0.015em;
+    letter-spacing: 0;
+    font-size: 2rem;
+    line-height: 1.25;
   }
-  h1 { font-size: 2.1rem; line-height: 1.15; }
+  h2, h3 { font-family: var(--font-sans); font-weight: 600; letter-spacing: 0; }
 
   /* The Bengali fallback keeps real weights. */
-  :where([lang="bn"]) h1, :where([lang="bn"]) h2 {
+  :where([lang="bn"]) h1 {
     font-family: var(--font-sans);
     font-synthesis-weight: auto;
   }

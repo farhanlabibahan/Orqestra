@@ -141,24 +141,24 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
   const render = (collapsed: boolean, docked: boolean) => (
     <nav aria-label="Main" className="flex h-full flex-col text-sidebar-text">
       <div aria-hidden className={docked ? "h-[38px] shrink-0" : "h-6 shrink-0"} />
-      <div data-sidebar-brand className={`flex shrink-0 items-center pb-4 ${collapsed ? "flex-col justify-center gap-1.5 px-2" : "gap-2.5 px-5"}`}>
-        {brand.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={brand.logoUrl} alt="" className="size-7 shrink-0 rounded-full object-cover" />
-        ) : (
-          <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-chip text-[12px] font-semibold text-ink">{brand.name.charAt(0).toUpperCase()}</span>
-        )}
-        {!collapsed ? <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold tracking-[-0.01em] text-ink" title={brand.name}>{brand.name}</span> : null}
+      <div data-sidebar-brand className={`flex shrink-0 items-center pb-5 ${collapsed ? "flex-col justify-center gap-2 px-2" : "gap-3 px-5"}`}>
+        {/* The Orqestra mark from the launch film. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand-mark.png" alt="" width={32} height={32} className="size-8 shrink-0 object-contain" />
+        {!collapsed ? <span className="min-w-0 flex-1 leading-tight">
+          <span className="block font-display text-[21px] tracking-normal text-ink">Orqestra</span>
+          <span className="block truncate text-[12px] text-sidebar-muted" title={brand.name}>{brand.name}</span>
+        </span> : null}
         {docked ? <button type="button" onClick={toggle} disabled={!hydrated} aria-controls="workspace-sidebar" aria-expanded={!collapsed} aria-label={label} title={label}
-          className="grid size-7 shrink-0 place-items-center rounded-[7px] text-sidebar-muted transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-brand">
-          <ToggleIcon size={16} strokeWidth={1.75} aria-hidden />
-        </button> : <button type="button" onClick={() => setDrawerOpen(false)} aria-label={t("sidebar.close")} className="grid size-7 shrink-0 place-items-center rounded-[7px] text-sidebar-muted transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-brand"><X size={16} aria-hidden /></button>}
+          className="grid size-7 shrink-0 place-items-center text-sidebar-muted opacity-60 transition duration-fast hover:bg-sidebar-hover hover:opacity-100 focus-visible:outline-brand">
+          <ToggleIcon size={15} strokeWidth={1.5} aria-hidden />
+        </button> : <button type="button" onClick={() => setDrawerOpen(false)} aria-label={t("sidebar.close")} className="grid size-7 shrink-0 place-items-center text-sidebar-muted hover:bg-sidebar-hover hover:text-ink focus-visible:outline-brand"><X size={16} aria-hidden /></button>}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4">
         {visibleGroups.map((group, index) => (
-          <section key={group.label} aria-label={group.title} className={index ? (collapsed ? "mt-3 border-t border-sidebar-line pt-3" : "mt-4") : undefined}>
-            {!collapsed && <p aria-hidden className="px-5 pb-1.5 text-[11px] font-medium tracking-[0.03em] text-sidebar-muted">{group.title}</p>}
+          <section key={group.label} aria-label={group.title} className={index ? (collapsed ? "mt-4 border-t border-sidebar-line pt-4" : "mt-6") : undefined}>
+            {!collapsed && <p aria-hidden className="px-5 pb-2 text-[12px] font-normal tracking-normal text-sidebar-muted/80">{group.title}</p>}
             <ul className="grid">
               {group.items.map((item) => {
                 const active = activeItem?.key === item.key;
@@ -168,10 +168,10 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
                 const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMessages ?? 0) : item.key === "tasks" || item.key === "task_monitor" ? (account.tasksWaiting ?? 0) : 0;
                 return <li key={item.key}>
                   <Link href={item.href} onClick={() => setDrawerOpen(false)} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} title={collapsed ? text : undefined}
-                    className={`flex h-9 w-full items-center text-[13px] font-normal transition-colors duration-fast ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected text-ink" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>
-                    <Icon size={16} strokeWidth={1.7} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
+                    className={`relative flex h-9 w-full items-center text-[14px] font-normal transition-colors duration-fast ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected/70 font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:bg-brand-strong" : "text-sidebar-text hover:bg-sidebar-hover/70 hover:text-ink"}`}>
+                    <Icon size={17} strokeWidth={1.5} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
                     <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{text}</span>
-                    {badge > 0 ? <span className={collapsed ? "sr-only" : "ml-auto rounded-full bg-brand px-1.5 text-[11px] font-medium leading-5 text-white"} aria-label={`${badge} unread`}>{badge}</span> : null}
+                    {badge > 0 ? <span className={collapsed ? "sr-only" : "ml-auto bg-brand-strong px-1.5 text-[11px] font-medium leading-5 text-white"} aria-label={`${badge} unread`}>{badge}</span> : null}
                   </Link>
                 </li>;
               })}
@@ -193,7 +193,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
       className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none bg-transparent p-0 backdrop:bg-ink/25 md:hidden">
       <aside className="h-full w-[min(268px,85vw)] bg-sidebar shadow-float">{render(false, false)}</aside>
     </dialog>
-    <aside id="workspace-sidebar" data-collapsed={storedCollapsed} className={`relative z-20 hidden shrink-0 border-r border-sidebar-line bg-sidebar transition-[width] duration-base ease-out-soft motion-reduce:transition-none md:block ${storedCollapsed ? "w-16" : "w-60"}`}>
+    <aside id="workspace-sidebar" data-collapsed={storedCollapsed} className={`relative z-20 hidden shrink-0 border-r border-sidebar-line/70 bg-sidebar transition-[width] duration-base ease-out-soft motion-reduce:transition-none md:block ${storedCollapsed ? "w-16" : "w-64"}`}>
       {render(storedCollapsed, true)}
     </aside>
   </>;

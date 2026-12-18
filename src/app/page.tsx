@@ -29,7 +29,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <BrandPanel brand={{ name: org.name, logoUrl: org.logoPath ? "/api/branding/logo" : undefined }} />
       <section aria-labelledby="role-heading" className="flex flex-1 items-center justify-center px-6 py-10 md:px-10">
         <div className="w-full max-w-[440px]">
-        <h1 id="role-heading" className="mb-8 font-display text-[34px] font-normal leading-tight tracking-[-0.015em] text-ink md:text-[40px]">
+        <h1 id="role-heading" className="mb-8 font-display text-[34px] font-normal leading-tight tracking-normal text-ink md:text-[40px]">
           Choose a role
         </h1>
         <RoleEntryLinks />
