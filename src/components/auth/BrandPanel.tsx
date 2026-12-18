@@ -5,8 +5,11 @@ import type { ReactNode } from "react";
 function BrandMark({ brand, className = "" }: { brand?: { name: string; logoUrl?: string }; className?: string }) {
   if (!brand) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src="/brand-mark.png" alt="" className={`size-8 object-contain ${className}`} />
+      <div className={`flex items-center gap-3 ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand-mark.png" alt="" className="size-9 object-contain brightness-0 invert" />
+        <span className="font-display text-[24px] text-white">Orqestra</span>
+      </div>
     );
   }
   return (

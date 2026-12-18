@@ -27,6 +27,8 @@ export function HoverSwap() {
       const style = getComputedStyle(el);
       const bg = rgba(style.backgroundColor);
       const fg = rgba(style.color);
+      // Text-only buttons (no fill, no border) are links in disguise; filling them looks wrong.
+      if (bg[3] <= 0.05 && !parseFloat(style.borderTopWidth) && !parseFloat(style.borderBottomWidth) && !parseFloat(style.borderLeftWidth)) return;
       // A transparent button fills with its text colour and shows white text.
       const nextBg = css(fg);
       const nextFg = bg[3] > 0.05 ? css(bg) : "rgb(255, 255, 255)";
