@@ -14,7 +14,7 @@ const looks = {
 
 export function RoleEntryLinks() {
   return (
-    <ul className="grid w-full auto-rows-[148px] grid-cols-2 gap-2 text-left">
+    <ul className="grid w-full auto-rows-[148px] grid-cols-2 gap-3 text-left">
       {ROLES.map((role, i) => {
         const entry = ROLE_ENTRY[role];
         const Icon = icons[role];
