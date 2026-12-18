@@ -5,9 +5,8 @@ import type { ReactNode } from "react";
 function BrandMark({ brand, className = "" }: { brand?: { name: string; logoUrl?: string }; className?: string }) {
   if (!brand) {
     return (
-      <span aria-hidden className={`inline-flex size-8 items-center justify-center rounded-full bg-white/20 text-[14px] font-semibold ${className}`}>
-        O
-      </span>
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src="/brand-mark.png" alt="" className={`size-8 object-contain ${className}`} />
     );
   }
   return (
@@ -16,9 +15,8 @@ function BrandMark({ brand, className = "" }: { brand?: { name: string; logoUrl?
         // eslint-disable-next-line @next/next/no-img-element
         <img src={brand.logoUrl} alt="" className="size-8 rounded-full object-cover" />
       ) : (
-        <span aria-hidden className="inline-flex size-8 items-center justify-center rounded-full bg-white/20 text-[14px] font-semibold">
-          {brand.name.charAt(0).toUpperCase()}
-        </span>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/brand-mark.png" alt="" className="size-8 object-contain" />
       )}
       <span className="text-[15px] font-semibold">{brand.name}</span>
     </div>
