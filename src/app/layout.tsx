@@ -6,6 +6,7 @@ import "@fontsource/noto-sans-bengali/bengali-600.css";
 import "@fontsource/noto-sans-bengali/bengali-700.css";
 import "./globals.css";
 import { AlertToaster } from "@/components/layout/AlertToaster";
+import { HoverSwap } from "@/components/layout/HoverSwap";
 
 export const metadata: Metadata = {
   title: "Orqestra",
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">{children}
         <AlertToaster />
+        <HoverSwap />
       </body>
     </html>
   );

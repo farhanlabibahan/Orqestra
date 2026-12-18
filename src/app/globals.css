@@ -284,24 +284,15 @@ a:where([class*="bg-action"], [class*="bg-danger"]):active {
 #workspace-sidebar a:hover svg { transform: scale(1.12); }
 #workspace-sidebar a, #workspace-sidebar a:hover { transition-property: background-color, color, padding; }
 
-/* Hover swaps the colours: filled buttons go light with a coloured edge and text,
-   outlined buttons fill in. Overrides the Tailwind hover utilities on purpose. */
-button[class*="bg-action"]:not(:disabled):hover,
-a[class*="bg-action"]:hover {
-  background-color: #fff !important;
-  color: var(--color-action) !important;
-  box-shadow: inset 0 0 0 1.5px var(--color-action), 0 6px 18px rgba(10, 127, 152, 0.18) !important;
+/* Hover swaps the colours of every button: background and text trade places (HoverSwap sets
+   --swap-bg and --swap-fg from the button's real colours). */
+[data-swap]:hover {
+  background-color: var(--swap-bg) !important;
+  color: var(--swap-fg) !important;
+  border-color: var(--swap-bg) !important;
 }
-button[class*="bg-danger"]:not(:disabled):hover {
-  background-color: #fff !important;
-  color: var(--color-danger) !important;
-  box-shadow: inset 0 0 0 1.5px var(--color-danger), 0 6px 18px rgba(180, 35, 42, 0.18) !important;
-}
-button[class*="border-line"][class*="hover:bg-tint"]:not(:disabled, [aria-pressed], [aria-current], [role="tab"]):hover {
-  background-color: var(--color-action) !important;
-  border-color: var(--color-action) !important;
-  color: #fff !important;
-}
+[data-swap]:hover svg { color: var(--swap-fg) !important; }
+[data-swap] { transition: background-color var(--duration-base) var(--ease-out-soft), color var(--duration-base) var(--ease-out-soft), border-color var(--duration-base), transform var(--duration-fast) var(--ease-out-soft), box-shadow var(--duration-base) var(--ease-out-soft); }
 button:where([class*="bg-"], [class*="border"]) { will-change: transform; }
 
 a, button, summary, input, select, textarea, [role="button"] {
