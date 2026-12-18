@@ -38,8 +38,8 @@ const GROUPS: Group[] = [
   },
   { label: "platform", items: [
     { key: "agents", href: "/agents", section: "agents", icon: Bot },
-    // Issue #22: the logbook is a tab of the audit page, so it has no entry of its own.
-    { key: "audit", href: "/audit", section: "audit", icon: ShieldCheck, relatedPath: "/logbook" },
+    // Issue #43: the audit log and the logbook are one Logbook (Activity and System views).
+    { key: "audit", href: "/logbook", section: "audit", icon: ShieldCheck },
   ] },
 ];
 

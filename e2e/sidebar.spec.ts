@@ -36,7 +36,7 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       expect(await page.getByRole("button", { name: "Log out", exact: true }).count()).toBe(1);
       expect(await footer.evaluate((node) => Math.abs(node.getBoundingClientRect().bottom - innerHeight))).toBeLessThanOrEqual(1);
       expect(await sidebar.getByRole("button", { name: "Collapse sidebar" }).innerText()).toBe("");
-      await sidebar.getByRole("link", { name: "Audit log" }).hover();
+      await sidebar.getByRole("link", { name: "Logbook" }).hover();
       await capture("desktop");
       await sidebar.getByRole("button", { name: "Collapse sidebar" }).click();
       await sidebar.getByRole("button", { name: "Expand sidebar" }).waitFor();
