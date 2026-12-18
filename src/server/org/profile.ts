@@ -1,7 +1,8 @@
 // Super Admin edits the company profile and the email domain used for sign-in addresses.
 import { z } from "zod";
 import { normalizeDomain } from "@/lib/company-email";
-import { INDUSTRIES, SIZE_BANDS } from "@/lib/setup-schema";
+import { INDUSTRIES, LOGO_MAX_BYTES, SIZE_BANDS, sniffLogo } from "@/lib/setup-schema";
+import { removeLogo, saveLogo } from "@/server/storage";
 import { rolesFor } from "@/lib/roles";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
@@ -31,7 +32,7 @@ export class ProfileError extends Error {}
 
 export async function getCompanyProfile() {
   await requireRole(...rolesFor("data.manage"));
-  return db.organisation.findFirst({ select: { id: true, name: true, legalName: true, industry: true, sizeBand: true, address: true, phone: true, website: true, country: true, emailDomain: true } });
+  return db.organisation.findFirst({ select: { id: true, name: true, legalName: true, industry: true, sizeBand: true, address: true, phone: true, website: true, country: true, emailDomain: true, logoPath: true } });
 }
 
 export async function updateCompanyProfile(raw: unknown): Promise<string[]> {
@@ -48,4 +49,27 @@ export async function updateCompanyProfile(raw: unknown): Promise<string[]> {
   await db.organisation.update({ where: { id: org.id }, data });
   await emit(actor.id, "settings.updated", "Organisation", org.id, { fields: Object.keys(data) });
   return Object.keys(data);
+}
+
+/** Replaces the company logo. Accepts PNG, JPEG or WebP up to 2 MB, checked by content, not by name. */
+export async function setCompanyLogo(bytes: Uint8Array): Promise<void> {
+  const actor = await requireRole(...rolesFor("data.manage"));
+  if (bytes.length === 0) throw new ProfileError("Choose an image first.");
+  if (bytes.length > LOGO_MAX_BYTES) throw new ProfileError("The logo must be 2 MB or smaller.");
+  const kind = sniffLogo(bytes);
+  if (!kind) throw new ProfileError("Use a PNG, JPEG or WebP image.");
+  const org = await db.organisation.findFirst({ select: { id: true } });
+  if (!org) throw new ProfileError("No company is set up yet.");
+  const logoPath = await saveLogo(bytes, kind);
+  await db.organisation.update({ where: { id: org.id }, data: { logoPath } });
+  await emit(actor.id, "settings.updated", "Organisation", org.id, { fields: ["logo"] });
+}
+
+export async function clearCompanyLogo(): Promise<void> {
+  const actor = await requireRole(...rolesFor("data.manage"));
+  const org = await db.organisation.findFirst({ select: { id: true } });
+  if (!org) throw new ProfileError("No company is set up yet.");
+  await db.organisation.update({ where: { id: org.id }, data: { logoPath: null } });
+  await removeLogo();
+  await emit(actor.id, "settings.updated", "Organisation", org.id, { fields: ["logo"] });
 }

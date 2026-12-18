@@ -15,6 +15,7 @@ import { suggestDomainFromName } from "@/lib/company-email";
 import { getCompanyProfile } from "@/server/org/profile";
 import { db } from "@/server/db";
 import { getWorkspace } from "@/server/workspace";
+import { LogoForm } from "@/components/settings/LogoForm";
 import { FtpServerForm } from "@/components/settings/FtpServerForm";
 import { publicFtpSettings } from "@/server/ftp-settings";
 import { Card } from "@/components/ui/Card";
@@ -49,6 +50,10 @@ export default async function SettingsPage() {
         <h2 className="mb-4 text-[17px] font-semibold text-ink">Leave types</h2>
         <LeaveTypes types={leaveTypes.map((t) => ({ id: t.id, name: t.name, annualDays: t.annualDays }))} />
       </Card>
+      {platform && company ? <Card>
+        <h2 className="mb-4 text-[17px] font-semibold text-ink">Company logo</h2>
+        <LogoForm hasLogo={Boolean(company.logoPath)} name={company.name} />
+      </Card> : null}
       {platform && company ? <Card>
         <h2 className="mb-3 text-[17px] font-semibold text-ink">Company details</h2>
         <CompanyForm company={company} suggestedDomain={suggestDomainFromName(company.name)} />
