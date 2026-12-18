@@ -35,28 +35,25 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         <RoleEntryLinks />
         {error === "sso" ? (
           <p role="alert" className="mt-3 text-[13px] text-danger">
-            Single sign-on did not work. Choose your role entrance and try again.
+            Single sign-on did not work. Choose your role and try again.
             {safeReference ? ` Reference: ${safeReference}` : ""}
           </p>
         ) : null}
-        <div className="mt-4 flex flex-col items-start gap-2">
-          {user ? (
-            <Link href={homeForRole(user.role)} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-strong hover:underline">
-              Continue to workspace
-            </Link>
-          ) : demoEnabled() ? (
-            <DemoRoleButtons />
-          ) : null}
-          {demo === "unavailable" ? (
-            <p role="alert" className="text-[13px] text-danger">
-              The demo company is not set up on this computer. Run <code className="font-mono">npm run demo:setup</code> once, then try again.
-            </p>
-          ) : null}
-        </div>
+        {user ? (
+          <Link href={homeForRole(user.role)} className="mt-6 inline-flex h-11 items-center bg-action px-5 text-[15px] font-medium text-on-action hover:bg-action-hover">
+            Continue to workspace
+          </Link>
+        ) : demoEnabled() ? (
+          <div className="mt-6"><DemoRoleButtons /></div>
+        ) : null}
+        {demo === "unavailable" ? (
+          <p role="alert" className="mt-3 text-[13px] text-danger">
+            The demo company is not set up on this computer. Run <code className="font-mono">npm run demo:setup</code> once, then try again.
+          </p>
+        ) : null}
         {local ? (
-          <form action={leaveCompany} className="mt-6 border-t border-line pt-4">
-            <p className="text-[13px] text-muted">Not {org.name}? Disconnect this computer from it, then set up or reconnect another company. Nothing is deleted.</p>
-            <button type="submit" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong hover:underline">Switch company</button>
+          <form action={leaveCompany} className="mt-10">
+            <button type="submit" title={`Disconnect this computer from ${org.name}. Nothing is deleted.`} className="text-[14px] text-muted underline-offset-4 hover:text-ink hover:underline">Switch company</button>
           </form>
         ) : null}
         </div>
