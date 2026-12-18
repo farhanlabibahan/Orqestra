@@ -64,7 +64,7 @@ export function BrandPanel({
 
       {/* Two quiet shapes, echoing the reference: a white bean and a soft cushion. */}
       <div aria-hidden className={`float-slow absolute top-[44%] -z-0 h-9 w-20 -rotate-[24deg] rounded-[50%] bg-white/95 shadow-[0_10px_24px_rgba(14,42,51,0.18)] max-md:hidden ${right ? "right-[56%]" : "left-[56%]"}`} />
-      <div aria-hidden className={`float-slower absolute top-[8%] -z-0 size-16 rotate-[14deg] rounded-[22px] bg-accent-soft shadow-[0_14px_30px_rgba(14,42,51,0.22)] max-md:hidden ${right ? "left-[16%]" : "right-[16%]"}`} />
+      <div aria-hidden className={`float-slower absolute ${right ? "top-[24%]" : "top-[8%]"} -z-0 size-16 rotate-[14deg] rounded-[22px] bg-accent-soft shadow-[0_14px_30px_rgba(14,42,51,0.22)] max-md:hidden ${right ? "left-[16%]" : "right-[16%]"}`} />
 
       <div className="flex flex-1 flex-col justify-between p-8 md:p-14 md:pt-16">
         <BrandMark brand={brand} className={right ? (brand ? "md:pl-[18%]" : "md:ml-[18%]") : ""} />
