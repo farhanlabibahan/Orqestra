@@ -100,6 +100,8 @@ model Organisation {
   country    String     @default("BD")
   createdAt  DateTime   @default(now())
   aiConnection Json?     // Non-secret provider configuration from first-run setup
+  emailDomain String?    // company sign-in address domain, e.g. doritos.com
+  dnsServer   String?    // optional local DNS server (IP) used by the DNS check
   policy     OrgPolicy?
 }
 
