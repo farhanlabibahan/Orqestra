@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { LogOut } from "lucide-react";
 import { BrandPanel } from "@/components/auth/BrandPanel";
+import { CompanyHeader } from "@/components/auth/CompanyHeader";
 import { DemoRoleButtons } from "@/components/auth/DemoButton";
 import { RoleEntryLinks } from "@/components/auth/RoleEntryLinks";
 import { homeForRole } from "@/lib/roles";
@@ -28,16 +29,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-8" aria-hidden />
       <BrandPanel />
       <section aria-labelledby="role-heading" className="flex min-h-dvh flex-1 flex-col items-center px-6 py-10 md:px-10 md:py-14">
-        {/* Top: the company. */}
-        <div className="flex items-center gap-3">
-          {org.logoPath ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src="/api/branding/logo" alt="" className="size-11 shrink-0 border border-line bg-white object-contain p-1" />
-          ) : (
-            <span aria-hidden className="grid size-11 shrink-0 place-items-center bg-brand-strong font-display text-[20px] text-white">{org.name.charAt(0).toUpperCase()}</span>
-          )}
-          <span className="min-w-0 truncate text-[17px] font-medium text-ink">{org.name}</span>
-        </div>
+        {/* Top: the company, name under its logo. */}
+        <CompanyHeader name={org.name} hasLogo={Boolean(org.logoPath)} />
 
         {/* Middle: choose a role. */}
         <div className="my-auto w-full max-w-[520px] py-14">
