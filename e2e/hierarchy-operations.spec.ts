@@ -57,7 +57,7 @@ describe.skipIf(!enabled)("three workspace operations", () => {
     const { ctx, page } = await signedIn(browser, email);
     try {
       const name = `Platform Support ${Date.now()}`;
-      await page.goto(`${BASE}/departments`);
+      await page.goto(`${BASE}/departments/new`);
       await page.getByRole("textbox", { name: "Department name", exact: true }).filter({ visible: true }).fill(name);
       await page.getByLabel("Your password").fill(PASSWORD);
       await page.getByRole("button", { name: "Add department", exact: true }).click();
