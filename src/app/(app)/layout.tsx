@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/layout/PageTransition";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
@@ -40,7 +41,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar brand={brand} account={{ name: user.name, email: user.email, role: user.role, designation: user.employee?.title, demo: user.workspace === "demo", unreadAnnouncements, unreadMessages, tasksWaiting }} />
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pb-12 md:pt-12">
-          <div className="mx-auto w-full max-w-[1120px]">{children}</div>
+          <PageTransition>
+            <div className="mx-auto w-full max-w-[1120px]">{children}</div>
+          </PageTransition>
         </main>
         <QuickActions role={user.role} />
       </div>
