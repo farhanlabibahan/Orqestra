@@ -8,75 +8,71 @@
 /* Use a wider, readable serif throughout; Noto Sans Bengali supplies Bengali. */
 
 @theme {
-  --color-bg: #edf3f5;
+  --color-bg: #fbf4ea;
   --color-surface: #ffffff;
-  --color-tint: #e8f5f8;
-  --color-chip: #dce8ec;
-  --color-rail: #edf3f5;
-  --color-sidebar: #faf9f5;
-  --color-sidebar-line: #e9e5da;
-  --color-sidebar-hover: #f1efe7;
-  --color-sidebar-selected: #e9e6db;
-  --color-sidebar-text: #3f3d36;
-  --color-sidebar-muted: #6c675b;
-  --color-line: #dbe6ea;
-  --color-ink: #0e2a33;
-  --color-muted: #52707a;
-  --color-action: #0b5566;
-  --color-action-hover: #094657;
+  --color-tint: #fdeee3;
+  --color-chip: #f6e3d3;
+  --color-rail: #fbf4ea;
+  --color-sidebar: #fff9f1;
+  --color-sidebar-line: #f0e2d2;
+  --color-sidebar-hover: #fbeadb;
+  --color-sidebar-selected: #fadfcc;
+  --color-sidebar-text: #3d2f27;
+  --color-sidebar-muted: #7a6657;
+  --color-line: #efdfcf;
+  --color-ink: #2a1e17;
+  --color-muted: #6e5b4e;
+  --color-action: #c2410c;
+  --color-action-hover: #a8370a;
   --color-on-action: #ffffff;
-  --color-brand: #0a7f98;
-  --color-brand-strong: #086378;
-  --color-brand-panel: #0a7f98;
-  --color-accent-soft: #8fd6e2;
-  --color-success: #3f7b4b;
+  --color-brand: #e2603a;
+  --color-brand-strong: #b13a14;
+  --color-brand-panel: #e2603a;
+  --color-accent-soft: #f7b79b;
+  --color-success: #2f7a4a;
   --color-warning: #9a5b08;
-  --color-danger: #b03a22;
+  --color-danger: #b4232a;
 
-  --radius-control: 0px;
-  --radius-icon: 0px;
-  --radius-card: 0px;
-  --radius-frame: 0px;
+  --radius-control: 12px;
+  --radius-icon: 12px;
+  --radius-card: 18px;
+  --radius-frame: 24px;
 
   --breakpoint-md: 720px;
   --breakpoint-xl: 1100px;
 
-  --duration-fast: 150ms;
-  --duration-base: 220ms;
-  --duration-slow: 300ms;
+  --duration-fast: 130ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 
-  --shadow-float: none;
+  --shadow-float: 0 8px 28px rgba(194, 65, 12, 0.12);
 
-  --font-sans: Georgia, "Noto Sans Bengali", serif;
-  --font-display: Georgia, "Noto Sans Bengali", serif;
-  --font-serif: Georgia, "Noto Sans Bengali", serif;
-  --font-mono: Georgia, "Noto Sans Bengali", serif;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-display: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-serif: var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, "Noto Sans Bengali", monospace;
 }
 
-/* Super Admin uses a deeper blue; errors retain their semantic red. */
+/* Super Admin keeps the same warmth with a deeper tone; errors stay crimson. */
 [data-role-theme="super-admin"] {
-  --color-bg: #eef2f5;
-  --color-rail: #eef2f5;
-  --color-tint: #e8eff5;
-  --color-chip: #d8e4ed;
-  --color-sidebar-selected: #e0e9f0;
-  --color-line: #d5e0e9;
-  --color-ink: #142f40;
-  --color-muted: #4d687a;
-  --color-action: #103f55;
-  --color-action-hover: #0b3043;
-  --color-brand: #184f6b;
-  --color-brand-strong: #103f55;
-  --color-brand-panel: #103f55;
-  --color-accent-soft: #a2c4d8;
-  --shadow-float: none;
+  --color-action: #a8370a;
+  --color-action-hover: #8f2e08;
+  --color-brand: #c94f2a;
+  --color-brand-strong: #9a3412;
+  --color-brand-panel: #c94f2a;
+  --color-sidebar-selected: #f6d6c0;
+  --color-accent-soft: #f0a98a;
 }
 
 @layer base {
   html {
-    background: var(--color-bg);
+    background:
+      radial-gradient(900px 520px at 85% -8%, rgba(247, 183, 155, 0.55), transparent 70%),
+      radial-gradient(700px 480px at -5% 105%, rgba(252, 220, 190, 0.6), transparent 70%),
+      var(--color-bg);
+    background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -88,9 +84,8 @@
   /* Page titles use the regular serif weight. */
   h1 {
     font-family: var(--font-display);
-    font-weight: 400;
-    font-synthesis-weight: none;
-    letter-spacing: -0.01em;
+    font-weight: 650;
+    letter-spacing: -0.02em;
   }
 
   /* The Bengali fallback keeps real weights. */
@@ -195,15 +190,16 @@
 .float-slow { animation: float-a 7s ease-in-out infinite; }
 .float-slower { animation: float-a 9s ease-in-out 1s infinite; }
 
-/* Product UI is square and flat, including arbitrary Tailwind radius/shadow
-   utilities in feature pages. Brand artwork and uploaded logos retain their
-   original shape; loading rings are functional rather than UI containers. */
-:where([class*="rounded"]):not(img, [data-brand-art], [data-brand-art] *) {
-  border-radius: 0;
+/* Cards and panels: soft frosted glass on the cream wash. Applies to the
+   shared Card and to bordered surface blocks; text colour stays solid. */
+:where(main [class*="bg-surface"][class*="border"]):not(input, select, textarea, button, [data-brand-art]) {
+  background-color: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 6px 22px rgba(194, 65, 12, 0.06);
 }
-:where([class*="shadow-"]):not([data-brand-art], [data-brand-art] *) {
-  box-shadow: none;
-}
+:where(button, a)[class*="bg-action"] { box-shadow: 0 4px 14px rgba(194, 65, 12, 0.25); }
+:where(input, select, textarea) { border-radius: var(--radius-control); }
 
 /* Error toasts slide in from the bottom right (issue #37). */
 @keyframes toast-in { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: translateX(0); } }
