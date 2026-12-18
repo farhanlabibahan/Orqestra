@@ -301,3 +301,10 @@ a, button, summary, input, select, textarea, [role="button"] {
 a:not([class*="bg-action"]), summary { transition: color var(--duration-base) var(--ease-out-soft), background-color var(--duration-base) var(--ease-out-soft), opacity var(--duration-base); }
 input, select, textarea { transition: border-color var(--duration-base) var(--ease-out-soft), box-shadow var(--duration-base) var(--ease-out-soft), background-color var(--duration-base); }
 input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(25, 181, 209, 0.22); }
+
+/* Metro tiles: they turn in one after another, lift on hover and press in on click. */
+@keyframes tile-in { from { opacity: 0; transform: perspective(700px) rotateY(-14deg) translateX(-14px) scale(0.96); } to { opacity: 1; transform: none; } }
+.tile { animation: tile-in 520ms var(--ease-out-soft) both; animation-delay: calc(var(--i, 0) * 45ms); transition: transform var(--duration-fast) var(--ease-out-soft), filter var(--duration-base); }
+.tile:hover { filter: brightness(1.07) saturate(1.05); transform: translateY(-2px); }
+.tile:active { transform: scale(0.97); transition-duration: 60ms; }
+@media (prefers-reduced-motion: reduce) { .tile { animation: none; } }
