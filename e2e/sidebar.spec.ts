@@ -20,7 +20,7 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       const active = sidebar.locator('[aria-current="page"]');
       await active.waitFor();
       expect(await active.count()).toBe(1);
-      expect(await active.innerText()).toBe("Database");
+      expect(await active.innerText()).toBe("Settings");
       const footer = sidebar.locator("[data-sidebar-account]");
       const account = footer.getByRole("button", { name: "Account menu" });
       for (const [label, weight] of [["Amina Rahman", "400"], ["Managing Director", "700"]]) {
