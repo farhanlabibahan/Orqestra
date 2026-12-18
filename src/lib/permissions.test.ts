@@ -13,6 +13,8 @@ describe("permissions matrix", () => {
     "settings.edit": ["SUPER_ADMIN", "ADMIN"],
     "audit.view": ["SUPER_ADMIN"],
     "logbook.view": ["SUPER_ADMIN"],
+    "announcements.publish": ["SUPER_ADMIN", "ADMIN"],
+    "announcements.submit": ["SUPER_ADMIN", "ADMIN", "EMPLOYEE"],
     "agents.manage": ["SUPER_ADMIN", "ADMIN"],
     "agents.integrations": ["SUPER_ADMIN"],
     "attendance.check_in": [...ROLES],

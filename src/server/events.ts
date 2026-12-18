@@ -52,6 +52,9 @@ export const EVENT_VERBS = [
   "data.anonymised",
   "retention.run",
   "user.oidc_linked",
+  "announcement.published",
+  "announcement.submitted",
+  "announcement.decided",
 ] as const;
 
 export type EventVerb = (typeof EVENT_VERBS)[number];
