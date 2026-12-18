@@ -164,12 +164,13 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
                 const onRelatedPage = item.relatedPath && (pathname === item.relatedPath || pathname.startsWith(`${item.relatedPath}/`));
                 const Icon = item.icon;
                 const text = t(`nav.${item.key}`);
+                const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMessages ?? 0) : 0;
                 return <li key={item.key}>
                   <Link href={item.href} onClick={() => setDrawerOpen(false)} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} title={collapsed ? text : undefined}
                     className={`flex h-9 w-full items-center text-[13px] font-normal transition-colors duration-fast ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected text-ink" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>
                     <Icon size={16} strokeWidth={1.7} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
                     <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{text}</span>
-                    {item.key === "announcements" && (account.unreadAnnouncements ?? 0) > 0 ? <span className={collapsed ? "sr-only" : "ml-auto rounded-full bg-brand px-1.5 text-[11px] font-medium leading-5 text-white"} aria-label={`${account.unreadAnnouncements} unread`}>{account.unreadAnnouncements}</span> : null}
+                    {badge > 0 ? <span className={collapsed ? "sr-only" : "ml-auto rounded-full bg-brand px-1.5 text-[11px] font-medium leading-5 text-white"} aria-label={`${badge} unread`}>{badge}</span> : null}
                   </Link>
                 </li>;
               })}
