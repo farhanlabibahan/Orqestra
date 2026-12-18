@@ -28,7 +28,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-8" aria-hidden />
       <BrandPanel />
       <section aria-labelledby="role-heading" className="flex flex-1 items-center justify-center px-6 py-10 md:px-10">
-        <div className="w-full max-w-[440px]">
+        <div className="w-full max-w-[520px]">
         <div className="mb-10 flex items-center gap-3">
           {org.logoPath ? (
             // eslint-disable-next-line @next/next/no-img-element
