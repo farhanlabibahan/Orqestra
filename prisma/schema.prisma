@@ -145,6 +145,8 @@ model User {
   announcements        Announcement[]     @relation("AnnouncementAuthor")
   announcementDecisions Announcement[]    @relation("AnnouncementDecider")
   announcementReads    AnnouncementRead[]
+  conversationMemberships ConversationMember[]
+  messagesSent         Message[]          @relation("MessageSender")
 }
 
 model AuthSession {
@@ -610,4 +612,41 @@ model AnnouncementRead {
 
   @@id([announcementId, userId])
   @@index([userId])
+}
+
+// ---------- direct messages (issue #49) ----------
+
+model Conversation {
+  id            String               @id @default(cuid())
+  pairKey       String               @unique // the two user ids, sorted and joined with ":"
+  createdAt     DateTime             @default(now())
+  lastMessageAt DateTime             @default(now())
+  members       ConversationMember[]
+  messages      Message[]
+
+  @@index([lastMessageAt])
+}
+
+model ConversationMember {
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  lastReadAt     DateTime     @default(now())
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation("MessageSender", fields: [senderId], references: [id])
+  body           String       @db.Text
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
 }
