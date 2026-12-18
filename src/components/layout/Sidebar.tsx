@@ -98,6 +98,9 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
   // The toggle only works once React has attached its click handler (an early click would be lost).
   const hydrated = useHydrated();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // The clicked item lights up at once; it stays "pending" only until the path actually changes.
+  const [clicked, setClicked] = useState<{ key: string; from: string } | null>(null);
+  const pendingKey = clicked && clicked.from === pathname ? clicked.key : null;
   const drawer = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -161,13 +164,13 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
             {!collapsed && <p aria-hidden className="px-5 pb-2 text-[12px] font-normal tracking-normal text-sidebar-muted/80">{group.title}</p>}
             <ul className="grid">
               {group.items.map((item) => {
-                const active = activeItem?.key === item.key;
+                const active = pendingKey ? pendingKey === item.key : activeItem?.key === item.key;
                 const onRelatedPage = item.relatedPath && (pathname === item.relatedPath || pathname.startsWith(`${item.relatedPath}/`));
                 const Icon = item.icon;
                 const text = t(`nav.${item.key}`);
                 const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMessages ?? 0) : item.key === "tasks" || item.key === "task_monitor" ? (account.tasksWaiting ?? 0) : 0;
                 return <li key={item.key}>
-                  <Link href={item.href} onClick={() => setDrawerOpen(false)} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} title={collapsed ? text : undefined}
+                  <Link href={item.href} onClick={() => { setDrawerOpen(false); if (!active) setClicked({ key: item.key, from: pathname }); }} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} title={collapsed ? text : undefined}
                     className={`relative flex h-9 w-full items-center text-[14px] font-normal transition-colors duration-fast ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5"} ${active ? "bg-sidebar-selected/70 font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:bg-brand-strong" : "text-sidebar-text hover:bg-sidebar-hover/70 hover:text-ink"}`}>
                     <Icon size={17} strokeWidth={1.5} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
                     <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{text}</span>
