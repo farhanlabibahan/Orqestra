@@ -37,7 +37,7 @@ describe("fixtures and prompt examples", () => {
   it("compile-agent-v1 carries three worked examples including the pay refusal", () => {
     expect(PROMPTS["compile-agent"].version).toBe("compile-agent-v1");
     expect(PROMPTS.evaluate.version).toBe("evaluate-v1");
-    expect(PROMPTS["draft-criteria"].version).toBe("draft-criteria-v1");
+    expect(PROMPTS["draft-criteria"].version).toBe("draft-criteria-v2");
     expect(COMPILE_EXAMPLES).toHaveLength(3);
     for (const e of COMPILE_EXAMPLES) {
       expect(COMPILE_AGENT_SYSTEM_PROMPT).toContain(JSON.stringify(e.request));
