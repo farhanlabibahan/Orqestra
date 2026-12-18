@@ -5,6 +5,7 @@ import "@fontsource/noto-sans-bengali/bengali-400.css";
 import "@fontsource/noto-sans-bengali/bengali-600.css";
 import "@fontsource/noto-sans-bengali/bengali-700.css";
 import "./globals.css";
+import { AlertToaster } from "@/components/layout/AlertToaster";
 
 export const metadata: Metadata = {
   title: "Orqestra",
@@ -15,7 +16,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">{children}
+        <AlertToaster />
+      </body>
     </html>
   );
 }
