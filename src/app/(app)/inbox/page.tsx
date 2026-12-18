@@ -2,8 +2,7 @@ import { Bot, MessageSquarePlus } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AutoRefresh } from "@/components/messages/AutoRefresh";
-import { Composer } from "@/components/messages/Composer";
-import { LiveThread } from "@/components/messages/LiveThread";
+import { ChatPane } from "@/components/messages/ChatPane";
 import { PersonAvatar } from "@/components/employees/PersonAvatar";
 import { dayLabel } from "@/lib/messaging";
 import { db } from "@/server/db";
@@ -35,7 +34,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
   const items = (thread?.messages ?? []).map((m, i, all) => ({ ...m, day: dayLabel(m.at, now), divider: i === 0 || dayLabel(all[i - 1].at, now) !== dayLabel(m.at, now) }));
   return (
-    <div className="flex h-[calc(100dvh-9rem)] min-h-[420px] overflow-hidden rounded-card border border-line bg-surface md:h-[calc(100dvh-7rem)]">
+    <div className="flex h-[calc(100dvh-9rem)] min-h-[420px] overflow-hidden border border-line bg-surface md:h-[calc(100dvh-7rem)]">
       <AutoRefresh />
       <aside className={`${selectedId ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-r border-line md:w-[320px]`} aria-label="Conversations">
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
@@ -79,27 +78,12 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       <section className={`${selectedId ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`} aria-label="Conversation">
         {thread && selectedId ? (
           <>
-            <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+            <header className="flex items-center gap-3 border-b border-line px-5 py-3">
               <Link href="/inbox" className="text-[14px] text-brand-strong md:hidden" aria-label="Back to conversations">←</Link>
               <PersonAvatar name={thread.other.name} size={36} />
               <div className="min-w-0"><p className="truncate text-[16px] font-semibold text-ink">{thread.other.name}</p>{thread.other.title ? <p className="truncate text-[13px] text-muted">{thread.other.title}</p> : null}</div>
             </header>
-            <LiveThread count={thread.messages.length}>
-              <ol className="flex flex-col gap-1.5">
-                {items.map((m) => {
-                  return (
-                    <li key={m.id} className="flex flex-col">
-                      {m.divider ? <p className="my-3 self-center rounded-full bg-chip px-3 py-0.5 text-[12px] text-muted">{m.day}</p> : null}
-                      <div className={`max-w-[78%] ${m.mine ? "self-end" : "self-start"}`}>
-                        <p className={`px-1 text-[12px] ${m.mine ? "text-right" : ""} text-muted`}>{m.mine ? "You" : m.sender} · {time(m.at)}</p>
-                        <p className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[15px] leading-6 ${m.mine ? "rounded-br-md bg-action text-on-action" : "rounded-bl-md bg-chip text-ink"}`}>{m.body}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </LiveThread>
-            <Composer conversationId={selectedId} name={thread.other.name} />
+            <ChatPane conversationId={selectedId} name={thread.other.name} items={items.map((m) => ({ id: m.id, mine: m.mine, sender: m.sender, body: m.body, time: time(m.at), day: m.day, divider: m.divider }))} />
           </>
         ) : (
           <div className="grid flex-1 place-items-center p-8 text-center text-muted"><div><MessageSquarePlus size={28} className="mx-auto mb-2" aria-hidden /><p>Select a conversation, or start a new one.</p></div></div>
