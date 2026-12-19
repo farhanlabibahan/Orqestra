@@ -2,6 +2,7 @@
 // visitors see); changing needs a Super Admin and leaves an audit event.
 import { rolesFor } from "@/lib/roles";
 import { WebsiteContentSchema, resolveWebsite, type PublicWebsite } from "@/lib/website";
+import { databaseUrl } from "@/server/database-config";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
@@ -35,6 +36,7 @@ export async function updateWebsiteContent(input: unknown): Promise<void> {
 
 /** For APIs and sign-in: is the public website open? A company that is not set up yet counts as closed. */
 export async function isWebsiteActive(): Promise<boolean> {
-  const org = await db.organisation.findFirst({ select: { siteActive: true } });
-  return org?.siteActive ?? false;
+  if (!databaseUrl()) return false;
+  try { return (await db.organisation.findFirst({ select: { siteActive: true } }))?.siteActive ?? false; }
+  catch { return false; }
 }
