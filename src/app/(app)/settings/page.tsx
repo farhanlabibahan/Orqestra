@@ -18,6 +18,7 @@ import { getWorkspace } from "@/server/workspace";
 import { LogoForm } from "@/components/settings/LogoForm";
 import { FtpServerForm } from "@/components/settings/FtpServerForm";
 import { publicFtpSettings } from "@/server/ftp-settings";
+import { demoSite } from "@/lib/demo-site";
 import { WebsiteForm } from "@/components/settings/WebsiteForm";
 import { DEFAULT_INTRO } from "@/lib/website";
 import { siteBase } from "@/lib/site-hosts";
@@ -52,6 +53,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" />
+      {demoSite() ? <p role="note" className="-mt-2 border border-line bg-tint px-4 py-3 text-[14px] text-ink">Public demo: you can try every setting that stays inside the app. Connections to other servers (AI, mail, FTP, database) are locked.</p> : null}
       <nav aria-label="Settings sections" className="-mt-2 flex gap-1 overflow-x-auto border-b border-line">
         {tabs.map(([key, name]) => (
           <Link key={key} href={`/settings?tab=${key}`} aria-current={tab === key ? "page" : undefined}

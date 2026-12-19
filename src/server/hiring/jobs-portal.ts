@@ -11,7 +11,7 @@ export const WORK_MODES = ["remote", "hybrid", "onsite"] as const;
 export type JobCard = { id: string; title: string; department: string | null; workMode: string; blurb: string; postedAt: string; aiInterview: boolean };
 
 const blurb = (text: string) => {
-  const flat = text.replace(/\s+/g, " ").trim();
+  const flat = (text.split(/\n\s*\n/)[0] ?? text).replace(/\s+/g, " ").trim(); // the first paragraph reads best on a card
   return flat.length > 170 ? `${flat.slice(0, 167).trimEnd()}…` : flat;
 };
 

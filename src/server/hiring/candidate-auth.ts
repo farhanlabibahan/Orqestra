@@ -6,6 +6,7 @@ import { compare, hash, hashSync } from "bcryptjs";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getEnv } from "@/env";
+import { demoSite, DEMO_CANDIDATE_EMAIL } from "@/lib/demo-site";
 import { siteBase } from "@/lib/site-hosts";
 import { MIN_PASSWORD, hashToken, newToken, passwordProblem } from "@/server/auth-tokens";
 import { db } from "@/server/db";
@@ -34,7 +35,7 @@ export const SignUpSchema = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email("Enter a valid email address.")),
 });
 
-async function sendLink(candidate: { id: string; email: string; name: string }, purpose: "verify" | "reset"): Promise<void> {
+async function sendLink(candidate: { id: string; email: string; name: string }, purpose: "verify" | "reset"): Promise<string> {
   const { raw, hash: h } = newToken();
   await db.loginToken.updateMany({ where: { candidateId: candidate.id, kind: KIND, usedAt: null }, data: { usedAt: new Date() } });
   await db.loginToken.create({ data: { kind: KIND, candidateId: candidate.id, tokenHash: h, expiresAt: new Date(Date.now() + CANDIDATE_LINK_HOURS * 3_600_000) } });
@@ -46,10 +47,11 @@ async function sendLink(candidate: { id: string; email: string; name: string }, 
     ? `Hello ${first},\n\nWelcome to ${company} Jobs. Open this link to confirm your email and choose a password:\n\n${link}\n\nIt works once and expires in ${CANDIDATE_LINK_HOURS} hours. If you did not ask for this, ignore this email.\n`
     : `Hello ${first},\n\nOpen this link to choose a new password for ${company} Jobs:\n\n${link}\n\nIt works once and expires in ${CANDIDATE_LINK_HOURS} hours. If you did not ask for this, ignore this email.\n`;
   await sendMail(candidate.email, purpose === "verify" ? `Confirm your email for ${company} Jobs` : `Reset your ${company} Jobs password`, text, { outbox: true });
+  return link;
 }
 
 /** Always answers the same, so the form cannot be used to learn who has an account. */
-export async function requestAccount(input: unknown, ip: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function requestAccount(input: unknown, ip: string): Promise<{ ok: true; demoLink?: string } | { ok: false; error: string }> {
   if (!(await isWebsiteActive())) return { ok: false, error: CLOSED };
   const parsed = SignUpSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
@@ -60,8 +62,9 @@ export async function requestAccount(input: unknown, ip: string): Promise<{ ok: 
   if (existing?.email.endsWith("@anonymised.invalid")) return { ok: true };
   const candidate = existing ?? await db.candidate.create({ data: { name, email } });
   if (!existing) await emit(null, "candidate.registered", "Candidate", candidate.id);
-  await sendLink(candidate, candidate.passwordHash ? "reset" : "verify");
-  return { ok: true };
+  const link = await sendLink(candidate, candidate.passwordHash ? "reset" : "verify");
+  // In the public demo there is no inbox to open: show the link on the page instead.
+  return demoSite() ? { ok: true, demoLink: link } : { ok: true };
 }
 
 export async function requestReset(emailRaw: unknown, ip: string): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -122,6 +125,16 @@ async function startCandidateSession(candidateId: string): Promise<void> {
   await db.candidateSession.create({ data: { tokenHash: sidHash(sid), candidateId, expiresAt: new Date(exp) } });
   const body = Buffer.from(JSON.stringify({ cid: candidateId, sid, exp })).toString("base64url");
   (await cookies()).set(CANDIDATE_COOKIE, `${body}.${sign(body)}`, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: CANDIDATE_SESSION_DAYS * 86400 });
+}
+
+/** The public demo's ready-made candidate. One click, no password; the account is put back in order each time. */
+export async function signInDemoCandidate(): Promise<boolean> {
+  if (!demoSite()) return false;
+  const c = await db.candidate.findUnique({ where: { email: DEMO_CANDIDATE_EMAIL }, select: { id: true } });
+  if (!c) return false;
+  await db.candidate.update({ where: { id: c.id }, data: { emailVerifiedAt: new Date() } });
+  await startCandidateSession(c.id);
+  return true;
 }
 
 export type SignedInCandidate = { id: string; name: string; email: string };

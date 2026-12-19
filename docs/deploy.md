@@ -62,7 +62,10 @@ Project environment variables:
 | `APP_URL` | The deployment's address, for example `https://orqestra.vercel.app`. |
 | `STORAGE_DRIVER` | `db` |
 | `NEXT_PUBLIC_SITE_MODE` | `paths` (`/` is the public jobs site, `/work` is the office). |
+| `DEMO_SITE` | Set to `1` only for a public product demo (see below). |
 | `SETUP_KEY` | A secret only the Super Admin knows. First-run setup at `/work/setup` asks for it, so a stranger cannot claim a public server. On Vercel setup stays locked until this is set. |
+
+**Public demo (`DEMO_SITE=1`)**: makes the whole deployment the sample company "Brightwave Studio" for showing the product. The build fills an empty database with sample data; the login page offers one-click Super Admin, HR Admin and Employee entrances, and the jobs site offers a ready-made candidate (sign-up shows its confirmation link on the page since there is no inbox). Visitors can change sample data, but anything that reaches other servers (AI, mail, FTP, database, import) is locked, a banner says it is a demo, and a daily cron (`/api/cron/demo-reset`) wipes and reseeds everything. Do not set this on a real company's database: the reset deletes all of it.
 
 Limits on Vercel: request bodies are at most 4.5 MB (large résumés and shared files fail), the daily cron schedule in `vercel.json` is the most the free plan allows, and outgoing FTP/SMTP needs a server reachable from the internet.
 

@@ -1,4 +1,5 @@
 "use server";
+import { demoLock } from "@/lib/demo-site";
 // Issues #42 and #41: Super Admin views and changes the database connection from Settings.
 // Changing it needs (1) the person's password, (2) a successful connection check, and
 // (3) typing the new database's name, because the whole company switches to it.
@@ -22,6 +23,7 @@ async function guard() {
 }
 
 export async function testDatabaseAction(_prev: DatabaseState, form: FormData): Promise<DatabaseState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try {
     await guard();
     const url = parseLocalDatabase(String(form.get("databaseUrl") ?? "").trim());
@@ -38,6 +40,7 @@ export async function testDatabaseAction(_prev: DatabaseState, form: FormData): 
 }
 
 export async function changeDatabaseAction(_prev: DatabaseState, form: FormData): Promise<DatabaseState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   let actorId: string;
   try {
     actorId = (await guard()).id;

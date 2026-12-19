@@ -3,9 +3,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actionIp } from "@/server/throttle";
 import { advance, beginInterview, InterviewError, submitAnswer } from "@/server/hiring/ai-interview";
-import { completeLink, getCandidate, requestAccount, requestReset, signInCandidate, signOutCandidate } from "@/server/hiring/candidate-auth";
+import { completeLink, getCandidate, requestAccount, requestReset, signInCandidate, signInDemoCandidate, signOutCandidate } from "@/server/hiring/candidate-auth";
 
-export type FormState = { error?: string; ok?: string };
+export type FormState = { error?: string; ok?: string; demoLink?: string };
 
 const safeNext = (v: FormDataEntryValue | null): string => {
   const s = typeof v === "string" ? v : "";
@@ -14,7 +14,8 @@ const safeNext = (v: FormDataEntryValue | null): string => {
 
 export async function signUpAction(_p: FormState, form: FormData): Promise<FormState> {
   const r = await requestAccount({ name: form.get("name"), email: form.get("email") }, await actionIp());
-  return r.ok ? { ok: "Check your email. We sent a link to confirm your address and choose a password." } : { error: r.error };
+  if (!r.ok) return { error: r.error };
+  return r.demoLink ? { ok: "Demo: there is no inbox here, so use this link instead of the email.", demoLink: r.demoLink } : { ok: "Check your email. We sent a link to confirm your address and choose a password." };
 }
 
 export async function signInAction(_p: FormState, form: FormData): Promise<FormState> {
@@ -34,6 +35,11 @@ export async function setPasswordAction(_p: FormState, form: FormData): Promise<
   const r = await completeLink(String(form.get("token") ?? ""), password);
   if (!r.ok) return { error: r.error };
   redirect(safeNext(form.get("next")));
+}
+
+export async function demoCandidateAction(): Promise<void> {
+  if (await signInDemoCandidate()) redirect("/jobs/me");
+  redirect("/jobs/sign-in");
 }
 
 export async function signOutAction(): Promise<void> {

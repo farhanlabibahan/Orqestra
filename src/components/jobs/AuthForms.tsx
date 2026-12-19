@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useActionState } from "react";
-import { forgotAction, setPasswordAction, signInAction, signUpAction, type FormState } from "@/app/(public)/jobs/actions";
+import { demoCandidateAction, forgotAction, setPasswordAction, signInAction, signUpAction, type FormState } from "@/app/(public)/jobs/actions";
 import { inputCls, labelCls } from "@/components/hiring/fields";
 
 const primary = "inline-flex h-11 w-full items-center justify-center bg-action px-5 text-[15px] font-medium text-on-action hover:bg-action-hover disabled:bg-chip disabled:text-muted";
 const Msg = ({ s }: { s: FormState }) => (<>
   {s.error ? <p role="alert" className="text-[14px] text-danger">{s.error}</p> : null}
-  {s.ok ? <p role="status" className="border border-line bg-tint p-3 text-[14px] text-ink">{s.ok}</p> : null}
+  {s.ok ? <p role="status" className="border border-line bg-tint p-3 text-[14px] text-ink">{s.ok}{s.demoLink ? <> <a href={s.demoLink} className="mt-2 block font-medium text-brand-strong underline underline-offset-4">Confirm my email and choose a password</a></> : null}</p> : null}
 </>);
 
 export function SignInForm({ next }: { next: string }) {
@@ -60,6 +60,16 @@ export function SetPasswordForm({ token, next, min }: { token: string; next: str
       <div><label className={labelCls} htmlFor="sp-again">Type it again</label><input id="sp-again" name="again" type="password" required minLength={min} autoComplete="new-password" className={inputCls} /></div>
       <Msg s={s} />
       <button type="submit" disabled={pending} className={primary}>{pending ? "Saving…" : "Confirm email and continue"}</button>
+    </form>
+  );
+}
+
+/** Public demo only: skip the account and look around as a ready-made candidate. */
+export function DemoCandidateButton() {
+  return (
+    <form action={demoCandidateAction} className="mt-4 border-t border-line pt-4">
+      <p className="mb-2 text-[13px] text-muted">Just looking?</p>
+      <button type="submit" className="inline-flex h-11 w-full items-center justify-center border border-line bg-surface px-5 text-[15px] text-ink hover:bg-tint">Try the demo candidate</button>
     </form>
   );
 }
