@@ -17,6 +17,7 @@ import { isSetupComplete } from "@/server/org/setup";
 import { endSession, startSession } from "@/server/session";
 import { emailKey, ipKey, requestIp, signInThrottle } from "@/server/throttle";
 import { demoDatabaseUrl, demoEnabled, setWorkspace } from "@/server/workspace";
+import { staffEntry } from "@/lib/site-hosts";
 
 export type SignInState = { error?: string; email?: string };
 
@@ -66,7 +67,7 @@ const DEMO_ACCOUNTS: Record<RoleName, string> = {
 
 /** Opens the demo company as the chosen role (the owner by default). The demo has its own database and its own data. */
 export async function enterDemo(role: unknown = "SUPER_ADMIN"): Promise<void> {
-  if (!demoEnabled()) redirect("/");
+  if (!demoEnabled()) redirect(staffEntry());
   const email = typeof role === "string" && Object.hasOwn(DEMO_ACCOUNTS, role) ? DEMO_ACCOUNTS[role as RoleName] : DEMO_OWNER_EMAIL;
   let home = "/dashboard";
   let ok = false;
@@ -93,7 +94,7 @@ export async function enterDemo(role: unknown = "SUPER_ADMIN"): Promise<void> {
   }
   if (!ok) {
     setWorkspace("real");
-    redirect("/?demo=unavailable");
+    redirect(`${staffEntry()}?demo=unavailable`);
   }
   redirect(home);
 }
@@ -102,12 +103,12 @@ export async function enterDemo(role: unknown = "SUPER_ADMIN"): Promise<void> {
 export async function signOut(): Promise<void> {
   await endSession();
   setWorkspace("real");
-  redirect((await isSetupComplete()) ? "/" : "/setup");
+  redirect((await isSetupComplete()) ? staffEntry() : "/setup");
 }
 
 /** "Not your company?" Signs out and returns to setup. Only on a local installation. */
 export async function leaveCompany(): Promise<void> {
-  if (!(await isLocalSetup())) redirect("/");
+  if (!(await isLocalSetup())) redirect(staffEntry());
   await endSession().catch(() => {});
   setWorkspace("real");
   forgetOfficeDatabase();

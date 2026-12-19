@@ -3,7 +3,7 @@ import { Briefcase, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOutAction } from "@/app/(public)/jobs/actions";
-import { hostConfig } from "@/lib/site-hosts";
+import { hostConfig, pathMode, staffEntry } from "@/lib/site-hosts";
 import { siteBase } from "@/lib/site-hosts";
 import { getCandidate } from "@/server/hiring/candidate-auth";
 import { getOrganisation } from "@/server/org/setup";
@@ -39,7 +39,7 @@ export async function JobsFrame({ children, wide = false, medium = false }: { ch
         </div>
       </header>
       <main className={`mx-auto px-5 py-10 ${wide ? "max-w-6xl" : medium ? "max-w-3xl" : "max-w-xl"}`}>{children}</main>
-      <footer className="border-t border-line py-6 text-center text-[13px] text-muted">{name} · Your answers and documents are only used for hiring. Ask us to remove them any time.{hostConfig() ? <> · <a href={siteBase("work")} className="underline underline-offset-4 hover:text-ink">Staff sign in</a></> : null}</footer>
+      <footer className="border-t border-line py-6 text-center text-[13px] text-muted">{name} · Your answers and documents are only used for hiring. Ask us to remove them any time.{hostConfig() || pathMode() ? <> · <a href={hostConfig() ? siteBase("work") : staffEntry()} className="underline underline-offset-4 hover:text-ink">Staff sign in</a></> : null}</footer>
     </div>
   );
 }

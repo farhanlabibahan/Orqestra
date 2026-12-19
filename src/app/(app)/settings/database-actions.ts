@@ -9,6 +9,7 @@ import { forgetOfficeDatabase, saveOfficeDatabase } from "@/server/database-conf
 import { emit } from "@/server/events";
 import { Forbidden, requireRole } from "@/server/guard";
 import { isLocalSetup, OfficeDatabaseError, parseLocalDatabase, probeOfficeDatabase, verifyExistingOfficeDatabase } from "@/server/office-bootstrap";
+import { staffEntry } from "@/lib/site-hosts";
 
 export type DatabaseState = { error?: string; ok?: string; database?: string };
 
@@ -55,5 +56,5 @@ export async function changeDatabaseAction(_prev: DatabaseState, form: FormData)
     if (error instanceof OfficeDatabaseError) return { error: error.message };
     throw error;
   }
-  redirect("/");
+  redirect(staffEntry());
 }
