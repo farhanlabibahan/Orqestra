@@ -1,13 +1,11 @@
 // The AI connection a Super Admin sets in Settings: which service, the model, an optional embedding
 // model, and the keys. Stored in the storage folder (mode 0600) because it holds API keys, which are
 // never sent back to the browser. When saved, it wins over the setup choice and the server's environment.
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import { z } from "zod";
 import { modelBase } from "@/lib/model-discovery";
+import { readSetting, removeSetting, writeSetting } from "@/server/blobstore";
 
-const storageRoot = () => process.env.STORAGE_DIR ?? path.join(/* turbopackIgnore: true */ process.cwd(), "storage");
-const settingsFile = () => path.join(/* turbopackIgnore: true */ storageRoot(), ".ai-settings.json");
+const NAME = ".ai-settings.json";
 
 const url = z.string().trim().max(512).refine((v) => modelBase(v) !== null, "Enter an HTTP(S) address without credentials, query or fragment.");
 
@@ -33,20 +31,16 @@ export type AiSettings = z.infer<typeof AiSettingsSchema>;
 
 export function readAiSettings(): AiSettings | null {
   try {
-    const parsed = AiSettingsSchema.safeParse(JSON.parse(readFileSync(settingsFile(), "utf8")));
+    const parsed = AiSettingsSchema.safeParse(JSON.parse(readSetting(NAME) ?? "null"));
     return parsed.success ? parsed.data : null;
   } catch { return null; }
 }
 
-export function saveAiSettings(next: AiSettings): void {
-  const value = AiSettingsSchema.parse(next);
-  const file = settingsFile();
-  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  writeFileSync(`${file}.pending`, JSON.stringify(value), { mode: 0o600 });
-  renameSync(`${file}.pending`, file);
+export async function saveAiSettings(next: AiSettings): Promise<void> {
+  await writeSetting(NAME, JSON.stringify(AiSettingsSchema.parse(next)));
 }
 
-export function clearAiSettings(): void { rmSync(settingsFile(), { force: true }); }
+export async function clearAiSettings(): Promise<void> { await removeSetting(NAME); }
 
 /** Safe for the browser: keys are replaced by "is one saved". */
 export function publicAiSettings(s: AiSettings | null = readAiSettings()) {

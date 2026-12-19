@@ -786,3 +786,11 @@ model WorkTask {
   @@index([assignerId, state])
   @@index([state, dueOn])
 }
+
+/// Files and settings kept in the database instead of on disk (STORAGE_DRIVER=db). Used on hosts such as
+/// Vercel whose disk is read-only or thrown away between requests.
+model StoredBlob {
+  key       String   @id
+  data      Bytes
+  updatedAt DateTime @updatedAt
+}

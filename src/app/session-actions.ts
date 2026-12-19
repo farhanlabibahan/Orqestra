@@ -17,7 +17,7 @@ import { isSetupComplete } from "@/server/org/setup";
 import { endSession, startSession } from "@/server/session";
 import { emailKey, ipKey, requestIp, signInThrottle } from "@/server/throttle";
 import { demoDatabaseUrl, demoEnabled, setWorkspace } from "@/server/workspace";
-import { staffEntry } from "@/lib/site-hosts";
+import { setupPath, staffEntry } from "@/lib/site-hosts";
 
 export type SignInState = { error?: string; email?: string };
 
@@ -103,7 +103,7 @@ export async function enterDemo(role: unknown = "SUPER_ADMIN"): Promise<void> {
 export async function signOut(): Promise<void> {
   await endSession();
   setWorkspace("real");
-  redirect((await isSetupComplete()) ? staffEntry() : "/setup");
+  redirect((await isSetupComplete()) ? staffEntry() : setupPath());
 }
 
 /** "Not your company?" Signs out and returns to setup. Only on a local installation. */

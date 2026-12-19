@@ -1,3 +1,4 @@
+import { setupPath } from "@/lib/site-hosts";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { LogOut } from "lucide-react";
@@ -22,7 +23,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   if (user?.workspace === "demo") redirect(homeForRole(user.role));
   const local = await isLocalSetup();
   const org = await getOrganisation("real");
-  if (!org) redirect("/setup");
+  if (!org) redirect(setupPath());
 
   return (
     <main className="relative flex min-h-dvh flex-col bg-surface md:grid md:grid-cols-[minmax(320px,42%)_1fr]">

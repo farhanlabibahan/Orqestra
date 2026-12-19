@@ -58,6 +58,9 @@ export const pathMode = (env?: Record<string, string | undefined>): boolean => (
 /** Where a signed-out member of staff is sent to sign in. */
 export const staffEntry = (env?: Record<string, string | undefined>): string => (pathMode(env) ? "/work" : "/");
 
+/** Where first-run setup lives: /work/setup when the public site owns "/". */
+export const setupPath = (env?: Record<string, string | undefined>): string => (pathMode(env) ? "/work/setup" : "/setup");
+
 export type PathDecision = { action: "next" } | { action: "rewrite"; to: string };
 
 export function routeByPath(pathname: string): PathDecision {

@@ -21,7 +21,8 @@
     "demo:setup": "tsx scripts/demo-setup.ts",
     "e2e": "tsx scripts/e2e.ts",
     "mail:outbox": "tsx --require ./scripts/server-only-stub.cjs scripts/mail-outbox.ts",
-    "reset-password": "tsx --require ./scripts/server-only-stub.cjs scripts/reset-password.ts"
+    "reset-password": "tsx --require ./scripts/server-only-stub.cjs scripts/reset-password.ts",
+    "vercel-build": "prisma generate && DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\" prisma migrate deploy && next build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1186.0",

@@ -49,6 +49,23 @@ deploy/new-tenant.sh acme 3001 --start     # tenants/acme/.env with fresh secret
 
 Each tenant has its own compose project, database volume and storage volume. `tenants/` is git-ignored because it holds secrets.
 
+## Vercel
+
+`vercel.json` and the `vercel-build` script are ready: the build installs, generates the Prisma client, applies migrations (`DATABASE_URL_UNPOOLED` if set, else `DATABASE_URL`) and builds. Vercel has no writable disk, so set `STORAGE_DRIVER=db`: uploaded files (résumés, logo, photos) and the settings saved in the app (AI, mail, FTP, the mail outbox) are then kept in the database.
+
+Project environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | A hosted PostgreSQL, for example Neon from the Vercel Storage tab (it adds `DATABASE_URL` for you). |
+| `AUTH_SECRET`, `CRON_SECRET` | Long random strings (`openssl rand -hex 32`). |
+| `APP_URL` | The deployment's address, for example `https://orqestra.vercel.app`. |
+| `STORAGE_DRIVER` | `db` |
+| `NEXT_PUBLIC_SITE_MODE` | `paths` (`/` is the public jobs site, `/work` is the office). |
+| `SETUP_KEY` | A secret only the Super Admin knows. First-run setup at `/work/setup` asks for it, so a stranger cannot claim a public server. On Vercel setup stays locked until this is set. |
+
+Limits on Vercel: request bodies are at most 4.5 MB (large résumés and shared files fail), the daily cron schedule in `vercel.json` is the most the free plan allows, and outgoing FTP/SMTP needs a server reachable from the internet.
+
 ## Without Docker
 
 Use a managed PostgreSQL and any Node 22 host. Set the variables below, then run `npm ci && npx prisma migrate deploy && npm run build && npm start`. Schedule `curl -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/agents` every 5 minutes with the host's scheduler. For data that must stay in Bangladesh, use Docker on a local host.
