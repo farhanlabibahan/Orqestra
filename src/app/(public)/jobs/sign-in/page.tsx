@@ -1,0 +1,23 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { SignInForm } from "@/components/jobs/AuthForms";
+import { JobsFrame } from "@/components/jobs/JobsFrame";
+import { getCandidate } from "@/server/hiring/candidate-auth";
+
+export const instant = false;
+export const metadata: Metadata = { title: "Sign in" };
+const safeNext = (v?: string) => (v && v.startsWith("/jobs") && !v.startsWith("//") && !v.includes("\\") ? v : "/jobs/me");
+
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  await connection();
+  const next = safeNext((await searchParams).next);
+  if (await getCandidate()) redirect(next);
+  return (
+    <JobsFrame>
+      <h1 className="font-display text-[34px] leading-[42px] text-ink">Sign in</h1>
+      <p className="mb-7 mt-2 text-[15px] text-muted">Track your applications and take your interview.</p>
+      <div className="border border-line bg-surface/90 p-6"><SignInForm next={next} /></div>
+    </JobsFrame>
+  );
+}
