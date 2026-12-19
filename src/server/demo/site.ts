@@ -7,10 +7,24 @@ import { seedDemo } from "@/server/demo/seed";
 
 /** Seeds an empty database. Safe to run on every deploy: it does nothing once a company exists. */
 export async function ensureDemoSite(client: PrismaClient): Promise<"seeded" | "kept"> {
-  if ((await client.organisation.count()) > 0) return "kept";
-  await seedDemo(client);
-  await seedDemoCandidate(client);
-  return "seeded";
+  const fresh = (await client.organisation.count()) === 0;
+  if (fresh) { await seedDemo(client); await seedDemoCandidate(client); }
+  await brandAsOrqestra(client);
+  return fresh ? "seeded" : "kept";
+}
+
+/** On the public demo the sample company is Orqestra itself, and its site says plainly that it is a demo. Safe to repeat. */
+export async function brandAsOrqestra(client: PrismaClient): Promise<void> {
+  await client.organisation.updateMany({ data: {
+    name: "Orqestra", legalName: "Orqestra (demo)", website: "https://orqestra.example",
+    siteHeadline: "Hiring that stays human, with AI that helps",
+    siteAbout: "This is a demo of Orqestra, an HR and hiring platform. The company, people and roles are made up so you can explore every screen. Apply to a role and try the AI interview by voice or text, then use \"View as\" at the top to see the office side.",
+    siteContact: "hello@orqestra.example",
+  } });
+  for (const j of await client.job.findMany({ select: { id: true, description: true } })) {
+    const next = j.description.replaceAll("Brightwave Studio", "Orqestra").replaceAll("Brightwave", "Orqestra");
+    if (next !== j.description) await client.job.update({ where: { id: j.id }, data: { description: next } });
+  }
 }
 
 /** One verified candidate who has applied and is invited to the AI interview, so the visitor side can be shown at once. */
