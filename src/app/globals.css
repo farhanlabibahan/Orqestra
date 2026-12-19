@@ -312,3 +312,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(25, 181, 
 /* Until the sliding highlight is measured (before the page's scripts run) the active row paints
    its own background, so the white label is never left on a pale sidebar. */
 [data-marker="ready"] [data-active="true"] { background: transparent !important; box-shadow: none !important; }
+
+/* Mail fills the whole space beside the sidebar: no page padding, no width cap, no box. */
+main:has([data-fullbleed]) { padding: 0 !important; overflow: hidden; }
+main:has([data-fullbleed]) [data-page-width] { max-width: none; height: 100%; }
+main:has([data-fullbleed]) .page-transition, main:has([data-fullbleed]) [data-page-width] > [data-fullbleed] { height: 100%; }
