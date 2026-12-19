@@ -42,6 +42,12 @@ describe("AI tools", () => {
     expect(r.ok).toBe(true); expect(r.detail).toMatch(/gpt-x answered/);
     expect(f.mock.calls[0][0]).toBe("https://llm.example.com/v1/chat/completions");
   });
+  it("treats a bare address like http://localhost:11434/ as the /v1 API base", async () => {
+    const f = vi.fn().mockResolvedValue(json({ choices: [{ message: { content: "{}" } }] }));
+    await testChat({ ...base, provider: "ollama", url: "http://localhost:11434/", token: undefined }, f as unknown as typeof fetch);
+    expect(f.mock.calls[0][0]).toBe("http://localhost:11434/v1/chat/completions");
+    expect(aiSettingsEnv({}, { ...base, url: "http://localhost:11434/" })!.AI_SERVICE_URL).toBe("http://localhost:11434/v1");
+  });
   it("reports a wrong model or address", async () => {
     expect((await testChat(base, (async () => json({}, 404)) as unknown as typeof fetch)).detail).toMatch(/404/);
   });

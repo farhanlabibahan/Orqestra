@@ -27,10 +27,12 @@ export function AiForm({ saved, serverDefault }: { saved: Saved; serverDefault: 
   const live = provider !== "mock";
 
   const run = (which: "models" | "chat" | "embedding") => start(async () => {
+    setResult(null);
     const r = await testAiAction(which, new FormData(form.current!));
     if (which === "models" && r.models) setModels(r.models);
     setResult({ which, r });
   });
+  const shown = (...which: string[]) => result && which.includes(result.which) ? <p role={result.r.error ? "alert" : "status"} className={`sm:col-span-2 text-[13px] ${result.r.error ? "text-danger" : "text-success"}`}>{result.r.error ?? result.r.ok}</p> : null;
   const err = (k: string) => (fe[k] ? <p role="alert" className="mt-1 text-[13px] text-danger">{fe[k]}</p> : null);
 
   return (
@@ -51,6 +53,12 @@ export function AiForm({ saved, serverDefault }: { saved: Saved; serverDefault: 
               <datalist id="ai-models">{models.map((m) => <option key={m} value={m} />)}</datalist>{err("model")}</div>
             <div><label className={label} htmlFor="ai-timeout">Wait up to (ms)</label><input id="ai-timeout" name="timeoutMs" type="number" min={1000} max={120000} step={1000} defaultValue={saved?.timeoutMs ?? 20000} className={field} /></div>
             <div><label className={label} htmlFor="ai-max">Longest reply (tokens)</label><input id="ai-max" name="maxTokens" type="number" min={256} max={32000} step={256} defaultValue={saved?.maxTokens ?? 4096} className={field} /></div>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+            <button type="button" disabled={busy} onClick={() => run("models")} className={secondary}>List models</button>
+            <button type="button" disabled={busy} onClick={() => run("chat")} className={secondary}>Test model</button>
+            {busy && result === null ? <span className="text-[13px] text-muted">Testing…</span> : null}
+          </div>
+          {shown("models", "chat")}
           </> : null}
         </fieldset>
         {live ? <fieldset className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
@@ -58,23 +66,18 @@ export function AiForm({ saved, serverDefault }: { saved: Saved; serverDefault: 
           <div><label className={label} htmlFor="ai-emodel">Model</label><input id="ai-emodel" name="embeddingModel" defaultValue={saved?.embeddingModel ?? ""} placeholder="text-embedding-3-small" autoComplete="off" className={field} /></div>
           <div><label className={label} htmlFor="ai-eurl">Address (empty: same service)</label><input id="ai-eurl" name="embeddingUrl" defaultValue={saved?.embeddingUrl ?? ""} autoComplete="off" aria-invalid={Boolean(fe.embeddingUrl)} className={field} />{err("embeddingUrl")}</div>
           <div className="sm:col-span-2"><label className={label} htmlFor="ai-ekey">Key for this address {saved?.hasEmbeddingToken ? "(saved; leave empty to keep)" : "(only if it differs)"}</label><input id="ai-ekey" name="embeddingToken" type="password" autoComplete="new-password" className={`${field} max-w-[360px]`} /></div>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button type="button" disabled={busy} onClick={() => run("embedding")} className={secondary}>Test embedding</button></div>
+          {shown("embedding")}
         </fieldset> : null}
         <div className="border-t border-line pt-5"><label className={label} htmlFor="ai-confirm">Your password (to save or reset)</label><input id="ai-confirm" name="password" type="password" autoComplete="current-password" className={`${field} max-w-[320px]`} /></div>
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" disabled={pending} className="inline-flex h-11 items-center bg-action px-5 text-[15px] font-medium text-on-action hover:bg-action-hover disabled:bg-chip disabled:text-muted">{pending ? "Saving…" : "Save AI connection"}</button>
-          {live ? <>
-            <button type="button" disabled={busy} onClick={() => run("models")} className={secondary}>List models</button>
-            <button type="button" disabled={busy} onClick={() => run("chat")} className={secondary}>Test model</button>
-            <button type="button" disabled={busy} onClick={() => run("embedding")} className={secondary}>Test embedding</button>
-          </> : null}
           {saved ? <button type="button" onClick={() => { const data = new FormData(form.current!); startSave(() => resetAction(data)); }} disabled={resetting} className="inline-flex h-10 items-center bg-danger px-4 text-[15px] font-medium text-white hover:bg-[#98201f] disabled:opacity-60">Reset to server default</button> : null}
-          {busy ? <span className="text-[13px] text-muted">Testing…</span> : null}
         </div>
         {state.error ? <p role="alert" className="text-[13px] text-danger">{state.error}</p> : null}
         {state.ok ? <p role="status" className="text-[13px] text-success">{state.ok}</p> : null}
         {reset.error ? <p role="alert" className="text-[13px] text-danger">{reset.error}</p> : null}
         {reset.ok ? <p role="status" className="text-[13px] text-success">{reset.ok}</p> : null}
-        {result ? <p role={result.r.error ? "alert" : "status"} className={`text-[13px] ${result.r.error ? "text-danger" : "text-success"}`}>{result.r.error ?? result.r.ok}</p> : null}
       </form>
     </div>
   );

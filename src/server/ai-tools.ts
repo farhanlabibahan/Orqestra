@@ -2,7 +2,7 @@
 // Each returns a short human message; none of them logs or returns a key or a model's full reply.
 import { modelBase, modelIds } from "@/lib/model-discovery";
 import { providerFor } from "@/server/ai/providers";
-import type { AiSettings } from "@/server/ai-settings";
+import { serviceUrl, type AiSettings } from "@/server/ai-settings";
 
 export type ToolResult = { ok: boolean; detail: string; models?: string[] };
 
@@ -37,7 +37,7 @@ export async function testChat(s: AiSettings, f: typeof fetch = fetch): Promise<
   if (s.provider === "mock") return { ok: true, detail: "Mock AI needs no connection. It answers with built-in sample results." };
   const started = Date.now();
   try {
-    const env = { AI_PROVIDER: s.provider, AI_SERVICE_URL: s.url || undefined, AI_SERVICE_TOKEN: s.token || undefined, AI_MAX_TOKENS: "64" };
+    const env = { AI_PROVIDER: s.provider, AI_SERVICE_URL: serviceUrl(s.url), AI_SERVICE_TOKEN: s.token || undefined, AI_MAX_TOKENS: "64" };
     const provider = providerFor(env, f);
     const r = await provider({ task: "draft-criteria", system: 'Reply with the JSON object {"ok":true} and nothing else.', user: "ping", model: s.model, timeoutMs: Math.min(s.timeoutMs, 30000), temperature: 0 });
     return { ok: true, detail: `${s.model} answered in ${((Date.now() - started) / 1000).toFixed(1)} s (${r.tokensIn + r.tokensOut} tokens).` };
