@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/outfit"; // the public jobs site
-import "@fontsource/instrument-serif/400.css";
+import "@fontsource-variable/outfit";
 import "@fontsource/noto-sans-bengali/bengali-400.css";
 import "@fontsource/noto-sans-bengali/bengali-600.css";
 import "@fontsource/noto-sans-bengali/bengali-700.css";

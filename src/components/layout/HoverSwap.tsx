@@ -23,7 +23,7 @@ export function HoverSwap() {
     const over = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
       const el = (event.target as Element | null)?.closest<HTMLElement>(TARGET);
-      if (!el || el.dataset.swap || (el as HTMLButtonElement).disabled || el.getAttribute("aria-disabled") === "true" || el.closest("[data-no-swap]")) return;
+      if (!el || el.dataset.swap || (el as HTMLButtonElement).disabled || el.getAttribute("aria-disabled") === "true" || el.closest("[data-no-swap], .office-entry")) return;
       const style = getComputedStyle(el);
       const bg = rgba(style.backgroundColor);
       const fg = rgba(style.color);

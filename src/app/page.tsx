@@ -30,16 +30,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   if (!org) redirect(setupPath());
 
   return (
-    <main className="relative flex min-h-dvh flex-col bg-surface md:grid md:grid-cols-[minmax(320px,42%)_1fr]">
+    <main className="office-entry relative flex min-h-dvh flex-col md:grid md:grid-cols-[minmax(320px,42%)_1fr]">
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-8" aria-hidden />
-      <BrandPanel />
-      <section aria-labelledby="role-heading" className="flex min-h-dvh flex-1 flex-col items-center px-6 py-10 md:px-10 md:py-14">
+      <BrandPanel compact>
+        <p className="hidden font-display text-[clamp(34px,4vw,58px)] font-medium leading-[1.05] tracking-tight md:block">Welcome<br />to work.</p>
+      </BrandPanel>
+      <section aria-labelledby="role-heading" className="flex min-h-0 flex-1 flex-col items-center px-6 py-10 md:px-10 md:py-14">
         {/* Top: the company, name under its logo. */}
         <CompanyHeader name={org.name} hasLogo={Boolean(org.logoPath)} />
 
         {/* Middle: choose a role. */}
-        <div className="my-auto w-full max-w-[520px] py-14">
-          <h1 id="role-heading" className="mb-12 text-center font-display text-[34px] font-normal leading-tight tracking-normal text-ink md:text-[40px]">
+        <div className="my-auto w-full max-w-[440px] py-8">
+          <h1 id="role-heading" className="mb-7 text-center text-[30px] leading-tight text-ink md:text-[34px]">
             Choose a role
           </h1>
           <RoleEntryLinks />

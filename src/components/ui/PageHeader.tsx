@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 
 export function PageHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
   return (
-    <header className="mb-6">
+    <header className="mb-5 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] font-semibold leading-9 text-ink">{title}</h1>
+        <h1 className="text-[clamp(26px,3vw,34px)] leading-tight text-ink">{title}</h1>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
-      {description ? <p className="mt-1 max-w-[60ch] text-muted">{description}</p> : null}
+      {description ? <p className="mt-2 max-w-[60ch] leading-relaxed text-muted">{description}</p> : null}
     </header>
   );
 }

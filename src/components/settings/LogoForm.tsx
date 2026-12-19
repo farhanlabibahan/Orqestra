@@ -32,7 +32,7 @@ export function LogoForm({ hasLogo, name }: { hasLogo: boolean; name: string }) 
   const shown = preview ?? (hasLogo ? `/api/branding/logo?v=${version}` : null);
   return (
     <form action={(fd) => { if (file) fd.set("logo", file); action(fd); setVersion((v) => v + 1); }} className="grid max-w-[720px] gap-4 sm:grid-cols-[auto_1fr] sm:items-start sm:gap-8">
-      <div className="grid size-28 shrink-0 place-items-center border border-line bg-white">
+      <div className="grid size-28 shrink-0 place-items-center bg-transparent">
         {shown ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={shown} alt="Current company logo" className="size-24 object-contain" />

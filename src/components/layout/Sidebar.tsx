@@ -152,8 +152,8 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand-mark.png" alt="" width={36} height={36} className="size-9 shrink-0 object-contain" />
         {!collapsed ? <span className="min-w-0 flex-1 leading-tight">
-          <span className="block font-display text-[21px] tracking-normal text-ink">Orqestra</span>
-          <span className="block truncate font-display text-[13px] italic text-sidebar-muted" title={brand.name}>{brand.name}</span>
+          <span className="block text-[21px] font-semibold tracking-tight text-ink">Orqestra</span>
+          <span className="block truncate text-[13px] text-sidebar-muted" title={brand.name}>{brand.name}</span>
         </span> : null}
         {docked ? <button type="button" onClick={toggle} disabled={!hydrated} aria-controls="workspace-sidebar" aria-expanded={!collapsed} aria-label={label} title={label}
           className="grid size-7 shrink-0 place-items-center text-sidebar-muted opacity-60 transition duration-fast hover:bg-sidebar-hover hover:opacity-100 focus-visible:outline-brand">
@@ -165,7 +165,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
         <ActiveMarker watch={`${pendingKey ?? activeItem?.key ?? ""}:${collapsed}`} />
         {visibleGroups.map((group, index) => (
           <section key={group.label} aria-label={group.title} className={index ? (collapsed ? "mt-4 border-t border-sidebar-line pt-4" : "mt-6") : undefined}>
-            {!collapsed && <p aria-hidden className="px-5 pb-2 font-display text-[13px] font-normal italic tracking-normal text-sidebar-muted">{group.title}</p>}
+            {!collapsed && <p aria-hidden className="px-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">{group.title}</p>}
             <ul className="grid">
               {group.items.map((item) => {
                 const active = pendingKey ? pendingKey === item.key : activeItem?.key === item.key;
@@ -175,7 +175,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
                 const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMail ?? 0) : item.key === "files" ? (account.unseenFiles ?? 0) : item.key === "tasks" || item.key === "task_monitor" ? (account.tasksWaiting ?? 0) : 0;
                 return <li key={item.key}>
                   <Link href={item.href} onClick={() => { setDrawerOpen(false); if (!active) setClicked({ key: item.key, from: pathname }); }} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} data-active={active ? "true" : undefined} title={collapsed ? text : undefined}
-                    className={`relative flex h-9 w-full items-center z-10 font-display text-[14.5px] font-normal transition-[color,padding] duration-[260ms] ease-out-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5 hover:pl-6"} ${active ? "bg-brand-strong text-white shadow-[inset_3px_0_0_var(--color-brand)] [&_svg]:text-white" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>
+                    className={`relative flex min-h-9 w-full py-1.5 pointer-coarse:min-h-11 items-center z-10 text-[14px] font-medium transition-[color,padding] duration-[260ms] ease-out-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-3 px-3"} ${active ? "bg-sidebar-selected text-brand-strong" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>
                     <Icon size={17} strokeWidth={1.5} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
                     <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{text}</span>
                     {badge > 0 ? <span className={collapsed ? "sr-only" : "ml-auto bg-brand-strong px-1.5 text-[11px] font-medium leading-5 text-white"} aria-label={`${badge} unread`}>{badge}</span> : null}

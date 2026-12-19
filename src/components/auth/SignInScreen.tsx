@@ -30,25 +30,25 @@ export async function SignInScreen({ searchParams, role }: { searchParams: Promi
   return (
     <main
       data-role-theme={role === "SUPER_ADMIN" ? "super-admin" : undefined}
-      className={`relative flex min-h-dvh flex-col bg-surface md:grid ${formLeft ? "md:grid-cols-[1fr_minmax(360px,46%)]" : "md:grid-cols-[minmax(360px,46%)_1fr]"}`}
+      className={`office-entry relative flex min-h-dvh flex-col md:grid ${formLeft ? "md:grid-cols-[1fr_minmax(360px,46%)]" : "md:grid-cols-[minmax(360px,46%)_1fr]"}`}
     >
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-8" aria-hidden />
 
-      <BrandPanel side={formLeft ? "right" : "left"} className={formLeft ? "md:order-2" : undefined}>
-        <h2 className={`font-display font-normal tracking-normal ${headlineSize("Welcome back")}`}>
+      <BrandPanel compact side={formLeft ? "right" : "left"} className={formLeft ? "md:order-2" : undefined}>
+        <h2 className={`font-display font-medium tracking-tight ${headlineSize("Welcome back")}`}>
           Welcome
           <br />
           back
         </h2>
       </BrandPanel>
 
-      <section className={`flex flex-1 items-center justify-center px-6 py-14 md:px-16 ${formLeft ? "md:order-1" : ""}`}>
+      <section className={`flex flex-1 items-center justify-center px-6 py-8 md:px-16 md:py-14 ${formLeft ? "md:order-1" : ""}`}>
         <div className="rise w-full max-w-[400px]">
           <CompanyHeader name={org.name} hasLogo={Boolean(org.logoPath)} className="mb-10" />
           <Link href={staffEntry()} aria-label="Back to role chooser" className="mb-4 inline-grid size-11 place-items-center rounded-control text-ink hover:bg-tint focus-visible:outline-2 focus-visible:outline-brand">
             <ArrowLeft size={22} strokeWidth={1.75} aria-hidden />
           </Link>
-          <h1 className="font-display text-[34px] font-normal leading-tight tracking-normal text-ink md:text-[38px]">{user ? "You’re signed in" : `${entry.label} sign in`}</h1>
+          <h1 className="text-balance text-[29px] leading-tight text-ink md:text-[34px]">{user ? "You’re signed in" : `${entry.label} sign in`}</h1>
 
           {user ? <div className="mt-7">
             <div className="flex items-center gap-3 rounded-xl bg-tint p-4">

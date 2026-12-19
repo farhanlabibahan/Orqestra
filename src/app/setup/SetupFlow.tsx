@@ -257,7 +257,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
   }, [step]);
 
   return (
-    <div className={`relative flex min-h-dvh overflow-hidden bg-surface ${split ? "flex-col md:flex-row" : "flex-col"}`}>
+    <div className={`office-entry relative flex min-h-dvh flex-col overflow-hidden ${split ? "md:flex-row" : ""}`}>
       {/* Drag area so the window can be moved by its top edge (Tauri, macOS overlay title bar). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-20 h-8" aria-hidden />
 
@@ -282,7 +282,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
 
       {split ? (
         <BrandPanel brand={{ name: v.name.trim() || "Orqestra", logoUrl: preview ?? undefined }} className="md:w-[42%] md:min-w-[360px] md:shrink-0">
-          <p className="mb-4 text-[14px] font-medium text-white/80">{step === "admin" ? "Last step" : `Step ${index - 1} of ${STEPS.length - 2}`}</p>
+          <p className="mb-4 text-[14px] font-medium text-white/90">{step === "admin" ? "Last step" : `Step ${index - 1} of ${STEPS.length - 2}`}</p>
           <h2 className={`break-words font-display font-normal tracking-normal ${headlineSize(headline)}`}>{headline}</h2>
         </BrandPanel>
       ) : null}
@@ -433,7 +433,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
               <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-normal text-ink">Add your logo</h2>
 
               <label
-                className="rise group relative mt-9 flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-muted/50 bg-tint/60 transition-all duration-base ease-out-soft hover:scale-[1.03] hover:border-brand hover:bg-tint focus-within:border-brand"
+                className={`rise group relative mt-9 flex size-40 cursor-pointer items-center justify-center rounded-card border border-dashed transition-colors hover:border-brand focus-within:border-brand ${preview ? "border-transparent bg-transparent" : "border-muted/50 bg-tint/60 hover:bg-tint"}`}
                 style={{ animationDelay: "100ms" }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
@@ -444,7 +444,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
                 <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void pickLogo(e.target.files?.[0])} aria-label="Company logo" />
                 {preview ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={preview} alt="Your logo" className="pop size-full object-cover" />
+                  <img src={preview} alt="Your logo" className="pop size-full object-contain" />
                 ) : (
                   <span className="flex flex-col items-center gap-2 text-muted transition-colors duration-fast group-hover:text-brand">
                     <ImagePlus size={28} aria-hidden />

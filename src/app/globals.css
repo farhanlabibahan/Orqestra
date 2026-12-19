@@ -1,44 +1,34 @@
 @import "tailwindcss";
 
-/* Design tokens from design.md sections 3, 4, 5, 7 and 13.
-   Tailwind v4 reads them from @theme (CSS), not tailwind.config.ts.
-   Owner: Person A. Frozen after skeleton-v1: other owners add no colours,
-   sizes or shadows of their own. */
-
-/* Use a wider, readable serif throughout; Noto Sans Bengali supplies Bengali. */
-
 @theme {
-  /* Sky blue, from the Orqestra launch film: aqua brand on ice white, glass surfaces. */
-  --color-bg: #f3f8fa;
-  --color-surface: #ffffff;
-  --color-tint: #e6f3f8;
-  --color-chip: #dcebf1;
-  --color-rail: #f3f8fa;
-  --color-sidebar: #f7fbfd;
-  --color-sidebar-line: #dbe8ee;
-  --color-sidebar-hover: #e9f4f8;
-  --color-sidebar-selected: #d9edf5;
-  --color-sidebar-text: #28444e;
-  --color-sidebar-muted: #5c7882;
-  --color-line: #d6e6ec;
-  --color-ink: #0e2a33;
-  --color-muted: #4f6e79;
-  --color-action: #0b6a82;
-  --color-action-hover: #085a70;
-  --color-on-action: #ffffff;
-  --color-brand: #19b5d1;
-  --color-brand-strong: #086378;
-  --color-brand-panel: #0a7f98;
-  --color-accent-soft: #8fd6e2;
-  --color-success: #1f7a5a;
-  --color-warning: #9a5b08;
+  --color-bg: #f2f6fa;
+  --color-surface: #fff;
+  --color-tint: #edf3fb;
+  --color-chip: #e3ecf7;
+  --color-rail: #edf1f6;
+  --color-sidebar: #f9fbfd;
+  --color-sidebar-line: #dce4ee;
+  --color-sidebar-hover: #eef3f9;
+  --color-sidebar-selected: #dfeafa;
+  --color-sidebar-text: #394c64;
+  --color-sidebar-muted: #607086;
+  --color-line: #d9e3ed;
+  --color-ink: #192b43;
+  --color-muted: #54667d;
+  --color-action: #234e83;
+  --color-action-hover: #193c68;
+  --color-brand: #3669a6;
+  --color-brand-strong: #214e86;
+  --color-brand-panel: #203d60;
+  --color-accent-soft: #ccdfef;
+  --radius-control: 10px;
+  --radius-icon: 10px;
+  --radius-card: 18px;
+  --radius-frame: 22px;
+  --color-on-action: #fff;
+  --color-success: #187453;
+  --color-warning: #935208;
   --color-danger: #b4232a;
-
-  /* No rounded corners anywhere. */
-  --radius-control: 0px;
-  --radius-icon: 0px;
-  --radius-card: 0px;
-  --radius-frame: 0px;
 
   --breakpoint-md: 720px;
   --breakpoint-xl: 1100px;
@@ -49,32 +39,16 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 
-  --shadow-float: 0 12px 40px rgba(10, 127, 152, 0.14);
-
-  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans Bengali", system-ui, sans-serif;
-  --font-display: "Iowan Old Style", "Charter", "Palatino Linotype", Georgia, "Noto Serif Bengali", "Noto Sans Bengali", serif;
+  --shadow-float: 0 14px 40px rgb(20 59 102 / .16);
+  --font-sans: "Outfit Variable", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-display: var(--font-sans);
   --font-serif: var(--font-display);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, "Noto Sans Bengali", monospace;
 }
 
-/* Super Admin: the same sky, a little deeper. */
-[data-role-theme="super-admin"] {
-  --color-action: #0a5a70;
-  --color-action-hover: #084a5d;
-  --color-brand: #0a95b0;
-  --color-brand-strong: #07566a;
-  --color-brand-panel: #0a6f86;
-  --color-sidebar-selected: #cfe6f0;
-  --color-accent-soft: #7cc8d8;
-}
-
 @layer base {
   html {
-    background:
-      radial-gradient(1100px 620px at 88% -10%, rgba(143, 214, 226, 0.55), transparent 70%),
-      radial-gradient(900px 560px at -6% 108%, rgba(25, 181, 209, 0.16), transparent 70%),
-      var(--color-bg);
-    background-attachment: fixed;
+    background: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -83,14 +57,10 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Page titles use the regular serif weight. */
-  /* Page titles: a wide, readable serif at normal spacing. Smaller headings stay
-     in the sans so card titles are not cramped. */
   h1 {
     font-family: var(--font-display);
-    font-weight: 400;
-    font-synthesis-weight: none;
-    letter-spacing: 0;
+    font-weight: 550;
+    letter-spacing: -0.032em;
     font-size: 2rem;
     line-height: 1.25;
   }
@@ -126,8 +96,10 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }
@@ -178,6 +150,16 @@
 }
 
 /* Dashboard: the line draws itself, bars grow in. */
+.attendance-chart { container-type: inline-size; }
+@container (max-width: 650px) {
+  .attendance-chart .attendance-extra-date { display: none; }
+}
+@container (max-width: 510px) {
+  .attendance-chart text { font-size: 18px; }
+}
+@container (max-width: 365px) {
+  .attendance-chart text { font-size: 24px; }
+}
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -191,39 +173,172 @@
 @keyframes panel-in-bottom { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes pill-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes float-a { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
-.panel-in { animation: panel-in 700ms var(--ease-out-soft) both; }
-.panel-in-right { animation: panel-in-right 700ms var(--ease-out-soft) both; }
-.panel-in-bottom { animation: panel-in-bottom 700ms var(--ease-out-soft) both; }
+.panel-in { animation: panel-in 650ms var(--ease-out-soft) both; }
+.panel-in-right { animation: panel-in-right 650ms var(--ease-out-soft) both; }
+.panel-in-bottom { animation: panel-in-bottom 650ms var(--ease-out-soft) both; }
 .pill-in { animation: none; }
 .float-slow { animation: float-a 7s ease-in-out infinite; }
 .float-slower { animation: float-a 9s ease-in-out 1s infinite; }
 
-/* Product UI is square, including arbitrary Tailwind radius utilities. Brand
-   artwork and uploaded logos keep their shape. */
-:where([class*="rounded"]):not(img, [data-brand-art], [data-brand-art] *) {
-  border-radius: 0;
+/* Office surfaces */
+.workspace-shell, .office-entry {
+  --office-glass: linear-gradient(150deg, rgb(255 255 255 / .97), rgb(248 252 255 / .88));
+  --office-glass-edge: inset 0 1px 0 #fff, 0 2px 5px rgb(32 62 96 / .025), 0 12px 30px rgb(32 62 96 / .055);
+  background:
+    radial-gradient(ellipse at 95% 0, #d6e9f7, transparent 44%),
+    radial-gradient(ellipse at 4% 100%, #e7eafa, transparent 45%),
+    linear-gradient(120deg, #f0f5fa, #f8fafc 70%);
 }
-:where([class*="shadow-"]):not([data-brand-art], [data-brand-art] *) {
+.workspace-shell .rounded-card.bg-surface, .office-entry .office-role-link {
+  background: var(--office-glass);
+  box-shadow: var(--office-glass-edge);
+}
+.workspace-shell .rounded-card.bg-surface {
+  border-color: rgb(203 218 232 / .8);
+}
+.office-entry .office-role-link {
+  border-color: rgb(210 223 235 / .9);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.office-entry .office-role-link:hover, .workspace-shell a.rounded-card.bg-surface:hover {
+  border-color: #a4c4dd;
+  box-shadow: inset 0 1px 0 #fff, 0 12px 28px rgb(31 66 113 / .12);
+}
+.workspace-shell :is(#workspace-sidebar, #workspace-drawer aside, [data-account-details]) {
+  background: var(--office-glass);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.workspace-shell [data-account-details] {
+  border-radius: var(--radius-card);
+  background-color: rgb(246 251 255 / .7);
+  box-shadow: var(--shadow-float);
+}
+.workspace-shell #workspace-sidebar {
+  box-shadow: inset -1px 0 0 rgb(255 255 255 / .9), 8px 0 28px rgb(31 66 113 / .035);
+}
+.workspace-shell [data-sidebar-brand] { padding-bottom: 1.5rem; }
+.workspace-shell nav[aria-label="Main"] ul { padding-inline: 9px; gap: 2px; }
+.workspace-shell nav[aria-label="Main"] li > a, .workspace-shell [data-marker] > span {
+  border-radius: var(--radius-control);
   box-shadow: none;
 }
-
-/* Glass: translucent white panels over the sky wash, hairline edge. */
-:where(main [class*="bg-surface"][class*="border"]):not(input, select, textarea, button, [data-brand-art]) {
-  background-color: rgba(255, 255, 255, 0.62);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  backdrop-filter: blur(18px) saturate(1.3);
-  border-color: rgba(255, 255, 255, 0.9);
-  outline: 1px solid rgba(10, 127, 152, 0.10);
-  outline-offset: -1px;
-  box-shadow: 0 1px 0 #fff inset, 0 10px 30px rgba(10, 127, 152, 0.07);
+.workspace-shell [data-marker] > span { inset-inline: 9px; }
+.workspace-shell [data-active="true"], .workspace-shell [data-marker] > span {
+  background: linear-gradient(115deg, #dcedf7, #eaf2ff);
+  box-shadow: inset 3px 0 #287799, inset 0 1px #fff, 0 2px 7px rgb(37 86 132 / .07);
 }
-aside#workspace-sidebar, [role="dialog"] aside {
-  background-color: rgba(247, 251, 253, 0.72);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+.workspace-shell [data-active] span[aria-label] { border-radius: 99px; }
+.workspace-shell [data-active="true"] span[aria-label] { background: var(--color-brand-strong); }
+:is(.workspace-shell, .office-entry) :where(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+  border-radius: var(--radius-control);
 }
-:where(input, select, textarea):not([type="checkbox"], [type="radio"]) { background-color: rgba(255, 255, 255, 0.7); }
-:where(button, a)[class*="bg-action"] { box-shadow: none; }
+:is(.workspace-shell, .office-entry) :where(input, select, textarea).bg-surface {
+  background-image: linear-gradient(175deg, rgb(228 241 252 / .48), transparent 76%);
+}
+:is(.workspace-shell, .office-entry) :where(a, button).bg-action:not(:disabled, [aria-disabled="true"]) {
+  background-image: linear-gradient(175deg, rgb(255 255 255 / .22), transparent 48%, rgb(5 26 63 / .17));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .38), 0 3px 9px rgb(18 65 112 / .22);
+}
+.office-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem 1rem;
+  padding: .25rem 0 .4rem;
+  overflow-wrap: anywhere;
+}
+.office-banner h1 { font-size: clamp(26px, 3vw, 34px); line-height: 1.18; }
+.office-brand-backdrop {
+  background:
+    linear-gradient(180deg, #10213bb0, transparent 29%, transparent 57%, #0b1e39a6 80%, #0b1e39ba),
+    url("/orqestra-office.webp") 54% 50% / cover no-repeat, #142e4a;
+}
+img[src="/brand-mark.png"] {
+  background: transparent;
+}
+.workspace-shell .office-summary {
+  color: #fff;
+  border-color: #27476d;
+  background:
+    linear-gradient(105deg, #142d4cf5, #1e486fd9 58%, #294873e3),
+    url("/orqestra-office.webp") 75% 48% / cover no-repeat,
+    linear-gradient(125deg, #254163, #396ca0);
+  box-shadow: inset 0 1px #ffffff50, 0 12px 30px #19395b24;
+}
+.office-summary > div {
+  border-color: #ffffff29;
+  background: linear-gradient(160deg, #ffffff0f, transparent 58%);
+}
+.office-summary .text-muted { color: #d6e6fc; }
+.office-summary > div {
+  transition: background-color 200ms var(--ease-out-soft);
+}
+.workspace-shell :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+  border-color: #cbd9e6;
+}
+.workspace-shell table tbody tr { transition: background-color 150ms ease; }
+.workspace-shell table thead th { letter-spacing: .01em; }
+@media (max-width: 719px) {
+  .office-brand-backdrop {
+    background-image: linear-gradient(90deg, #10213bf5, #10213b55), url("/orqestra-office.webp");
+    background-position: center 53%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .office-banner, .office-summary, .workspace-shell .rise.rounded-card {
+    animation: office-in 650ms var(--ease-out-soft) backwards;
+  }
+  .office-summary { animation-delay: 70ms; }
+  .office-summary > div {
+    animation: office-stat-in 650ms var(--ease-out-soft) backwards;
+  }
+  .office-summary > div:nth-child(1) { animation-delay: 120ms; }
+  .office-summary > div:nth-child(2) { animation-delay: 190ms; }
+  .office-summary > div:nth-child(3) { animation-delay: 260ms; }
+  .office-summary > div:nth-child(4) { animation-delay: 330ms; }
+  .office-brand-backdrop {
+    animation: office-art-in 1800ms var(--ease-out-soft) both;
+  }
+  .office-brand-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 25%, rgb(209 237 255 / .18) 48%, transparent 70%);
+    transform: translateX(-110%);
+    animation: office-light 1800ms 350ms var(--ease-out-soft) both;
+  }
+  .workspace-shell .rounded-card.bg-surface {
+    transition: border-color 320ms var(--ease-out-soft), box-shadow 320ms var(--ease-out-soft);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .workspace-shell .rounded-card.bg-surface:hover {
+      border-color: #b7cedf;
+      box-shadow: inset 0 1px 0 #fff, 0 10px 26px rgb(32 62 96 / .09);
+    }
+    .office-summary > div:hover { background-color: rgb(255 255 255 / .07); }
+    .workspace-shell nav[aria-label="Main"] a:hover svg {
+      transform: translateX(3px);
+    }
+  }
+}
+@keyframes office-in {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: none; }
+}
+@keyframes office-stat-in {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: none; }
+}
+@keyframes office-light {
+  to { transform: translateX(110%); }
+}
+@keyframes office-art-in {
+  from { transform: scale(1.055); }
+  to { transform: scale(1); }
+}
 
 /* Error toasts slide in from the bottom right (issue #37). */
 @keyframes toast-in { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: translateX(0); } }
@@ -236,17 +351,13 @@ html[data-desktop="macos"], html[data-desktop="macos"] body {
   background: transparent;
 }
 html[data-desktop="macos"] aside#workspace-sidebar {
-  background-color: rgba(247, 251, 253, 0.35);
-  border-right-color: rgba(10, 127, 152, 0.12);
-}
-html[data-desktop="macos"] main {
-  background: linear-gradient(180deg, rgba(243, 248, 250, 0.55), rgba(243, 248, 250, 0.72));
+  border-right-color: var(--color-sidebar-line);
 }
 
-/* Skeleton loading: a calm light sweep over soft blue blocks. */
+/* Skeleton loading follows the active theme. */
 @keyframes sweep { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .skeleton {
-  background: linear-gradient(100deg, rgba(10, 127, 152, 0.07) 30%, rgba(143, 214, 226, 0.34) 50%, rgba(10, 127, 152, 0.07) 70%);
+  background: linear-gradient(100deg, var(--color-tint) 30%, color-mix(in srgb, var(--color-accent-soft) 45%, var(--color-tint)) 50%, var(--color-tint) 70%);
   background-size: 200% 100%;
   animation: sweep 1.6s linear infinite;
 }
@@ -271,7 +382,7 @@ a:where([class*="bg-action"], [class*="bg-danger"]) {
 button:where([class*="bg-"], [class*="border"]):not(:disabled, [aria-disabled="true"]):hover,
 a:where([class*="bg-action"], [class*="bg-danger"]):hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(10, 127, 152, 0.24);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-action) 24%, transparent);
 }
 button[class*="bg-danger"]:not(:disabled):hover { box-shadow: 0 6px 18px rgba(180, 35, 42, 0.32); }
 button:where([class*="bg-"], [class*="border"]):not(:disabled):active,
@@ -300,14 +411,15 @@ a, button, summary, input, select, textarea, [role="button"] {
 }
 a:not([class*="bg-action"]), summary { transition: color var(--duration-base) var(--ease-out-soft), background-color var(--duration-base) var(--ease-out-soft), opacity var(--duration-base); }
 input, select, textarea { transition: border-color var(--duration-base) var(--ease-out-soft), box-shadow var(--duration-base) var(--ease-out-soft), background-color var(--duration-base); }
-input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(25, 181, 209, 0.22); }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 22%, transparent); }
 
-/* Metro tiles: they turn in one after another, lift on hover and press in on click. */
-@keyframes tile-in { from { opacity: 0; transform: perspective(700px) rotateY(-14deg) translateX(-14px) scale(0.96); } to { opacity: 1; transform: none; } }
-.tile { animation: tile-in 520ms var(--ease-out-soft) both; animation-delay: calc(var(--i, 0) * 45ms); transition: transform var(--duration-fast) var(--ease-out-soft), filter var(--duration-base); }
-.tile:hover { filter: brightness(1.07) saturate(1.05); transform: translateY(-2px); }
-.tile:active { transform: scale(0.97); transition-duration: 60ms; }
-@media (prefers-reduced-motion: reduce) { .tile { animation: none; } }
+.tile {
+  animation: office-in 280ms var(--ease-out-soft) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+  transition: transform var(--duration-base) var(--ease-out-soft), box-shadow var(--duration-base);
+}
+.tile:hover { transform: translateY(-1px); }
+.tile:active { transform: translateY(0); }
 
 /* Until the sliding highlight is measured (before the page's scripts run) the active row paints
    its own background, so the white label is never left on a pale sidebar. */

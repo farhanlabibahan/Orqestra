@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <I18nProvider locale={locale}>
-    <div lang={locale} data-role-theme={roleTheme(user.role)} className="flex h-dvh w-full overflow-hidden">
+    <div lang={locale} data-role-theme={roleTheme(user.role)} data-no-swap className="workspace-shell flex h-dvh w-full overflow-hidden">
       {/* Drag strip for the window title bar area (Tauri, macOS overlay). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
       <Sidebar brand={brand} account={{ name: user.name, email: user.email, role: user.role, designation: user.employee?.title, demo: user.workspace === "demo", unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting }} />
