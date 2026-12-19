@@ -64,7 +64,7 @@ export async function JobsFrame({ children, wide = false, medium = false, closed
           <div><p className="text-[14px] text-muted">Company</p><ul className="mt-4 space-y-3.5 text-[16px] font-medium text-ink">{site.about ? <li><Link href="/#about">About us</Link></li> : null}{site.contact ? <li><a href={`mailto:${site.contact}`}>{site.contact}</a></li> : null}<li><Link href={staffEntry()}>Team sign-in</Link></li></ul></div>
           <div><p className="text-[14px] text-muted">Your data</p><p className="mt-4 text-[15px] leading-6 text-ink/80">Answers and documents are used only for hiring, and you can ask us to remove them any time. Voice interviews run in your browser; recordings are never uploaded.</p></div>
         </div>
-        <div className="relative z-10 mx-auto max-w-[1440px] border-t border-line px-6 py-6 text-[14px] text-muted md:px-8">© {new Date().getFullYear()} {name}{demoSite() ? ". Demo site: every person, role and company shown here is fictional." : ""}</div>
+        <div className="relative z-10 mx-auto max-w-[1440px] border-t border-line px-6 py-6 text-[14px] text-muted md:px-8">© {new Date().getFullYear()} {name}{demoSite() ? ". This is a demo site. The people, jobs and company are made up." : ""}</div>
         <div aria-hidden className="pub-mark relative z-0 -mb-[0.12em] mt-6 h-[0.62em] overflow-hidden text-[clamp(90px,21vw,300px)]"><span className="block translate-y-[-0.02em]">{name.toLowerCase()}</span></div>
       </footer>
     </div>
