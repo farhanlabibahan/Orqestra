@@ -63,6 +63,7 @@ export async function testAiAction(kind: "models" | "chat" | "embedding", form: 
   if (!(await admin())) return { error: "Only a Super Admin can test the AI connection." };
   const actor = await requireRole(...rolesFor("data.manage"));
   if (!heavyActionThrottle.hit(`ai-test:${actor.id}`).allowed) return { error: "Too many tests. Wait a moment and try again." };
+  if (kind !== "chat" && !String(form.get("model") ?? "").trim()) form.set("model", "-"); // listing models or testing embeddings does not need a chat model yet
   const v = fromForm(form);
   if (!v.ok) return { error: Object.values(v.error.fieldErrors ?? {})[0] ?? "Check the fields above." }; // say what is wrong, not just that something is
   const r = kind === "models" ? await listModels(v.value) : kind === "chat" ? await testChat(v.value) : await testEmbedding(v.value);

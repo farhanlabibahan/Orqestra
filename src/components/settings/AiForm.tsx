@@ -14,6 +14,23 @@ const PROVIDERS = [
 ] as const;
 const PLACEHOLDER = { mock: "", http: "https://api.openai.com/v1", ollama: "http://localhost:11434/v1", anthropic: "https://api.anthropic.com/v1" } as const;
 
+/** A drop-down of the models the service listed, with a way to type a name the service did not list. */
+function ModelPick({ id, name, models, initial, placeholder, invalid }: { id: string; name: string; models: string[]; initial: string; placeholder: string; invalid?: boolean }) {
+  const [value, setValue] = useState(initial);
+  const [manual, setManual] = useState(false);
+  const options = value && !models.includes(value) ? [value, ...models] : models;
+  if (models.length === 0 || manual) {
+    return <input id={id} name={name} value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} autoComplete="off" aria-invalid={invalid} className={field} />;
+  }
+  return (
+    <select id={id} name={name} value={value} aria-invalid={invalid} onChange={(e) => (e.target.value === "\u0000manual" ? setManual(true) : setValue(e.target.value))} className={field}>
+      <option value="">Choose a model</option>
+      {options.map((m) => <option key={m} value={m}>{m}</option>)}
+      <option value={"\u0000manual"}>Type a name instead…</option>
+    </select>
+  );
+}
+
 export function AiForm({ saved, serverDefault }: { saved: Saved; serverDefault: string }) {
   const [state, action, pending] = useActionState<AiFormState, FormData>(saveAiAction, {});
   const [reset, resetAction, resetting] = useActionState<AiFormState, FormData>(resetAiAction, {});
@@ -47,23 +64,26 @@ export function AiForm({ saved, serverDefault }: { saved: Saved; serverDefault: 
             </select></div>
           {live ? <>
             <div className="sm:col-span-2"><label className={label} htmlFor="ai-url">Endpoint address</label><input id="ai-url" name="url" defaultValue={saved?.url ?? ""} placeholder={PLACEHOLDER[provider]} autoComplete="off" aria-invalid={Boolean(fe.url)} className={field} />{err("url")}</div>
-            <div><label className={label} htmlFor="ai-token">API key {saved?.hasToken ? "(saved; leave empty to keep)" : provider === "ollama" ? "(optional)" : ""}</label><input id="ai-token" name="token" type="password" autoComplete="new-password" className={field} /></div>
-            <div><label className={label} htmlFor="ai-model">Model</label>
-              <input id="ai-model" name="model" list="ai-models" defaultValue={saved?.model ?? ""} placeholder="for example gpt-4.1 or claude-sonnet" autoComplete="off" aria-invalid={Boolean(fe.model)} className={field} />
-              <datalist id="ai-models">{models.map((m) => <option key={m} value={m} />)}</datalist>{err("model")}</div>
+            <div className="sm:col-span-2"><label className={label} htmlFor="ai-token">API key {saved?.hasToken ? "(saved; leave empty to keep)" : provider === "ollama" ? "(optional)" : ""}</label><input id="ai-token" name="token" type="password" autoComplete="new-password" className={`${field} max-w-[360px]`} /></div>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+              <button type="button" disabled={busy} onClick={() => run("models")} className={secondary}>List models</button>
+              <span className="text-[13px] text-muted">{models.length ? `${models.length} found. Pick one below.` : "Fetches the models this service offers."}</span>
+            </div>
+            {shown("models")}
+            <div className="sm:col-span-2"><label className={label} htmlFor="ai-model">Model</label>
+              <ModelPick id="ai-model" name="model" models={models} initial={saved?.model ?? ""} placeholder="for example gpt-4.1 or claude-sonnet" invalid={Boolean(fe.model)} />{err("model")}</div>
             <div><label className={label} htmlFor="ai-timeout">Wait up to (ms)</label><input id="ai-timeout" name="timeoutMs" type="number" min={1000} max={120000} step={1000} defaultValue={saved?.timeoutMs ?? 20000} className={field} /></div>
             <div><label className={label} htmlFor="ai-max">Longest reply (tokens)</label><input id="ai-max" name="maxTokens" type="number" min={256} max={32000} step={256} defaultValue={saved?.maxTokens ?? 4096} className={field} /></div>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <button type="button" disabled={busy} onClick={() => run("models")} className={secondary}>List models</button>
-            <button type="button" disabled={busy} onClick={() => run("chat")} className={secondary}>Test model</button>
-            {busy && result === null ? <span className="text-[13px] text-muted">Testing…</span> : null}
-          </div>
-          {shown("models", "chat")}
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+              <button type="button" disabled={busy} onClick={() => run("chat")} className={secondary}>Test model</button>
+              {busy ? <span className="text-[13px] text-muted">Testing…</span> : null}
+            </div>
+            {shown("chat")}
           </> : null}
         </fieldset>
         {live ? <fieldset className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
           <legend className="mb-3 text-[15px] font-semibold text-ink">Embedding model <span className="font-normal text-muted">(optional)</span></legend>
-          <div><label className={label} htmlFor="ai-emodel">Model</label><input id="ai-emodel" name="embeddingModel" defaultValue={saved?.embeddingModel ?? ""} placeholder="text-embedding-3-small" autoComplete="off" className={field} /></div>
+          <div><label className={label} htmlFor="ai-emodel">Model</label><ModelPick id="ai-emodel" name="embeddingModel" models={models} initial={saved?.embeddingModel ?? ""} placeholder="text-embedding-3-small" /></div>
           <div><label className={label} htmlFor="ai-eurl">Address (empty: same service)</label><input id="ai-eurl" name="embeddingUrl" defaultValue={saved?.embeddingUrl ?? ""} autoComplete="off" aria-invalid={Boolean(fe.embeddingUrl)} className={field} />{err("embeddingUrl")}</div>
           <div className="sm:col-span-2"><label className={label} htmlFor="ai-ekey">Key for this address {saved?.hasEmbeddingToken ? "(saved; leave empty to keep)" : "(only if it differs)"}</label><input id="ai-ekey" name="embeddingToken" type="password" autoComplete="new-password" className={`${field} max-w-[360px]`} /></div>
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button type="button" disabled={busy} onClick={() => run("embedding")} className={secondary}>Test embedding</button></div>

@@ -18,7 +18,7 @@ function headersFor(provider: AiSettings["provider"], token?: string): Headers {
   return h;
 }
 
-const why = (error: unknown) => error instanceof DOMException && error.name === "TimeoutError" ? "The service did not answer in time." : "Could not reach the service. Check the address.";
+const why = (error: unknown) => error instanceof DOMException && error.name === "TimeoutError" ? "The service did not answer within a minute. A local model may still be loading; try again." : "Could not reach the service. Check the address.";
 
 export async function listModels(s: AiSettings, f: typeof fetch = fetch): Promise<ToolResult> {
   const base = baseFor(s);
@@ -39,7 +39,7 @@ export async function testChat(s: AiSettings, f: typeof fetch = fetch): Promise<
   try {
     const env = { AI_PROVIDER: s.provider, AI_SERVICE_URL: serviceUrl(s.url), AI_SERVICE_TOKEN: s.token || undefined, AI_MAX_TOKENS: "64" };
     const provider = providerFor(env, f);
-    const r = await provider({ task: "draft-criteria", system: 'Reply with the JSON object {"ok":true} and nothing else.', user: "ping", model: s.model, timeoutMs: Math.min(s.timeoutMs, 30000), temperature: 0 });
+    const r = await provider({ task: "draft-criteria", system: 'Reply with the JSON object {"ok":true} and nothing else.', user: "ping", model: s.model, timeoutMs: 60000, temperature: 0 });
     return { ok: true, detail: `${s.model} answered in ${((Date.now() - started) / 1000).toFixed(1)} s (${r.tokensIn + r.tokensOut} tokens).` };
   } catch (error) {
     const m = error instanceof Error ? error.message : "";
@@ -62,7 +62,7 @@ export async function testEmbedding(s: AiSettings, f: typeof fetch = fetch): Pro
   const token = own ? (s.embeddingToken || (sameService ? s.token : undefined)) : s.token;
   try {
     const headers = headersFor("http", token); headers.set("content-type", "application/json");
-    const res = await f(new URL(`${base.href}/embeddings`), { method: "POST", headers, body: JSON.stringify({ model: s.embeddingModel, input: "Orqestra embedding test" }), signal: AbortSignal.timeout(15000), redirect: "error", cache: "no-store" });
+    const res = await f(new URL(`${base.href}/embeddings`), { method: "POST", headers, body: JSON.stringify({ model: s.embeddingModel, input: "Orqestra embedding test" }), signal: AbortSignal.timeout(60000), redirect: "error", cache: "no-store" });
     if (res.status === 401 || res.status === 403) return { ok: false, detail: "The service rejected the key." };
     if (!res.ok) return { ok: false, detail: `The service answered HTTP ${res.status}. Check the embedding model name.` };
     const j = (await res.json()) as { data?: { embedding?: unknown }[] };
