@@ -18,6 +18,8 @@ import { getWorkspace } from "@/server/workspace";
 import { LogoForm } from "@/components/settings/LogoForm";
 import { FtpServerForm } from "@/components/settings/FtpServerForm";
 import { publicFtpSettings } from "@/server/ftp-settings";
+import { AiForm } from "@/components/settings/AiForm";
+import { publicAiSettings } from "@/server/ai-settings";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { listLeaveTypes } from "@/server/hr/leave";
@@ -25,40 +27,53 @@ import { getPolicyForEdit, listHolidays } from "@/server/hr/policy";
 
 export const instant = false;
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await connection();
   if (!(await allowed("settings.edit"))) return <NoAccess />;
   const platform = await allowed("data.manage");
-  const [policy, holidays, leaveTypes] = await Promise.all([getPolicyForEdit(), listHolidays(), listLeaveTypes()]);
-  const company = platform ? await getCompanyProfile() : null;
+  const tabs = [["general", "General"], ...(platform ? [["company", "Company"], ["ai", "AI"], ["database", "Database"], ["mail", "Mail server"], ["ftp", "FTP"], ["access", "Access"]] : [])] as const;
+  const asked = (await searchParams).tab;
+  const tab = tabs.some(([k]) => k === asked) ? asked! : "general";
+
+  const company = platform && tab === "company" ? await getCompanyProfile() : null;
+  const general = tab === "general" ? await Promise.all([getPolicyForEdit(), listHolidays(), listLeaveTypes()]) : null;
   let dbAvailable = false;
-  if (platform) { try { await db.$queryRaw`SELECT 1`; dbAvailable = true; } catch { /* shown as unavailable */ } }
-  const dbTarget = platform ? describeDatabaseUrl(databaseUrl()) : null;
-  const canChangeDb = platform && (await isLocalSetup()) && getWorkspace() === "real";
+  if (platform && tab === "database") { try { await db.$queryRaw`SELECT 1`; dbAvailable = true; } catch { /* shown as unavailable */ } }
+  const dbTarget = platform && tab === "database" ? describeDatabaseUrl(databaseUrl()) : null;
+  const canChangeDb = platform && tab === "database" && (await isLocalSetup()) && getWorkspace() === "real";
+  const serverAi = process.env.AI_PROVIDER || "mock";
+  const aiLabel = serverAi === "mock" ? "the built-in sample AI" : `${serverAi}${process.env.AI_SERVICE_URL ? ` at ${new URL(process.env.AI_SERVICE_URL).host}` : ""}`;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" />
-      <Card>
-        <h2 className="mb-4 text-[17px] font-semibold text-ink">Work policy</h2>
-        <PolicyForm policy={{ ...policy, aiDailyCallCap: platform ? policy.aiDailyCallCap : 0 }} showAiCap={platform} />
-      </Card>
-      <Card>
-        <h2 className="mb-4 text-[17px] font-semibold text-ink">Holidays</h2>
-        <Holidays holidays={holidays} />
-      </Card>
-      <Card>
-        <h2 className="mb-4 text-[17px] font-semibold text-ink">Leave types</h2>
-        <LeaveTypes types={leaveTypes.map((t) => ({ id: t.id, name: t.name, annualDays: t.annualDays }))} />
-      </Card>
-      {platform && company ? <Card>
-        <h2 className="mb-4 text-[17px] font-semibold text-ink">Company logo</h2>
-        <LogoForm hasLogo={Boolean(company.logoPath)} name={company.name} />
+      <nav aria-label="Settings sections" className="-mt-2 flex gap-1 overflow-x-auto border-b border-line">
+        {tabs.map(([key, name]) => (
+          <Link key={key} href={`/settings?tab=${key}`} aria-current={tab === key ? "page" : undefined}
+            className={`shrink-0 border-b-2 px-4 py-3 text-[15px] transition-colors duration-base ${tab === key ? "border-brand-strong font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>{name}</Link>
+        ))}
+      </nav>
+
+      {tab === "general" && general ? <>
+        <Card>
+          <h2 className="mb-4 text-[17px] font-semibold text-ink">Work policy</h2>
+          <PolicyForm policy={{ ...general[0], aiDailyCallCap: platform ? general[0].aiDailyCallCap : 0 }} showAiCap={platform} />
+        </Card>
+        <Card><h2 className="mb-4 text-[17px] font-semibold text-ink">Holidays</h2><Holidays holidays={general[1]} /></Card>
+        <Card><h2 className="mb-4 text-[17px] font-semibold text-ink">Leave types</h2><LeaveTypes types={general[2].map((t) => ({ id: t.id, name: t.name, annualDays: t.annualDays }))} /></Card>
+      </> : null}
+
+      {tab === "company" && company ? <>
+        <Card><h2 className="mb-4 text-[17px] font-semibold text-ink">Company logo</h2><LogoForm hasLogo={Boolean(company.logoPath)} name={company.name} /></Card>
+        <Card><h2 className="mb-3 text-[17px] font-semibold text-ink">Company details</h2><CompanyForm company={company} suggestedDomain={suggestDomainFromName(company.name)} /></Card>
+      </> : null}
+
+      {platform && tab === "ai" ? <Card>
+        <h2 className="mb-3 text-[17px] font-semibold text-ink">AI connection</h2>
+        <AiForm saved={publicAiSettings()} serverDefault={aiLabel} />
       </Card> : null}
-      {platform && company ? <Card>
-        <h2 className="mb-3 text-[17px] font-semibold text-ink">Company details</h2>
-        <CompanyForm company={company} suggestedDomain={suggestDomainFromName(company.name)} />
-      </Card> : null}
-      {platform ? <Card>
+
+      {platform && tab === "database" ? <Card>
         <h2 className="mb-2 text-[17px] font-semibold text-ink">Database</h2>
         <p className="text-ink">{dbAvailable ? "Connected" : "Unavailable"}{dbTarget ? <> to <code className="font-mono">{dbTarget}</code> (password hidden)</> : null}</p>
         {canChangeDb ? <details className="mt-4">
@@ -68,15 +83,18 @@ export default async function SettingsPage() {
         </details> : <p className="mt-3 text-[14px] text-muted">This server&rsquo;s database is set by its administrator (DATABASE_URL), so it can&rsquo;t be changed here.</p>}
         <p className="mt-4 text-[14px]"><Link href="/settings/database" className="text-brand-strong underline underline-offset-4">Export, import and data retention</Link></p>
       </Card> : null}
-      {platform ? <Card>
+
+      {platform && tab === "mail" ? <Card>
         <h2 className="mb-3 text-[17px] font-semibold text-ink">Mail server</h2>
         <MailServerForm settings={publicMailSettings()} envOverride={Boolean(process.env.SMTP_URL)} outbox={listOutbox(20)} />
       </Card> : null}
-      {platform ? <Card>
+
+      {platform && tab === "ftp" ? <Card>
         <h2 className="mb-3 text-[17px] font-semibold text-ink">FTP server</h2>
         <FtpServerForm settings={publicFtpSettings()} />
       </Card> : null}
-      {platform ? <Card>
+
+      {platform && tab === "access" ? <Card>
         <h2 className="mb-2 text-[17px] font-semibold text-ink">People and access</h2>
         <p className="text-ink">
           Invite, change roles and deactivate people on the <Link href="/employees" className="text-brand-strong underline underline-offset-4">Employees</Link> page. See what changed in the <Link href="/audit" className="text-brand-strong underline underline-offset-4">audit log</Link>, or handle candidate requests under <Link href="/settings/data" className="text-brand-strong underline underline-offset-4">data rights</Link>.
