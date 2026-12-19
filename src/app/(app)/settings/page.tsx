@@ -18,6 +18,10 @@ import { getWorkspace } from "@/server/workspace";
 import { LogoForm } from "@/components/settings/LogoForm";
 import { FtpServerForm } from "@/components/settings/FtpServerForm";
 import { publicFtpSettings } from "@/server/ftp-settings";
+import { WebsiteForm } from "@/components/settings/WebsiteForm";
+import { DEFAULT_INTRO } from "@/lib/website";
+import { siteBase } from "@/lib/site-hosts";
+import { getWebsite } from "@/server/org/website";
 import { AiForm } from "@/components/settings/AiForm";
 import { publicAiSettings } from "@/server/ai-settings";
 import { Card } from "@/components/ui/Card";
@@ -31,11 +35,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   await connection();
   if (!(await allowed("settings.edit"))) return <NoAccess />;
   const platform = await allowed("data.manage");
-  const tabs = [["general", "General"], ...(platform ? [["company", "Company"], ["ai", "AI"], ["database", "Database"], ["mail", "Mail server"], ["ftp", "FTP"], ["access", "Access"]] : [])] as const;
+  const tabs = [["general", "General"], ...(platform ? [["company", "Company"], ["website", "Website"], ["ai", "AI"], ["database", "Database"], ["mail", "Mail server"], ["ftp", "FTP"], ["access", "Access"]] : [])] as const;
   const asked = (await searchParams).tab;
   const tab = tabs.some(([k]) => k === asked) ? asked! : "general";
 
   const company = platform && tab === "company" ? await getCompanyProfile() : null;
+  const website = platform && tab === "website" ? await getWebsite() : null;
   const general = tab === "general" ? await Promise.all([getPolicyForEdit(), listHolidays(), listLeaveTypes()]) : null;
   let dbAvailable = false;
   if (platform && tab === "database") { try { await db.$queryRaw`SELECT 1`; dbAvailable = true; } catch { /* shown as unavailable */ } }
@@ -67,6 +72,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Card><h2 className="mb-4 text-[17px] font-semibold text-ink">Company logo</h2><LogoForm hasLogo={Boolean(company.logoPath)} name={company.name} /></Card>
         <Card><h2 className="mb-3 text-[17px] font-semibold text-ink">Company details</h2><CompanyForm company={company} suggestedDomain={suggestDomainFromName(company.name)} /></Card>
       </> : null}
+
+      {platform && tab === "website" && website ? <Card>
+        <h2 className="mb-1 text-[17px] font-semibold text-ink">Public website</h2>
+        <p className="mb-5 max-w-[60ch] text-[14px] text-muted">The page people see before they sign in: open roles, accounts, applications and AI interviews. Turn it off to show a short “closed for now” page.</p>
+        <WebsiteForm active={website.active} headline={website.custom.headline ? website.headline : ""} intro={website.custom.intro ? website.intro : ""} about={website.about ?? ""} contact={website.contact ?? ""}
+          defaults={{ headline: `Find your next role at ${website.company}`, intro: DEFAULT_INTRO }} viewHref={siteBase("public") + "/"} />
+      </Card> : null}
 
       {platform && tab === "ai" ? <Card>
         <h2 className="mb-3 text-[17px] font-semibold text-ink">AI connection</h2>

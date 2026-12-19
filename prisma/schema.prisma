@@ -101,6 +101,12 @@ model Organisation {
   createdAt    DateTime   @default(now())
   aiConnection Json? // Non-secret provider configuration from first-run setup
   emailDomain  String? // company sign-in address domain, e.g. doritos.com
+  /// The public jobs website (/jobs): a Super Admin can switch it off and edit its small pieces of text.
+  siteActive   Boolean    @default(true)
+  siteHeadline String?
+  siteIntro    String?
+  siteAbout    String?    @db.Text
+  siteContact  String?
   policy       OrgPolicy?
 }
 

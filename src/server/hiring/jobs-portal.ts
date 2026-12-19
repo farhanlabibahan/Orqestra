@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { hostConfig, siteBase, staffEntry } from "@/lib/site-hosts";
 import { databaseUrl } from "@/server/database-config";
 import { db } from "@/server/db";
-import { getOrganisation } from "@/server/org/setup";
+import { resolveWebsite, type PublicWebsite } from "@/lib/website";
 import { plainStage, nextStep } from "./portal";
 import type { Stage } from "./stages";
 
@@ -57,11 +57,19 @@ export async function myApplications(candidateId: string): Promise<MyApplication
   });
 }
 
-/** The public pages need a configured office with a company. Until then, send the visitor to where staff set it up. */
-export async function requireOffice(): Promise<void> {
+/**
+ * The public pages need a configured office with a company, and the website switched on. Until the office exists
+ * the visitor goes to where staff set it up; when a Super Admin has switched the website off they see the closed page.
+ */
+export async function requireOffice(opts: { closedPage?: boolean } = {}): Promise<PublicWebsite & { company: string; logo: boolean }> {
   const entry = hostConfig() ? `${siteBase("work")}/` : staffEntry();
   if (!databaseUrl()) redirect(entry);
-  let org: unknown = null;
-  try { org = await getOrganisation(); } catch { /* the database is not reachable: treated like "not ready" */ }
+  let org: Awaited<ReturnType<typeof readOrg>> = null;
+  try { org = await readOrg(); } catch { /* the database is not reachable: treated like "not ready" */ }
   if (!org) redirect(entry);
+  const site = resolveWebsite(org, org.name);
+  if (!site.active && !opts.closedPage) redirect("/jobs/closed");
+  return { ...site, company: org.name, logo: Boolean(org.logoPath) };
 }
+
+const readOrg = () => db.organisation.findFirst({ select: { name: true, logoPath: true, siteActive: true, siteHeadline: true, siteIntro: true, siteAbout: true, siteContact: true } });
