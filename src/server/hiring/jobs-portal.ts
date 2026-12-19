@@ -1,6 +1,5 @@
 // Read side of the /jobs portal: the public job list, and a signed-in candidate's own applications.
 import { redirect } from "next/navigation";
-import { hostConfig, siteBase, staffEntry } from "@/lib/site-hosts";
 import { databaseUrl } from "@/server/database-config";
 import { db } from "@/server/db";
 import { resolveWebsite, type PublicWebsite } from "@/lib/website";
@@ -61,15 +60,21 @@ export async function myApplications(candidateId: string): Promise<MyApplication
  * The public pages need a configured office with a company, and the website switched on. Until the office exists
  * the visitor goes to where staff set it up; when a Super Admin has switched the website off they see the closed page.
  */
-export async function requireOffice(opts: { closedPage?: boolean } = {}): Promise<PublicWebsite & { company: string; logo: boolean }> {
-  const entry = hostConfig() ? `${siteBase("work")}/` : staffEntry();
-  if (!databaseUrl()) redirect(entry);
+export async function requireOffice(): Promise<PublicWebsite & { company: string; logo: boolean }> {
+  const state = await siteState();
+  if (!state.ready || !state.site.active) redirect("/jobs/closed");
+  return state.site;
+}
+
+export type SiteState = { ready: false } | { ready: true; site: PublicWebsite & { company: string; logo: boolean } };
+
+/** Not ready: no database or no company yet. Visitors are never sent to setup; only staff reach it, through /work. */
+export async function siteState(): Promise<SiteState> {
+  if (!databaseUrl()) return { ready: false };
   let org: Awaited<ReturnType<typeof readOrg>> = null;
   try { org = await readOrg(); } catch { /* the database is not reachable: treated like "not ready" */ }
-  if (!org) redirect(entry);
-  const site = resolveWebsite(org, org.name);
-  if (!site.active && !opts.closedPage) redirect("/jobs/closed");
-  return { ...site, company: org.name, logo: Boolean(org.logoPath) };
+  if (!org) return { ready: false };
+  return { ready: true, site: { ...resolveWebsite(org, org.name), company: org.name, logo: Boolean(org.logoPath) } };
 }
 
 const readOrg = () => db.organisation.findFirst({ select: { name: true, logoPath: true, siteActive: true, siteHeadline: true, siteIntro: true, siteAbout: true, siteContact: true } });
