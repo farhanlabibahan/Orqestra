@@ -12,12 +12,15 @@ import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { sendMail } from "@/server/mail";
 import { getOrganisation } from "@/server/org/setup";
+import { isWebsiteActive } from "@/server/org/website";
 import { emailKey, signInThrottle } from "@/server/throttle";
 
 export const CANDIDATE_COOKIE = "orq_cand_v1";
 export const CANDIDATE_SESSION_DAYS = 14;
 export const CANDIDATE_LINK_HOURS = 24;
 const KIND = "CANDIDATE";
+
+const CLOSED = "The jobs website is closed for now. Please check back soon.";
 
 export class CandidateAuthError extends Error {}
 
@@ -47,6 +50,7 @@ async function sendLink(candidate: { id: string; email: string; name: string }, 
 
 /** Always answers the same, so the form cannot be used to learn who has an account. */
 export async function requestAccount(input: unknown, ip: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!(await isWebsiteActive())) return { ok: false, error: CLOSED };
   const parsed = SignUpSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the details and try again." };
   if (signInThrottle.blocked(`jobs-signup:${ip}`)) return { ok: false, error: "Too many attempts. Wait a few minutes and try again." };
@@ -61,6 +65,7 @@ export async function requestAccount(input: unknown, ip: string): Promise<{ ok: 
 }
 
 export async function requestReset(emailRaw: unknown, ip: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!(await isWebsiteActive())) return { ok: false, error: CLOSED };
   const email = z.string().trim().toLowerCase().max(254).pipe(z.email()).safeParse(emailRaw);
   if (!email.success) return { ok: false, error: "Enter a valid email address." };
   if (signInThrottle.blocked(`jobs-reset:${ip}`)) return { ok: false, error: "Too many attempts. Wait a few minutes and try again." };
@@ -96,6 +101,7 @@ export async function completeLink(raw: string, password: string): Promise<{ ok:
 }
 
 export async function signInCandidate(emailRaw: unknown, password: unknown, ip: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!(await isWebsiteActive())) return { ok: false, error: CLOSED };
   const email = typeof emailRaw === "string" ? emailRaw.trim().toLowerCase() : "";
   const generic = { ok: false as const, error: "That email and password do not match." };
   const keys = [emailKey(email), `jobs-ip:${ip}`];

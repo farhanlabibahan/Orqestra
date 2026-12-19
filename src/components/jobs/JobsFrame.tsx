@@ -7,9 +7,10 @@ import { hostConfig, pathMode, staffEntry } from "@/lib/site-hosts";
 import { siteBase } from "@/lib/site-hosts";
 import { getCandidate } from "@/server/hiring/candidate-auth";
 import { getOrganisation } from "@/server/org/setup";
+import { getWebsite } from "@/server/org/website";
 
-export async function JobsFrame({ children, wide = false, medium = false }: { children: ReactNode; wide?: boolean; medium?: boolean }) {
-  const [org, me] = await Promise.all([getOrganisation(), getCandidate()]);
+export async function JobsFrame({ children, wide = false, medium = false, closed = false }: { children: ReactNode; wide?: boolean; medium?: boolean; closed?: boolean }) {
+  const [org, me, site] = await Promise.all([getOrganisation(), getCandidate(), getWebsite()]);
   const name = org?.name ?? "Orqestra";
   return (
     <div className="min-h-dvh bg-bg">
@@ -22,7 +23,7 @@ export async function JobsFrame({ children, wide = false, medium = false }: { ch
             ) : <span aria-hidden className="grid size-8 place-items-center bg-action font-display text-[18px] text-on-action">{name.charAt(0).toUpperCase()}</span>}
             <span className="flex flex-col leading-tight"><span className="font-display text-[20px] text-ink">{name}</span><span className="text-[12px] text-muted">Jobs</span></span>
           </Link>
-          <nav aria-label="Jobs" className="flex items-center gap-1 text-[15px]">
+          {closed ? null : <nav aria-label="Jobs" className="flex items-center gap-1 text-[15px]">
             <Link href="/jobs" className="inline-flex h-10 items-center gap-2 px-3 text-ink hover:bg-tint"><Briefcase size={16} aria-hidden />Open roles</Link>
             {me ? (
               <>
@@ -35,11 +36,11 @@ export async function JobsFrame({ children, wide = false, medium = false }: { ch
                 <Link href="/jobs/sign-up" className="inline-flex h-10 items-center bg-action px-4 font-medium text-on-action hover:bg-action-hover">Create account</Link>
               </>
             )}
-          </nav>
+          </nav>}
         </div>
       </header>
       <main className={`mx-auto px-5 py-10 ${wide ? "max-w-6xl" : medium ? "max-w-3xl" : "max-w-xl"}`}>{children}</main>
-      <footer className="border-t border-line py-6 text-center text-[13px] text-muted">{name} · Your answers and documents are only used for hiring. Ask us to remove them any time.{hostConfig() || pathMode() ? <> · <a href={hostConfig() ? siteBase("work") : staffEntry()} className="underline underline-offset-4 hover:text-ink">Staff sign in</a></> : null}</footer>
+      <footer className="border-t border-line py-6 text-center text-[13px] text-muted">{name} · Your answers and documents are only used for hiring. Ask us to remove them any time.{site.contact ? <> · <a href={`mailto:${site.contact}`} className="underline underline-offset-4 hover:text-ink">{site.contact}</a></> : null}{hostConfig() || pathMode() ? <> · <a href={hostConfig() ? siteBase("work") : staffEntry()} className="underline underline-offset-4 hover:text-ink">Staff sign in</a></> : null}</footer>
     </div>
   );
 }

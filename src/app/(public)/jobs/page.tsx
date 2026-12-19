@@ -5,7 +5,6 @@ import { connection } from "next/server";
 import { requireOffice } from "@/server/hiring/jobs-portal";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
 import { WORK_MODES, searchJobs } from "@/server/hiring/jobs-portal";
-import { getOrganisation } from "@/server/org/setup";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Jobs" };
@@ -14,9 +13,9 @@ const MODE: Record<string, { label: string; icon: typeof Home }> = { remote: { l
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<{ q?: string; mode?: string; dept?: string }> }) {
   await connection();
-  await requireOffice();
+  const site = await requireOffice();
   const sp = await searchParams;
-  const [org, { jobs, departments }] = await Promise.all([getOrganisation(), searchJobs({ q: sp.q, mode: sp.mode, department: sp.dept })]);
+  const { jobs, departments } = await searchJobs({ q: sp.q, mode: sp.mode, department: sp.dept });
   const link = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     const next = { q: sp.q, mode: sp.mode, dept: sp.dept, ...over };
@@ -29,8 +28,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return (
     <JobsFrame wide>
       <section className="pb-8">
-        <h1 className="font-display text-[44px] leading-[52px] text-ink">Find your next role{org?.name ? <> at <span className="text-brand-strong">{org.name}</span></> : null}</h1>
-        <p className="mt-3 max-w-[60ch] text-[16px] text-muted">Create a free account, apply in a couple of minutes, and take a short written interview with our AI interviewer whenever suits you. A person reads the result and makes every decision.</p>
+        <h1 className="font-display text-[44px] leading-[52px] text-ink">{site.headline}</h1>
+        <p className="mt-3 max-w-[60ch] text-[16px] text-muted">{site.intro}</p>
         <form action="/jobs" className="mt-6 flex max-w-xl items-center gap-2 border border-line bg-surface px-3 focus-within:border-brand">
           <Search size={18} aria-hidden className="text-muted" />
           <input name="q" defaultValue={sp.q ?? ""} aria-label="Search roles" placeholder="Search by role, skill or team" className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-muted" />
@@ -71,6 +70,13 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           })}
         </ul>
       )}
+
+      {site.about ? (
+        <section aria-labelledby="about-h" className="mt-14 border-t border-line pt-8">
+          <h2 id="about-h" className="font-display text-[26px] text-ink">About {site.company}</h2>
+          <p className="mt-3 max-w-[70ch] whitespace-pre-line text-[16px] leading-8 text-ink">{site.about}</p>
+        </section>
+      ) : null}
     </JobsFrame>
   );
 }

@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { db } from "@/server/db";
+import { isWebsiteActive } from "@/server/org/website";
 import { inviteToInterview } from "@/server/hiring/ai-interview";
 import { getCandidate } from "@/server/hiring/candidate-auth";
 import { MAX_UPLOAD_BYTES } from "@/server/hiring/intake";
@@ -11,6 +12,7 @@ const ip = (req: Request) => (req.headers.get("x-forwarded-for")?.split(",")[0] 
 
 export async function POST(req: Request) {
   await connection();
+  if (!(await isWebsiteActive())) return json({ ok: false, error: "The jobs website is closed for now." }, 503);
   const me = await getCandidate();
   if (!me) return json({ ok: false, error: "Sign in to apply." }, 401);
   if (Number(req.headers.get("content-length") ?? 0) > MAX_UPLOAD_BYTES + 512 * 1024) return json({ ok: false, error: "The file is larger than 5 MB. Attach a smaller file." }, 413);
