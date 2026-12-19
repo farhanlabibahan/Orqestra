@@ -48,3 +48,21 @@ export function siteBase(kind: "public" | "work", env: Record<string, string | u
   const scheme = new URL(app).protocol;
   return `${scheme}//${kind === "public" ? cfg.site : cfg.work}`;
 }
+
+// ---- one address, two doors: "/" is the public portal and "/work" is the office ----
+// Opt in with NEXT_PUBLIC_SITE_MODE=paths when there is no second host name. Staff pages keep their paths
+// (/dashboard, /hiring ...); "/work" is where staff sign in, and "/work/<page>" is an alias for "/<page>".
+// Written as a literal `process.env.NEXT_PUBLIC_SITE_MODE` so Next can inline it into browser code too.
+export const pathMode = (env?: Record<string, string | undefined>): boolean => (env ? env.NEXT_PUBLIC_SITE_MODE : process.env.NEXT_PUBLIC_SITE_MODE) === "paths" && hostConfig(env ?? process.env) === null;
+
+/** Where a signed-out member of staff is sent to sign in. */
+export const staffEntry = (env?: Record<string, string | undefined>): string => (pathMode(env) ? "/work" : "/");
+
+export type PathDecision = { action: "next" } | { action: "rewrite"; to: string };
+
+export function routeByPath(pathname: string): PathDecision {
+  if (pathname === "/") return { action: "rewrite", to: "/jobs" };
+  // "/work" itself is a real page (src/app/work/page.tsx); only what is under it is an alias.
+  if (pathname.startsWith("/work/")) return { action: "rewrite", to: pathname.slice(5) };
+  return { action: "next" };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hostConfig, isPublicPath, routeByHost, siteBase } from "./site-hosts";
+import { hostConfig, isPublicPath, pathMode, routeByHost, routeByPath, siteBase, staffEntry } from "./site-hosts";
 
 const cfg = hostConfig({ WORK_HOST: "work.acme.com", PUBLIC_HOST: "acme.com" });
 const tok = "a".repeat(43);
@@ -55,5 +55,26 @@ describe("links in emails", () => {
     expect(siteBase("public", env)).toBe("https://acme.com");
     expect(siteBase("work", env)).toBe("https://work.acme.com");
     expect(siteBase("public", { APP_URL: "http://localhost:3000/" })).toBe("http://localhost:3000");
+  });
+});
+
+describe("one address: / is public, /work is the office", () => {
+  it("is opt-in and never combined with two hosts", () => {
+    expect(pathMode({})).toBe(false);
+    expect(pathMode({ NEXT_PUBLIC_SITE_MODE: "paths" })).toBe(true);
+    expect(pathMode({ NEXT_PUBLIC_SITE_MODE: "paths", WORK_HOST: "work.acme.com", PUBLIC_HOST: "acme.com" })).toBe(false);
+  });
+  it("shows the jobs portal at the root and the office sign-in under /work", () => {
+    expect(routeByPath("/")).toEqual({ action: "rewrite", to: "/jobs" });
+    expect(routeByPath("/work")).toEqual({ action: "next" });
+    expect(routeByPath("/work/admin")).toEqual({ action: "rewrite", to: "/admin" });
+    expect(routeByPath("/work/dashboard")).toEqual({ action: "rewrite", to: "/dashboard" });
+  });
+  it("leaves everything else alone, and does not match look-alikes", () => {
+    for (const p of ["/jobs", "/dashboard", "/workbench", "/network", "/api/jobs/apply"]) expect(routeByPath(p), p).toEqual({ action: "next" });
+  });
+  it("sends signed-out staff to /work only in this mode", () => {
+    expect(staffEntry({})).toBe("/");
+    expect(staffEntry({ NEXT_PUBLIC_SITE_MODE: "paths" })).toBe("/work");
   });
 });

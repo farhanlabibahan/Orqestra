@@ -79,6 +79,7 @@ An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration
 | `APP_URL` | yes | `http://localhost:3000` in Compose | Public address of the app, used in links and emails. |
 | `WORK_HOST` | no | none | Where staff (Super Admin, Admin, Employee) work, for example `work.company.com` (add `:port` locally). Set it together with `PUBLIC_HOST`; set `APP_URL` to this address so invite and reset links point here. |
 | `PUBLIC_HOST` | no | none | Where everyone else goes, for example `company.com`. It serves only `/jobs` (browse, sign up, apply, AI interview) and candidate links; its home page opens `/jobs`, and any staff address is sent to `WORK_HOST`. Point both names at the same server. Locally use `work.localhost:3000` and `site.localhost:3000` (a bare `localhost` confuses Next's dev redirects). |
+| `NEXT_PUBLIC_SITE_MODE` | no | none | Set to `paths` for one address with two doors: `/` is the public jobs portal and `/work` is the office sign-in (`/work/<page>` also works). Staff pages keep their paths (`/dashboard`, `/hiring`); signed-out staff are sent to `/work`. Ignored when `WORK_HOST` and `PUBLIC_HOST` are set. Needs a rebuild or dev-server restart, because it is read at build time. |
 | `AI_PROVIDER` | no | `mock` | `mock`, `http`, `anthropic` or `ollama`. `mock` needs no network. |
 | `AI_SERVICE_URL` | with `http` | none | Address of the AI service. Leave unset, not empty, when unused. |
 | `AI_SERVICE_TOKEN` | with `anthropic` | none | Anthropic API key; optional bearer token for HTTP or Ollama services. |
