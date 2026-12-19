@@ -2,6 +2,7 @@
 // Rules are in rights-core.ts and src/lib/retention.ts; this file connects them to Prisma and storage.
 // Public functions need a signed-in Owner/Admin (data.manage) OR { system: true }, which only the cron route
 // and the candidate portal pass. The *Internal functions have no guard and are used inside this file only.
+import { Prisma } from "@prisma/client";
 import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { rolesFor } from "@/lib/roles";
@@ -173,6 +174,11 @@ function dbAnonymisationStore(reason: string): AnonymisationStore {
         await tx.scorecard.updateMany({ where: { id: { in: p.scorecardIds } }, data: { notes: null } });
         await tx.interview.updateMany({ where: { id: { in: p.interviewIds } }, data: { notes: null, meetingDetails: null } });
         await tx.offer.updateMany({ where: { id: { in: p.offerIds } }, data: { amount: null } });
+        // The /jobs account and the written AI interview are personal data too: remove them with the rest.
+        await tx.aiInterviewTurn.deleteMany({ where: { interview: { applicationId: { in: p.applicationIds } } } });
+        await tx.aiInterview.updateMany({ where: { applicationId: { in: p.applicationIds } }, data: { assessment: Prisma.DbNull } });
+        await tx.candidateSession.deleteMany({ where: { candidateId: p.candidateId } });
+        await tx.candidate.update({ where: { id: p.candidateId }, data: { passwordHash: null, emailVerifiedAt: null } });
         // Last: once the email is a placeholder the candidate counts as anonymised.
         await tx.candidate.update({ where: { id: p.candidateId }, data: p.candidate });
         return true;
