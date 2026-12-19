@@ -2,6 +2,7 @@ import { Building2, ChevronLeft, Clock, Home, MapPin, Sparkles } from "lucide-re
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { requireOffice } from "@/server/hiring/jobs-portal";
 import { JobApplyForm } from "@/components/jobs/JobApplyForm";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
 import { db } from "@/server/db";
@@ -15,6 +16,7 @@ const MODE: Record<string, { label: string; icon: typeof Home }> = { remote: { l
 
 export default async function JobPage({ params }: { params: Promise<{ jobId: string }> }) {
   await connection();
+  await requireOffice();
   const { jobId } = await params;
   const [job, me] = await Promise.all([getOpenJob(jobId), getCandidate()]);
   const back = <Link href="/jobs" className="inline-flex items-center gap-1 text-[14px] text-brand-strong underline-offset-4 hover:underline"><ChevronLeft size={15} aria-hidden />All roles</Link>;

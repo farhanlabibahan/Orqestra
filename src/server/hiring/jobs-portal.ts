@@ -1,5 +1,9 @@
 // Read side of the /jobs portal: the public job list, and a signed-in candidate's own applications.
+import { redirect } from "next/navigation";
+import { hostConfig, siteBase, staffEntry } from "@/lib/site-hosts";
+import { databaseUrl } from "@/server/database-config";
 import { db } from "@/server/db";
+import { getOrganisation } from "@/server/org/setup";
 import { plainStage, nextStep } from "./portal";
 import type { Stage } from "./stages";
 
@@ -51,4 +55,13 @@ export async function myApplications(candidateId: string): Promise<MyApplication
       interview: a.aiInterview ? { state: a.aiInterview.state, answered: a.aiInterview._count.turns, total: a.aiInterview.questionCount } : null,
     };
   });
+}
+
+/** The public pages need a configured office with a company. Until then, send the visitor to where staff set it up. */
+export async function requireOffice(): Promise<void> {
+  const entry = hostConfig() ? `${siteBase("work")}/` : staffEntry();
+  if (!databaseUrl()) redirect(entry);
+  let org: unknown = null;
+  try { org = await getOrganisation(); } catch { /* the database is not reachable: treated like "not ready" */ }
+  if (!org) redirect(entry);
 }

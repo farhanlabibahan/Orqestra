@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { requireOffice } from "@/server/hiring/jobs-portal";
 import { SetPasswordForm } from "@/components/jobs/AuthForms";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
 import { MIN_PASSWORD, checkLink } from "@/server/hiring/candidate-auth";
@@ -10,6 +11,7 @@ export const metadata: Metadata = { title: "Confirm email", robots: { index: fal
 
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ token?: string; next?: string }> }) {
   await connection();
+  await requireOffice();
   const sp = await searchParams;
   const token = typeof sp.token === "string" ? sp.token.slice(0, 200) : "";
   const ok = token ? (await checkLink(token)) === "ok" : false;

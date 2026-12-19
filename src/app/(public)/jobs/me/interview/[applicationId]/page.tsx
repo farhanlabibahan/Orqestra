@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { requireOffice } from "@/server/hiring/jobs-portal";
 import { InterviewChat } from "@/components/jobs/InterviewChat";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
 import { getCandidate } from "@/server/hiring/candidate-auth";
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: "Interview", robots: { index: false }
 
 export default async function InterviewPage({ params }: { params: Promise<{ applicationId: string }> }) {
   await connection();
+  await requireOffice();
   const { applicationId } = await params;
   const me = await getCandidate();
   if (!me) redirect(`/jobs/sign-in?next=${encodeURIComponent(`/jobs/me/interview/${applicationId}`)}`);
