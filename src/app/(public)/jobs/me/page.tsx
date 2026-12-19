@@ -2,6 +2,7 @@ import { CheckCircle2, MessageSquareText, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { requireOffice } from "@/server/hiring/jobs-portal";
 import { redirect } from "next/navigation";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
 import { getCandidate } from "@/server/hiring/candidate-auth";
@@ -13,6 +14,7 @@ const day = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/
 
 export default async function MyApplicationsPage() {
   await connection();
+  await requireOffice();
   const me = await getCandidate();
   if (!me) redirect("/jobs/sign-in?next=/jobs/me");
   const apps = await myApplications(me.id);

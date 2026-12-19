@@ -2,6 +2,7 @@ import { ArrowUpRight, Building2, Home, MapPin, Search, Sparkles } from "lucide-
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { requireOffice } from "@/server/hiring/jobs-portal";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
 import { WORK_MODES, searchJobs } from "@/server/hiring/jobs-portal";
 import { getOrganisation } from "@/server/org/setup";
@@ -13,6 +14,7 @@ const MODE: Record<string, { label: string; icon: typeof Home }> = { remote: { l
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<{ q?: string; mode?: string; dept?: string }> }) {
   await connection();
+  await requireOffice();
   const sp = await searchParams;
   const [org, { jobs, departments }] = await Promise.all([getOrganisation(), searchJobs({ q: sp.q, mode: sp.mode, department: sp.dept })]);
   const link = (over: Record<string, string | undefined>) => {

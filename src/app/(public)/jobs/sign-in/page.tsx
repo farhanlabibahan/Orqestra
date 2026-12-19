@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { requireOffice } from "@/server/hiring/jobs-portal";
 import { redirect } from "next/navigation";
 import { SignInForm } from "@/components/jobs/AuthForms";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
@@ -11,6 +12,7 @@ const safeNext = (v?: string) => (v && v.startsWith("/jobs") && !v.startsWith("/
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   await connection();
+  await requireOffice();
   const next = safeNext((await searchParams).next);
   if (await getCandidate()) redirect(next);
   return (

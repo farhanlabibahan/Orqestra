@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { ForgotForm } from "@/components/jobs/AuthForms";
+import { connection } from "next/server";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
+import { requireOffice } from "@/server/hiring/jobs-portal";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Forgot password" };
 
-export default function ForgotPage() {
+export default async function ForgotPage() {
+  await connection();
+  await requireOffice();
   return (
     <JobsFrame>
       <h1 className="font-display text-[34px] leading-[42px] text-ink">Choose a new password</h1>
