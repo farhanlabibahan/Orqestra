@@ -1,126 +1,106 @@
-import { ArrowRight, ArrowUpRight, Building2, FileUp, Home, Lock, MapPin, Mic, Search, Sparkles, UserCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, FileUp, Mic, Search, UserCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
-import { InterviewPreview } from "@/components/jobs/InterviewPreview";
-import { getCandidate } from "@/server/hiring/candidate-auth";
+import { interviewMinutes } from "@/lib/job-text";
 import { WORK_MODES, requireOffice, searchJobs } from "@/server/hiring/jobs-portal";
 
 export const instant = false;
-export const metadata: Metadata = { title: "Jobs" };
+export const metadata: Metadata = { title: "Opportunities" };
 
-const MODE: Record<string, { label: string; icon: typeof Home }> = { remote: { label: "Remote", icon: Home }, hybrid: { label: "Hybrid", icon: Building2 }, onsite: { label: "On-site", icon: MapPin } };
-const select = "h-12 min-w-0 border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-brand";
+const MODE: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site" };
+const date = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const STEPS = [
   { icon: FileUp, title: "Apply in a minute", text: "Create a profile, attach your résumé and tell us why this role." },
-  { icon: Mic, title: "Talk to our AI interviewer", text: "A short conversation, by voice or in writing, whenever suits you. No scheduling, no time pressure." },
-  { icon: UserCheck, title: "A person decides", text: "The AI never scores or rejects you. A real person on the team reads your answers and replies." },
+  { icon: Mic, title: "Talk to our AI interviewer", text: "A short conversation, by voice or in writing, whenever suits you. No scheduling." },
+  { icon: UserCheck, title: "A person decides", text: "The AI never scores or rejects you. Someone on the team reads your answers and replies." },
 ] as const;
+const sel = "h-11 w-full min-w-0 border border-line bg-white px-3 text-[15px] text-ink outline-none focus:border-brand";
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<{ q?: string; mode?: string; dept?: string }> }) {
   await connection();
   const site = await requireOffice();
   const sp = await searchParams;
   const filtered = Boolean(sp.q || sp.mode || sp.dept);
-  const [found, all, me] = await Promise.all([searchJobs({ q: sp.q, mode: sp.mode, department: sp.dept }), filtered ? searchJobs({}) : null, getCandidate()]);
+  const found = await searchJobs({ q: sp.q, mode: sp.mode, department: sp.dept });
   const { jobs } = found;
-  const { jobs: every, departments } = all ?? found;
-  const withInterview = every.filter((j) => j.aiInterview).length;
+  const departments = filtered ? (await searchJobs({})).departments : found.departments;
+  const active = [sp.mode, sp.dept].filter(Boolean).length;
 
   return (
     <JobsFrame flush>
-      <section className="relative isolate overflow-hidden border-b border-line">
-        <div aria-hidden className="jobs-wash" />
-        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:pb-24 lg:pt-20">
-          <div>
-            <p className="inline-flex items-center gap-2 bg-action px-3 py-1.5 text-[13px] font-medium text-on-action"><Sparkles size={14} aria-hidden />{every.length} open role{every.length === 1 ? "" : "s"}{withInterview > 0 ? " · AI interviews, day or night" : ""}</p>
-            <h1 className="mt-6 font-display text-[44px] leading-[1.06] text-ink sm:text-[56px] lg:text-[68px]">{site.headline}</h1>
-            <p className="mt-5 max-w-[56ch] text-[18px] leading-8 text-ink/85">{site.intro}</p>
-            <form action="/jobs#roles" className="mt-8 flex max-w-2xl flex-col gap-2 sm:flex-row">
-              <label className="flex min-w-0 flex-1 items-center gap-2 border border-line bg-surface px-3 shadow-float focus-within:border-brand">
-                <Search size={18} aria-hidden className="shrink-0 text-muted" />
-                <input name="q" defaultValue={sp.q ?? ""} aria-label="Search roles" placeholder="Search by role, skill or team" className="h-14 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-muted" />
-              </label>
-              <button type="submit" className="inline-flex h-14 items-center justify-center gap-2 bg-action px-7 text-[16px] font-medium text-on-action transition-colors duration-fast hover:bg-action-hover">Find roles<ArrowRight size={18} aria-hidden /></button>
-            </form>
-            <p className="mt-5 flex items-center gap-2 text-[14px] text-muted"><Lock size={14} aria-hidden />Talk or type. Voice is processed on your device, and recordings are never uploaded.</p>
-          </div>
-          <InterviewPreview />
+      <section className="relative">
+        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pb-12 pt-14 text-center sm:pt-20">
+          <Link href="/#how" className="inline-flex items-center gap-1.5 bg-[#f1f1f8] px-5 py-2 text-[15px] text-ink/80 transition-colors duration-fast hover:bg-[#e8e8f3]" style={{ borderRadius: 999 }}>AI interviews, day or night<ArrowUpRight size={14} aria-hidden className="text-brand-strong" /></Link>
+          <h1 className="mt-8 text-[44px] font-medium leading-[1.05] tracking-[-0.02em] text-ink sm:text-[56px]">{site.headline}</h1>
+          <p className="mt-5 max-w-[46ch] text-[19px] leading-8 text-ink/70">{site.intro}</p>
         </div>
+
+        <form action="/jobs" className="relative z-20 mx-auto -mb-2 max-w-3xl px-5">
+          <div className="pub-search">
+            <div className="relative flex items-center bg-white" style={{ borderRadius: 16 }}>
+              <button type="submit" aria-label="Search" className="grid h-16 w-14 shrink-0 place-items-center text-muted hover:text-ink"><Search size={20} aria-hidden /></button>
+              <input name="q" defaultValue={sp.q ?? ""} aria-label="Search by role" placeholder="Search by role" className="h-16 min-w-0 flex-1 bg-transparent text-[18px] text-ink outline-none placeholder:text-muted" style={{ borderRadius: 0 }} />
+              <span aria-hidden className="h-8 w-px bg-ink/80" />
+              <details className="group" open={active > 0}>
+                <summary className="flex h-16 cursor-pointer list-none items-center gap-2 px-6 text-[17px] text-ink [&::-webkit-details-marker]:hidden">Filter{active > 0 ? <span className="grid size-5 place-items-center bg-action text-[12px] text-on-action" style={{ borderRadius: 999 }}>{active}</span> : null}<ChevronDown size={16} aria-hidden className="transition-transform duration-fast group-open:rotate-180" /></summary>
+                <div className="absolute right-0 top-[72px] z-30 w-full max-w-sm space-y-3 border border-line bg-white p-5 text-left shadow-float sm:w-80" style={{ borderRadius: 16 }}>
+                  <label className="block text-[14px] text-muted">Work style<select name="mode" defaultValue={sp.mode ?? ""} className={`${sel} mt-1.5`}><option value="">Any</option>{WORK_MODES.map((m) => <option key={m} value={m}>{MODE[m]}</option>)}</select></label>
+                  {departments.length > 0 ? <label className="block text-[14px] text-muted">Team<select name="dept" defaultValue={sp.dept ?? ""} className={`${sel} mt-1.5`}><option value="">All teams</option>{departments.map((d) => <option key={d} value={d}>{d}</option>)}</select></label> : null}
+                  <div className="flex items-center gap-3 pt-1"><button type="submit" className="h-11 flex-1 bg-action text-[15px] font-medium text-on-action hover:bg-action-hover">Apply filters</button>{filtered ? <Link href="/jobs" className="text-[14px] text-ink underline underline-offset-4">Clear</Link> : null}</div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </form>
       </section>
 
-      <section id="how" aria-labelledby="how-h" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
-        <h2 id="how-h" className="font-display text-[34px] leading-10 text-ink">How hiring works here</h2>
-        <ol className="mt-8 grid gap-x-10 gap-y-8 border-t border-line pt-8 md:grid-cols-3">
+      <section id="roles" aria-label="Open roles" className="mx-auto max-w-[1180px] scroll-mt-6 px-5 pb-10 pt-16">
+        <p className="mb-6 text-[15px] text-muted" aria-live="polite">{jobs.length} open role{jobs.length === 1 ? "" : "s"}{filtered ? " match" : ""}</p>
+        {jobs.length === 0 ? (
+          <p className="border border-line p-12 text-center text-[17px] text-muted">No roles match. Try a different search, or check back soon.</p>
+        ) : (
+          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {jobs.map((j) => (
+              <li key={j.id}>
+                <Link href={`/jobs/${j.id}`} className="group flex h-full min-h-[270px] flex-col border border-line bg-white p-6 transition-shadow duration-base hover:shadow-float" style={{ borderRadius: 20 }}>
+                  <span className="text-[15px] text-muted">{date(j.postedAt)}</span>
+                  <span className="mt-1.5 block text-[22px] font-medium leading-7 tracking-[-0.01em] text-ink">{j.title}</span>
+                  <span className="mt-5 text-[15px] text-muted">About the role</span>
+                  <span className="mt-2 flex flex-wrap gap-2">
+                    {[j.department, MODE[j.workMode] ?? "On-site", j.aiInterview ? "AI interview" : null].flatMap((t) => (t ? [t] : [])).map((t) => <span key={t} className="bg-tint px-3 py-1.5 text-[14px] text-ink" style={{ borderRadius: 8 }}>{t}</span>)}
+                  </span>
+                  <span className="mt-auto flex items-end justify-between gap-4 pt-8">
+                    <span className="text-[15px] text-ink/80">{j.aiInterview ? `Interview ~${interviewMinutes(5)} min` : "Apply with your résumé"}</span>
+                    <span className="grid size-11 shrink-0 place-items-center border border-line text-ink transition-colors duration-fast group-hover:border-ink group-hover:bg-ink group-hover:text-white" style={{ borderRadius: 12 }}><ArrowRight size={18} aria-hidden /></span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section id="how" aria-labelledby="how-h" className="mx-auto max-w-[1180px] scroll-mt-6 px-5 py-20">
+        <h2 id="how-h" className="text-center text-[36px] font-medium tracking-[-0.02em] text-ink">How hiring works here</h2>
+        <ol className="mt-12 grid gap-10 md:grid-cols-3">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="relative">
-              <span className="grid size-11 place-items-center bg-tint text-brand-strong"><s.icon size={22} strokeWidth={1.6} aria-hidden /></span>
-              <h3 className="mt-4 font-display text-[22px] leading-7 text-ink"><span className="mr-2 text-muted">{i + 1}.</span>{s.title}</h3>
-              <p className="mt-2 text-[15px] leading-7 text-ink/85">{s.text}</p>
+            <li key={s.title} className="text-center">
+              <span className="mx-auto grid size-14 place-items-center bg-tint text-ink" style={{ borderRadius: 16 }}><s.icon size={24} strokeWidth={1.5} aria-hidden /></span>
+              <h3 className="mt-5 text-[21px] font-medium text-ink"><span className="mr-2 text-muted">{i + 1}.</span>{s.title}</h3>
+              <p className="mx-auto mt-2 max-w-[32ch] text-[16px] leading-7 text-ink/70">{s.text}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section id="roles" aria-labelledby="roles-h" className="scroll-mt-20 border-t border-line bg-surface/50">
-        <div className="mx-auto max-w-6xl px-5 py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 id="roles-h" className="font-display text-[34px] leading-10 text-ink">Open roles</h2>
-            <form action="/jobs#roles" className="flex flex-wrap items-center gap-2">
-              {sp.q ? <input type="hidden" name="q" value={sp.q} /> : null}
-              <select name="mode" defaultValue={sp.mode ?? ""} aria-label="Work style" className={select}><option value="">Any work style</option>{WORK_MODES.map((m) => <option key={m} value={m}>{MODE[m].label}</option>)}</select>
-              {departments.length > 0 ? <select name="dept" defaultValue={sp.dept ?? ""} aria-label="Team" className={select}><option value="">All teams</option>{departments.map((d) => <option key={d} value={d}>{d}</option>)}</select> : null}
-              <button type="submit" className="h-12 border border-line bg-surface px-5 text-[15px] text-ink hover:bg-tint">Filter</button>
-              {filtered ? <Link href="/jobs#roles" className="px-2 text-[14px] text-brand-strong underline underline-offset-4">Clear</Link> : null}
-            </form>
-          </div>
-          <p className="mt-3 text-[14px] text-muted" aria-live="polite">{jobs.length} role{jobs.length === 1 ? "" : "s"}{filtered ? " match" : ""}</p>
-          {jobs.length === 0 ? (
-            <p className="mt-6 border border-line bg-surface p-10 text-center text-[16px] text-muted">No roles match. Try a different search, or check back soon.</p>
-          ) : (
-            <ul className="mt-6 border-t border-line">
-              {jobs.map((j) => {
-                const Mode = MODE[j.workMode] ?? MODE.onsite;
-                return (
-                  <li key={j.id} className="border-b border-line">
-                    <Link href={`/jobs/${j.id}`} className="group relative grid items-center gap-x-8 gap-y-2 px-4 py-7 transition-colors duration-fast hover:bg-tint/70 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto]">
-                      <span aria-hidden className="absolute inset-y-0 left-0 w-1 origin-top scale-y-0 bg-brand transition-transform duration-base group-hover:scale-y-100" />
-                      <span>
-                        <span className="block font-display text-[26px] leading-8 text-ink">{j.title}</span>
-                        <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-muted">
-                          {j.department ? <span className="inline-flex items-center gap-1.5"><Building2 size={14} aria-hidden />{j.department}</span> : null}
-                          <span className="inline-flex items-center gap-1.5"><Mode.icon size={14} aria-hidden />{Mode.label}</span>
-                          {j.aiInterview ? <span className="inline-flex items-center gap-1.5 text-brand-strong"><Sparkles size={14} aria-hidden />AI interview</span> : null}
-                        </span>
-                      </span>
-                      <span className="text-[15px] leading-7 text-ink/85">{j.blurb}</span>
-                      <span className="inline-flex items-center gap-1.5 text-[15px] font-medium text-brand-strong">View role<ArrowUpRight size={18} aria-hidden className="transition-transform duration-fast group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      </section>
-
       {site.about ? (
-        <section aria-labelledby="about-h" className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-[minmax(0,0.4fr)_minmax(0,1fr)]">
-          <h2 id="about-h" className="font-display text-[34px] leading-10 text-ink">About {site.company}</h2>
-          <p className="whitespace-pre-line text-[18px] leading-8 text-ink/90">{site.about}</p>
+        <section id="about" aria-labelledby="about-h" className="mx-auto max-w-3xl scroll-mt-6 px-5 pb-20 text-center">
+          <h2 id="about-h" className="text-[36px] font-medium tracking-[-0.02em] text-ink">About {site.company}</h2>
+          <p className="mt-5 whitespace-pre-line text-[19px] leading-8 text-ink/75">{site.about}</p>
         </section>
       ) : null}
-
-      {me ? null : (
-        <section className="relative isolate overflow-hidden bg-brand-panel text-white">
-          <div aria-hidden className="absolute inset-0 -z-10 opacity-40 [background:radial-gradient(40%_80%_at_85%_20%,#8fd6e2,transparent_70%)]" />
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 py-14">
-            <div><h2 className="font-display text-[34px] leading-10">Ready when you are</h2><p className="mt-2 text-[17px] text-white/85">One profile, every role. Apply once and talk to the interviewer whenever suits you.</p></div>
-            <Link href="/jobs/sign-up" className="inline-flex h-14 items-center gap-2 bg-white px-8 text-[16px] font-medium text-brand-strong transition-colors duration-fast hover:bg-tint">Create your profile<ArrowRight size={18} aria-hidden /></Link>
-          </div>
-        </section>
-      )}
     </JobsFrame>
   );
 }

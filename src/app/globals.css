@@ -319,13 +319,16 @@ main:has([data-fullbleed]) [data-page-width] { max-width: none; height: 100%; }
 main:has([data-fullbleed]) .page-transition, main:has([data-fullbleed]) [data-page-width] > [data-fullbleed] { height: 100%; }
 
 /* ---- Jobs site: drifting wash, interview orb ---- */
-.jobs-wash { position: absolute; inset: -20%; pointer-events: none; z-index: 0;
+.jobs-wash { position: absolute; left: 50%; top: -200px; width: min(1900px, 220vw); height: 640px; translate: -50% 0; pointer-events: none; z-index: 0; filter: blur(40px);
   background:
-    radial-gradient(40% 45% at 18% 22%, rgb(25 181 209 / 0.38), transparent 70%),
-    radial-gradient(38% 42% at 82% 30%, rgb(143 214 226 / 0.55), transparent 70%),
-    radial-gradient(45% 50% at 55% 90%, rgb(10 127 152 / 0.18), transparent 70%);
-  animation: jobs-drift 22s ease-in-out infinite alternate; }
-@keyframes jobs-drift { from { transform: translate3d(-2%, -1%, 0) scale(1); } to { transform: translate3d(3%, 2%, 0) scale(1.08); } }
+    radial-gradient(17% 40% at 50% 30%, rgb(244 168 196 / 0.75), transparent 100%),
+    radial-gradient(15% 38% at 58% 38%, rgb(176 150 244 / 0.65), transparent 100%),
+    radial-gradient(15% 36% at 42% 36%, rgb(255 205 160 / 0.7), transparent 100%),
+    radial-gradient(18% 36% at 68% 28%, rgb(150 196 250 / 0.55), transparent 100%),
+    radial-gradient(18% 36% at 32% 26%, rgb(160 205 245 / 0.5), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%); mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  animation: jobs-drift 18s ease-in-out infinite alternate; }
+@keyframes jobs-drift { from { transform: translate3d(-2%, 0, 0) scale(1); } to { transform: translate3d(2%, 3%, 0) scale(1.06); } }
 
 .iv-orb { position: relative; display: grid; place-items: center; width: 132px; height: 132px; color: #fff; --level: 0; }
 .iv-orb > svg { position: relative; z-index: 3; }
@@ -350,3 +353,27 @@ main:has([data-fullbleed]) .page-transition, main:has([data-fullbleed]) [data-pa
 @media (prefers-reduced-motion: reduce) {
   .jobs-wash, .iv-orb::before, .iv-orb > span, .wave-bars i { animation: none !important; }
 }
+
+/* ---- The public jobs site is its own product look: white, Outfit, soft rounded corners. The office keeps its own. ---- */
+.pub {
+  --font-sans: "Outfit Variable", Outfit, Arial, sans-serif; --font-display: var(--font-sans);
+  --color-bg: #ffffff; --color-surface: #ffffff; --color-tint: #f4f4f9; --color-chip: #eeeef6; --color-line: #e8e8f0;
+  --color-ink: #121212; --color-muted: #6a6a7a; --color-action: #121212; --color-action-hover: #34343c; --color-on-action: #ffffff;
+  --color-brand: #8a7cf5; --color-brand-strong: #4d3fc4; --color-brand-panel: #121212;
+  --radius-control: 12px; --radius-icon: 12px; --radius-card: 20px; --radius-frame: 20px;
+  --shadow-float: 0 12px 40px rgb(80 70 140 / 0.10);
+  background: #fff; color: var(--color-ink); font-family: var(--font-sans);
+}
+@layer base {
+  .pub :where([class*="border-line"]:not([class*="border-t"]):not([class*="border-b"]):not(details)) { border-radius: 16px; }
+  .pub :where([class*="bg-action"], [class*="bg-tint"], [class*="bg-surface"], [class*="bg-white"]) { border-radius: 12px; }
+  .pub :where(details[class*="border-line"]) { border-radius: 16px; }
+  .pub :where(.font-display) { font-weight: 500; letter-spacing: -0.015em; }
+  .pub :where(textarea, input:not([type="checkbox"]):not([type="radio"]), select) { border-radius: 12px; }
+}
+.pub .iv-orb::before, .pub .iv-orb > span { border-radius: 50%; }
+.pub .iv-orb::before { background: linear-gradient(145deg, #a99bff, #5b4bd6); box-shadow: 0 10px 34px rgb(91 75 214 / 0.35); }
+.pub .iv-orb > span { border-color: #8a7cf5; }
+.pub-search { background: linear-gradient(90deg, #f6c3d2, #c7b6f6, #b4d3f6, #f6d9b4); padding: 6px; border-radius: 22px; box-shadow: 0 14px 40px rgb(120 100 200 / 0.14); }
+.pub-mark { padding: 0 2rem; text-align: left; font-weight: 700; letter-spacing: -0.04em; line-height: .8; white-space: nowrap; pointer-events: none; user-select: none;
+  background: linear-gradient(180deg, rgb(201 196 244 / 0.0), rgb(176 170 238 / 0.55)); -webkit-background-clip: text; background-clip: text; color: transparent; }

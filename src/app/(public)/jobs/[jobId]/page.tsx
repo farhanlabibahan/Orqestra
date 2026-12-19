@@ -39,8 +39,7 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
 
   return (
     <JobsFrame flush>
-      <section className="relative isolate overflow-hidden border-b border-line">
-        <div aria-hidden className="jobs-wash opacity-80" />
+      <section className="relative">
         <div className="relative z-10 mx-auto max-w-6xl px-5 pb-12 pt-8">
           {back}
           <h1 className="mt-6 max-w-[22ch] font-display text-[40px] leading-[1.08] text-ink sm:text-[54px]">{job.title}</h1>
