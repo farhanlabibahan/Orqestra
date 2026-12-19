@@ -143,7 +143,6 @@ export function InterviewRoom({ applicationId, state, turns, total, answered, ne
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
       <aside aria-label="Interviewer" className="relative overflow-hidden border border-line bg-surface/90 p-8 text-center lg:sticky lg:top-24">
-        <div aria-hidden className="jobs-wash opacity-70" />
         <div className="relative">
           <div className="iv-orb mx-auto" data-state={orb} style={{ "--level": level } as React.CSSProperties}><span /><span /><span /><AudioLines size={34} strokeWidth={1.5} /></div>
           <p className="mt-6 font-display text-[22px] text-ink">Orqestra interviewer</p>
