@@ -40,7 +40,7 @@ export async function saveAiAction(_prev: AiFormState, form: FormData): Promise<
   if (!check.ok) return { error: check.error };
   const v = fromForm(form);
   if (!v.ok) return v.error;
-  saveAiSettings(v.value);
+  await saveAiSettings(v.value);
   const actor = await requireRole(...rolesFor("data.manage"));
   await emit(actor.id, "settings.updated", "Settings", "ai", { ai: true, provider: v.value.provider });
   revalidatePath("/settings");
@@ -51,7 +51,7 @@ export async function resetAiAction(_prev: AiFormState, form: FormData): Promise
   if (!(await admin())) return { error: "Only a Super Admin can change the AI connection." };
   const check = await confirmPassword(form.get("password"));
   if (!check.ok) return { error: check.error };
-  clearAiSettings();
+  await clearAiSettings();
   const actor = await requireRole(...rolesFor("data.manage"));
   await emit(actor.id, "settings.updated", "Settings", "ai", { ai: "reset" });
   revalidatePath("/settings");

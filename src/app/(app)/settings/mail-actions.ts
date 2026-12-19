@@ -21,12 +21,12 @@ export async function saveMailAction(_prev: MailFormState, form: FormData): Prom
     const mode = form.get("mode") === "smtp" ? "smtp" : "outbox";
     const from = String(form.get("from") ?? "").trim() || undefined;
     if (mode === "outbox") {
-      saveMailSettings({ mode, from });
+      await saveMailSettings({ mode, from });
     } else {
       const port = Number(form.get("port"));
       const typedPass = String(form.get("smtpPassword") ?? "");
       const user = String(form.get("smtpUser") ?? "").trim() || undefined;
-      saveMailSettings({
+      await saveMailSettings({
         mode, from,
         smtp: { host: String(form.get("host") ?? ""), port, secure: form.get("secure") === "on", user, pass: user ? (typedPass || old.smtp?.pass) : undefined },
       });

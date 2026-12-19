@@ -98,7 +98,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       {platform && tab === "mail" ? <Card>
         <h2 className="mb-3 text-[17px] font-semibold text-ink">Mail server</h2>
-        <MailServerForm settings={publicMailSettings()} envOverride={Boolean(process.env.SMTP_URL)} outbox={listOutbox(20)} />
+        <MailServerForm settings={publicMailSettings()} envOverride={Boolean(process.env.SMTP_URL)} outbox={await listOutbox(20)} />
       </Card> : null}
 
       {platform && tab === "ftp" ? <Card>

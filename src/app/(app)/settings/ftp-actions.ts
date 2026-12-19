@@ -21,7 +21,7 @@ export async function saveFtpAction(_prev: FtpFormState, form: FormData): Promis
     const user = String(form.get("user") ?? "").trim() || undefined;
     const typed = String(form.get("ftpPassword") ?? "");
     const secure = ["explicit", "implicit"].includes(String(form.get("secure"))) ? (String(form.get("secure")) as "explicit" | "implicit") : "no";
-    saveFtpSettings({
+    await saveFtpSettings({
       host: String(form.get("host") ?? ""), port: Number(form.get("port")), user,
       pass: user ? (typed || old?.pass) : undefined, folder: String(form.get("folder") ?? "/") || "/", secure,
     });

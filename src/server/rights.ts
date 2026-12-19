@@ -3,14 +3,13 @@
 // Public functions need a signed-in Owner/Admin (data.manage) OR { system: true }, which only the cron route
 // and the candidate portal pass. The *Internal functions have no guard and are used inside this file only.
 import { Prisma } from "@prisma/client";
-import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { rolesFor } from "@/lib/roles";
 import { decideRetention, isAnonymisedEmail, RETENTION_MONTHS, type DueReason, type RetentionApplication } from "@/lib/retention";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
-import { storageRoot } from "@/server/storage";
+import { delBlob } from "@/server/blobstore";
 import { purgeExpiredExitCases } from "@/server/hr/exit-retention";
 import {
   anonymiseWithStore, buildExportBundle, FileDeletionPending, runRetentionWithStore,
@@ -33,11 +32,7 @@ async function actor(options?: RightsOptions): Promise<string | null> {
 async function deleteStoredFile(key: string): Promise<void> {
   const safe = path.normalize(key);
   if (path.isAbsolute(safe) || safe.startsWith("..")) throw new Error("Invalid pending file key");
-  try {
-    await unlink(path.join(/* turbopackIgnore: true */ storageRoot(), safe));
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-  }
+  await delBlob(safe); // a file that is already gone is not an error
 }
 
 async function deletePendingFiles(candidateId: string): Promise<number> {

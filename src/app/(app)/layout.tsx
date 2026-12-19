@@ -12,7 +12,7 @@ import { tasksWaitingCount } from "@/server/work-tasks";
 import { asLocale } from "@/lib/i18n";
 import { roleTheme } from "@/lib/role-entry";
 import { getOrganisation, isSetupComplete } from "@/server/org/setup";
-import { staffEntry } from "@/lib/site-hosts";
+import { setupPath, staffEntry } from "@/lib/site-hosts";
 
 // Signed-in shell (design.md 6). Full window: no outer margin, no rounded frame,
 // so the app fills the desktop window edge to edge. Before the company is set up,
@@ -23,7 +23,7 @@ export const instant = false;
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await connection();
   const user = await getSignedInUser();
-  if (!user) redirect((await isSetupComplete()) ? staffEntry() : "/setup");
+  if (!user) redirect((await isSetupComplete()) ? staffEntry() : setupPath());
   const org = await getOrganisation(user.workspace);
   if (!org) redirect("/setup");
 

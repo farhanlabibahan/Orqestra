@@ -5,6 +5,7 @@ import { db } from "@/server/db";
 import { aiEnvironment, SetupConnectionsSchema } from "@/lib/setup-connections";
 import { ZodError } from "zod";
 import { aiSettingsEnv } from "@/server/ai-settings";
+import { primeSettings } from "@/server/blobstore";
 import { DEFAULT_DAILY_CAP, DEFAULT_TIMEZONE, dbStore, hashInput, startOfLocalDay, type AiStore } from "./log";
 import { PROMPTS } from "./prompts";
 import { providerFor, providerName } from "./providers";
@@ -141,6 +142,7 @@ export async function isOverDailyCap(store: AiStore = dbStore, now: () => number
 
 /** The environment AI calls use: the server settings, overridden by the AI service chosen at setup. */
 async function effectiveEnv(env: Env = process.env): Promise<Env> {
+  await primeSettings();
   const fromSettings = aiSettingsEnv(env); // a Super Admin's saved AI connection wins
   if (fromSettings) return fromSettings;
   const saved = await db.organisation.findFirst({ select: { aiConnection: true } });
