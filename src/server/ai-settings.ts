@@ -53,12 +53,15 @@ export function publicAiSettings(s: AiSettings | null = readAiSettings()) {
   return s ? { provider: s.provider, url: s.url, model: s.model, embeddingUrl: s.embeddingUrl, embeddingModel: s.embeddingModel, timeoutMs: s.timeoutMs, maxTokens: s.maxTokens, hasToken: Boolean(s.token), hasEmbeddingToken: Boolean(s.embeddingToken) } : null;
 }
 
+/** "http://localhost:11434/" and ".../v1" both mean the API base: always give the providers the /v1 form. */
+export const serviceUrl = (value: string): string | undefined => modelBase(value)?.href.replace(/\/+$/, "") || undefined;
+
 /** The environment AI calls should use when a Super Admin has saved settings; null otherwise. */
 export function aiSettingsEnv(env: Record<string, string | undefined>, s: AiSettings | null = readAiSettings()): Record<string, string | undefined> | null {
   if (!s) return null;
   if (s.provider === "mock") return { ...env, AI_PROVIDER: "mock" };
   return {
-    ...env, AI_PROVIDER: s.provider, AI_SERVICE_URL: s.url || undefined, AI_SERVICE_TOKEN: s.token || undefined,
+    ...env, AI_PROVIDER: s.provider, AI_SERVICE_URL: serviceUrl(s.url), AI_SERVICE_TOKEN: s.token || undefined,
     AI_MODEL_COMPILE: s.model, AI_MODEL_EVALUATE: s.model, AI_MODEL_CRITERIA: s.model,
     AI_TIMEOUT_MS: String(s.timeoutMs), AI_MAX_TOKENS: String(s.maxTokens),
   };
