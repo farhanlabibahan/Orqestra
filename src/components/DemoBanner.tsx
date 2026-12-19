@@ -1,15 +1,20 @@
 import { FlaskConical } from "lucide-react";
-import Link from "next/link";
 import { demoSite } from "@/lib/demo-site";
 
-/** A thin strip on every page of the public demo, so nobody mistakes sample data for a real company. */
+const WHO = [["SUPER_ADMIN", "Super Admin"], ["ADMIN", "HR Admin"], ["EMPLOYEE", "Employee"], ["CANDIDATE", "Candidate"]] as const;
+
+/** A thin strip on every page of the public demo: says it is sample data, and switches who you are with one click. */
 export function DemoBanner({ other }: { other: { href: string; label: string } }) {
   if (!demoSite()) return null;
   return (
-    <div role="note" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-b border-line bg-tint px-4 py-2 text-[13px] text-ink">
+    <div role="note" className="relative z-40 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 border-b border-line bg-[#f4f4f9] px-4 py-2 text-[13px] text-ink">
       <span className="inline-flex items-center gap-1.5 font-medium"><FlaskConical size={14} aria-hidden className="text-brand-strong" />Orqestra demo</span>
-      <span className="text-muted">Sample data. Change anything: it resets every day. Server settings are locked.</span>
-      <Link href={other.href} className="text-brand-strong underline underline-offset-4">{other.label}</Link>
+      <span className="text-muted">Sample data, resets daily.</span>
+      <nav aria-label="Switch demo user" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-muted">View as</span>
+        {WHO.map(([key, label]) => <a key={key} href={`/api/demo/enter?as=${key}`} className="font-medium text-brand-strong underline underline-offset-4">{label}</a>)}
+      </nav>
+      <a href={other.href} className="text-muted underline underline-offset-4 hover:text-ink">{other.label}</a>
     </div>
   );
 }
