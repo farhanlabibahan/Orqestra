@@ -1,4 +1,5 @@
 "use server";
+import { demoLock } from "@/lib/demo-site";
 // Super Admin: edit, test and reset the AI connection. Saving needs the person's password.
 import { revalidatePath } from "next/cache";
 import { rolesFor } from "@/lib/roles";
@@ -35,6 +36,7 @@ async function admin(): Promise<boolean> {
 }
 
 export async function saveAiAction(_prev: AiFormState, form: FormData): Promise<AiFormState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   if (!(await admin())) return { error: "Only a Super Admin can change the AI connection." };
   const check = await confirmPassword(form.get("password"));
   if (!check.ok) return { error: check.error };
@@ -48,6 +50,7 @@ export async function saveAiAction(_prev: AiFormState, form: FormData): Promise<
 }
 
 export async function resetAiAction(_prev: AiFormState, form: FormData): Promise<AiFormState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   if (!(await admin())) return { error: "Only a Super Admin can change the AI connection." };
   const check = await confirmPassword(form.get("password"));
   if (!check.ok) return { error: check.error };
@@ -60,6 +63,7 @@ export async function resetAiAction(_prev: AiFormState, form: FormData): Promise
 
 /** Tests the values in the form, saved or not, so a Super Admin can check before saving. */
 export async function testAiAction(kind: "models" | "chat" | "embedding", form: FormData): Promise<AiFormState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   if (!(await admin())) return { error: "Only a Super Admin can test the AI connection." };
   const actor = await requireRole(...rolesFor("data.manage"));
   if (!heavyActionThrottle.hit(`ai-test:${actor.id}`).allowed) return { error: "Too many tests. Wait a moment and try again." };

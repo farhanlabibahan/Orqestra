@@ -6,6 +6,6 @@
   "regions": ["sin1"],
   "crons": [
     { "path": "/api/cron/agents", "schedule": "0 3 * * *" },
-    { "path": "/api/cron/retention", "schedule": "30 3 * * *" }
+    { "path": "/api/cron/demo-reset", "schedule": "30 2 * * *" }
   ]
 }

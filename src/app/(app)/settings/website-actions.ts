@@ -1,4 +1,5 @@
 "use server";
+import { demoLock } from "@/lib/demo-site";
 import { revalidatePath } from "next/cache";
 import { Forbidden } from "@/server/guard";
 import { setWebsiteActive, updateWebsiteContent, WebsiteError } from "@/server/org/website";
@@ -8,6 +9,7 @@ export type WebsiteState = { error?: string; ok?: string };
 function refresh() { revalidatePath("/", "layout"); }
 
 export async function toggleWebsiteAction(active: boolean): Promise<WebsiteState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try { await setWebsiteActive(active); refresh(); return { ok: active ? "The website is live." : "The website is switched off." }; }
   catch (e) {
     if (e instanceof Forbidden) return { error: "Only a Super Admin can change the website." };

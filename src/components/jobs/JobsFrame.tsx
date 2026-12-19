@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { signOutAction } from "@/app/(public)/jobs/actions";
 import { hostConfig, pathMode, staffEntry } from "@/lib/site-hosts";
 import { siteBase } from "@/lib/site-hosts";
+import { DemoBanner } from "@/components/DemoBanner";
 import { getCandidate } from "@/server/hiring/candidate-auth";
 import { getOrganisation } from "@/server/org/setup";
 import { getWebsite } from "@/server/org/website";
@@ -14,6 +15,7 @@ export async function JobsFrame({ children, wide = false, medium = false, closed
   const name = org?.name ?? "Orqestra";
   return (
     <div className="min-h-dvh bg-bg">
+      <DemoBanner other={{ href: staffEntry(), label: "Open the office side" }} />
       <header className="sticky top-0 z-20 border-b border-line bg-surface/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5">
           <Link href="/jobs" className="flex items-center gap-3">
