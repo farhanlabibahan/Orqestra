@@ -40,7 +40,17 @@ export async function signedIn(browser: Browser, email: string): Promise<{ ctx: 
 
 export async function text(page: Page, path: string): Promise<string> {
   await page.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
+  await page.locator('main [role="status"][aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 60_000 });
   return page.locator("body").innerText();
+}
+
+/** Fill the two sections of the current job criteria editor. */
+export async function fillCriteria(page: Page, labels: string[]): Promise<void> {
+  const section = page.getByRole("region", { name: "Other criteria" });
+  for (let i = 0; i < labels.length; i++) {
+    if (i > 0) await section.getByRole("button", { name: "Add other criterion" }).click();
+    await section.getByLabel(`Other criteria: criterion ${i + 1}`).fill(labels[i]);
+  }
 }
 
 /** A Sunday at least `daysAhead` days from now (Sunday to Thursday are working days in the default policy). */

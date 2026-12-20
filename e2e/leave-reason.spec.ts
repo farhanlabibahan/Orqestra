@@ -7,8 +7,11 @@ const REASON = "Private medical appointment 7391";
 
 describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
   let browser: Browser;
-  // 60+ days ahead never lands on the Sunday roles.spec books (futureSunday(40)), so the two requests cannot overlap.
-  const start = futureSunday(60);
+  // Select a workday that is neither a seeded holiday nor the other browser test's date.
+  let start = futureSunday(60);
+  while (["2026-12-16", "2026-12-25", "2027-02-21", futureSunday(40)].includes(start)) {
+    start = new Date(Date.parse(`${start}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  }
   beforeAll(async () => { browser = await launch(); });
   afterAll(async () => { await browser?.close(); });
 
@@ -20,7 +23,7 @@ describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
     await page.fill("#reason", REASON);
     await page.getByRole("button", { name: "Request leave" }).click();
     await page.getByText(/Sent to HR/).waitFor({ timeout: 30_000 });
-    expect(await text(page, "/leave")).toContain("Waiting");
+    await page.getByText("Waiting", { exact: true }).first().waitFor();
     await ctx.close();
   });
 
@@ -53,7 +56,8 @@ describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
     await ctx.close();
 
     const after = await signedIn(browser, USERS.engineer);
-    expect(await text(after.page, "/leave")).toContain("Approved");
+    await after.page.goto(`${BASE}/portal/leave`);
+    await after.page.getByText("Approved", { exact: true }).first().waitFor();
     await after.ctx.close();
   });
 

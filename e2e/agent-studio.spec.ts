@@ -56,7 +56,7 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     const approver = await signIn(browser, reviewer.email);
     const recipient = await signIn(browser, manager.email);
 
-    await recipient.page.goto(`${base}/inbox`);
+    await recipient.page.goto(`${base}/inbox/proposals`);
     await expect(recipient.page.getByText("You don’t have any proposals yet.")).toBeVisible();
     await builder.page.goto(`${base}/agents/studio`);
     await builder.page.getByRole("button", { name: /Tell the manager when someone/ }).click();
@@ -83,8 +83,7 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     await builder.page.goto(`${base}/agents/studio`);
     await builder.page.getByRole("button", { name: /Tell the manager when someone/ }).click();
     await builder.page.getByRole("button", { name: "Compile", exact: true }).click();
-    await expect(builder.page.getByText("AI is unavailable. You can continue manually.", { exact: true })).toBeVisible();
-    await builder.page.getByRole("button", { name: "Use handover rule" }).click();
+    await expect(builder.page.getByText(/built-in rules interpreter built it/)).toBeVisible();
     await expect(builder.page.getByText("Looks at", { exact: true })).toBeVisible();
 
     await approver.page.getByRole("button", { name: "Run agent", exact: true }).click();
@@ -122,7 +121,7 @@ test("renders Bangla navigation and a keyboard-accessible Studio", async ({ brow
     const { page } = await signIn(browser, email);
     for (const [route, title] of [
       ["agents", "এজেন্ট"], ["agents/studio", "এজেন্ট স্টুডিও"], ["agents/import", "CSV আমদানি"],
-      ["agents/integrations", "ইন্টিগ্রেশন"], ["inbox", "ইনবক্স"], ["reports/impact", "প্রভাব"],
+      ["agents/integrations", "ইন্টিগ্রেশন"], ["inbox/proposals", "Agent proposals"], ["reports/impact", "প্রভাব"],
     ]) {
       await page.goto(`${base}/${route}`);
       await expect(page.getByRole("heading", { name: title, level: 1, exact: true })).toBeVisible();

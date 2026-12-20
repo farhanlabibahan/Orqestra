@@ -11,7 +11,7 @@ describe.skipIf(!enabled)("language switch (FR-M20-01)", () => {
   it("switches the leave page to Bangla and back, and remembers the choice", async () => {
     const { ctx, page } = await signedIn(browser, USERS.engineer2);
     await page.goto(`${BASE}/leave`);
-    expect(await page.locator("body").innerText()).toContain("My requests");
+    await page.getByRole("heading", { name: "My requests", exact: true }).waitFor();
 
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("link", { name: "Preferences" }).click();
