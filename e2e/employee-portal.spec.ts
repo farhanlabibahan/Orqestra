@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { createClient } from "@/server/db";
 import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
 
+// Mail (at /inbox), File share and Announcements joined My work with issue #95.
 const entries = ["Overview", "My tasks", "Mail", "File share", "Announcements", "Attendance", "Leave"];
 const shots = process.env.ORQ_PORTAL_SHOTS;
 const screenshotStyle = "nextjs-portal { visibility: hidden; }";
@@ -59,7 +60,7 @@ test.skipIf(!enabled)("employee overview and sidebar lead to personal work only"
   } finally { await browser.close(); }
 });
 
-test.skipIf(!enabled)("employee mobile menu keeps all five destinations and closes on navigation", async () => {
+test.skipIf(!enabled)("employee mobile menu keeps every destination and closes on navigation", async () => {
   const browser = await launch();
   try {
     const { page } = await signedIn(browser, USERS.engineer2);

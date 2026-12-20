@@ -43,6 +43,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
           const icon = roles.first().locator("svg").first();
           expect((await icon.boundingBox())?.width).toBe(20);
           const colors = await roles.evaluateAll((links) => links.map((link) => getComputedStyle(link.querySelector("svg")!).color));
+          // Each role tile has its own tint since the workspace refresh.
           expect(new Set(colors).size).toBe(3);
           await page.keyboard.press("Tab");
           expect(await roles.first().evaluate((element) => element.matches(":focus-visible"))).toBe(true);

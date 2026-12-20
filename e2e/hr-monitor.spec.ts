@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { BASE, enabled, fillCriteria, launch, signedIn, USERS } from "./helpers";
+import { BASE, enabled, fillCriteria, launch, settled, signedIn, USERS } from "./helpers";
 import { createClient } from "../src/server/db";
 
 it.skipIf(!enabled)("HR can select a department, save it, and search attendance with analytics and history", async () => {
@@ -46,7 +46,7 @@ it.skipIf(!enabled)("HR can select a department, save it, and search attendance 
     const { ctx, page } = await signedIn(browser, USERS.engineer);
     try {
       await page.goto(`${BASE}/attendance?employee=anything`);
-      await page.waitForURL("**/portal/attendance");
+      await settled(page);
       expect(new URL(page.url()).pathname).toBe("/portal/attendance");
       expect(await page.getByRole("searchbox", { name: "Search employees" }).count()).toBe(0);
     } finally { await ctx.close(); }

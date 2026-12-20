@@ -56,6 +56,7 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     const approver = await signIn(browser, reviewer.email);
     const recipient = await signIn(browser, manager.email);
 
+    // Agent proposals live under Mail since #95.
     await recipient.page.goto(`${base}/inbox/proposals`);
     await expect(recipient.page.getByText("You don’t have any proposals yet.")).toBeVisible();
     await builder.page.goto(`${base}/agents/studio`);
@@ -83,6 +84,7 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     await builder.page.goto(`${base}/agents/studio`);
     await builder.page.getByRole("button", { name: /Tell the manager when someone/ }).click();
     await builder.page.getByRole("button", { name: "Compile", exact: true }).click();
+    // Issue #46: with AI capped, the built-in rules interpreter compiles the request and says so.
     await expect(builder.page.getByText(/built-in rules interpreter built it/)).toBeVisible();
     await expect(builder.page.getByText("Looks at", { exact: true })).toBeVisible();
 
@@ -91,7 +93,7 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     await recipient.page.reload();
     for (const title of titles) await expect(recipient.page.getByRole("listitem").filter({ hasText: title })).toBeVisible();
     await recipient.page.getByRole("listitem").filter({ hasText: titles[0] }).getByRole("button", { name: "Accept", exact: true }).click();
-    await recipient.page.waitForURL("**/inbox/*");
+    await recipient.page.waitForURL(/\/inbox\/(?!proposals$)[^/]+$/);
     await expect(recipient.page.getByRole("heading", { name: employee.name, level: 1, exact: true })).toBeVisible();
   } finally {
     await restoreCap?.();
@@ -121,7 +123,7 @@ test("renders Bangla navigation and a keyboard-accessible Studio", async ({ brow
     const { page } = await signIn(browser, email);
     for (const [route, title] of [
       ["agents", "এজেন্ট"], ["agents/studio", "এজেন্ট স্টুডিও"], ["agents/import", "CSV আমদানি"],
-      ["agents/integrations", "ইন্টিগ্রেশন"], ["inbox/proposals", "Agent proposals"], ["reports/impact", "প্রভাব"],
+      ["agents/integrations", "ইন্টিগ্রেশন"], ["inbox/proposals", "এজেন্টের প্রস্তাব"], ["reports/impact", "প্রভাব"],
     ]) {
       await page.goto(`${base}/${route}`);
       await expect(page.getByRole("heading", { name: title, level: 1, exact: true })).toBeVisible();

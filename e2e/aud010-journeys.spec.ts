@@ -52,8 +52,9 @@ describe.skipIf(!enabled)("AUD-010 page-level journeys", () => {
     const admin = await signedIn(browser, USERS.admin);
     expect(await text(admin.page, "/exit")).not.toContain(DENIED);
     expect(await text(admin.page, "/exit/new")).not.toContain(DENIED);
-    await admin.page.goto(`${BASE}/exit/does-not-exist-aud010`, { waitUntil: "domcontentloaded", timeout: 60_000 });
-    await admin.page.getByText("This page could not be found.").waitFor();
+    // The page streams behind a loading skeleton, so the response has already started (status 200) when
+    // the case turns out not to exist; Next then renders its not-found page in place.
+    expect(await text(admin.page, "/exit/does-not-exist-aud010")).toContain("This page could not be found");
     await admin.ctx.close();
     const engineer = await signedIn(browser, USERS.engineer);
     expect(await text(engineer.page, "/exit")).not.toContain(DENIED);
@@ -61,18 +62,18 @@ describe.skipIf(!enabled)("AUD-010 page-level journeys", () => {
     await engineer.ctx.close();
   });
 
-  it("agent list and CSV import are open to admins and refused to employees (FR-M7-17, FR-M21-01)", async () => {
-    const owner = await signedIn(browser, USERS.owner);
-    const agents = await text(owner.page, "/agents");
-    expect(agents).not.toContain(DENIED);
-    expect(agents).toContain("Agents");
-    const imports = await text(owner.page, "/agents/import");
-    expect(imports).not.toContain(DENIED);
-    expect(imports).toContain("CSV import");
-    await owner.ctx.close();
-    const admin = await signedIn(browser, USERS.admin);
-    expect(await text(admin.page, "/agents/import")).toContain("CSV import");
-    await admin.ctx.close();
+  // Issue #52: HR admins share the Agents section with the Super Admin; employees are refused.
+  it("agent list and CSV import are Super Admin and Admin pages; employees are refused (FR-M7-17, FR-M21-01)", async () => {
+    for (const who of ["owner", "admin"] as const) {
+      const { ctx, page } = await signedIn(browser, USERS[who]);
+      const agents = await text(page, "/agents");
+      expect(agents, who).not.toContain(DENIED);
+      expect(agents, who).toContain("Agents");
+      const imports = await text(page, "/agents/import");
+      expect(imports, who).not.toContain(DENIED);
+      expect(imports, who).toContain("CSV import");
+      await ctx.close();
+    }
     for (const who of ["engineer"] as const) {
       const { ctx, page } = await signedIn(browser, USERS[who]);
       expect(await text(page, "/agents/import"), who).toContain(DENIED);
