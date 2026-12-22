@@ -23,3 +23,14 @@ describe("first-run connection boundaries", () => {
     expect(trustedModelService(modelBase("http://169.254.169.254/v1")!, "http", env)).toBe(false);
   });
 });
+
+import { inferProvider } from "./model-discovery";
+describe("inferProvider", () => {
+  it("picks the adapter from the address", () => {
+    expect(inferProvider("https://api.anthropic.com/v1")).toBe("anthropic");
+    expect(inferProvider("http://localhost:11434")).toBe("ollama");
+    expect(inferProvider("https://api.openai.com/v1")).toBe("http");
+    expect(inferProvider("https://openrouter.ai/api/v1")).toBe("http");
+    expect(inferProvider("")).toBe("http");
+  });
+});

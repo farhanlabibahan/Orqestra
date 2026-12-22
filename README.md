@@ -47,6 +47,8 @@ npx prisma migrate deploy     # needs a PostgreSQL database that already exists
 npm run dev                   # http://127.0.0.1:3000, opens company setup on a new database
 # Setup asks for one thing about the database: its URL. Paste a local one (postgresql://postgres@localhost:5432/orqestra)
 # or an online one (Neon, Supabase, Railway...). Press Test to check it first.
+# The AI step works the same way: an address (+ key for a cloud service), a model, and buttons to list models and test.
+# Local (Ollama, LM Studio: http://localhost:11434) or cloud (OpenAI, Claude, OpenRouter, Groq...). Or pick the built-in sample AI.
 ```
 
 Minimum `.env` (generate each secret with `openssl rand -hex 32`):
