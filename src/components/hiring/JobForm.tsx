@@ -63,6 +63,21 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
       }
     });
 
+  // New job: create it and publish it in one go, so it shows on the public site straight away.
+  const createAndPublish = () =>
+    start(async () => {
+      setError(null);
+      const created = await createJobAction(payload());
+      if (!created.ok) return setError(created.error);
+      const r = await publishJobAction(created.id);
+      if (!r.ok) {
+        setError(`Saved as a draft, but it could not be published: ${r.error}`);
+        router.replace(`/hiring/jobs/${created.id}`);
+        return;
+      }
+      router.push("/hiring");
+    });
+
   const publish = () =>
     start(async () => {
       setError(null);
@@ -123,12 +138,17 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
 
       {!closed ? (
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={pending || hasWarning}>
-            {editing ? "Save changes" : "Create job"}
-          </Button>
+          {editing ? (
+            <Button type="submit" disabled={pending || hasWarning}>Save changes</Button>
+          ) : (
+            <>
+              <Button type="button" leading={<Send size={16} aria-hidden />} disabled={pending || hasWarning} onClick={createAndPublish}>Publish job</Button>
+              <Button type="submit" variant="secondary" disabled={pending || hasWarning}>Save as draft</Button>
+            </>
+          )}
           {editing && initial.status === "DRAFT" ? (
             <Button variant="secondary" leading={<Send size={16} aria-hidden />} disabled={pending || hasWarning} onClick={publish}>
-              Publish
+              Publish to the website
             </Button>
           ) : null}
         </div>
