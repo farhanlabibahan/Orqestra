@@ -18,9 +18,9 @@ export default async function Member({ params, searchParams }: {
   const person = await getAudienceMember((await params).id);
   if (!person) notFound();
   const { edit, error } = await searchParams;
-  const path = `/audience/${person.id}`;
+  const path = `/work/audience/${person.id}`;
   return <div className="space-y-5">
-    <Link href="/audience" className="text-brand-strong">← Website Audience</Link>
+    <Link href="/work/audience" className="text-brand-strong">← Website Audience</Link>
     <PageHeader title={person.name} />
     <Card>
       <p className="mb-3 text-muted">{person.email}</p>

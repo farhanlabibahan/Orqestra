@@ -17,7 +17,7 @@ export default async function AudiencePage({ searchParams }: { searchParams: Pro
   const { q = "", page: rawPage } = await searchParams;
   const result = await listAudience(q, Number(rawPage) || 1);
   const loginUrl = audienceLoginUrl(siteBase("public"));
-  const queryPage = (page: number) => `/audience?${new URLSearchParams({ ...(q ? { q } : {}), page: String(page) })}`;
+  const queryPage = (page: number) => `/work/audience?${new URLSearchParams({ ...(q ? { q } : {}), page: String(page) })}`;
   return <div className="space-y-6">
     <PageHeader title="Website Audience" />
     <Card>
@@ -29,7 +29,7 @@ export default async function AudiencePage({ searchParams }: { searchParams: Pro
         <table className="w-full min-w-[720px] text-left text-[15px]">
           <thead className="border-b border-line text-[13px] text-muted"><tr><th className="px-3 py-3 font-medium">Visitor</th><th className="px-3 py-3 font-medium">Applied for · Status</th><th className="px-3 py-3 font-medium">Login URL</th><th className="px-3 py-3 font-medium">Actions</th></tr></thead>
           <tbody className="divide-y divide-line">{result.rows.map((person) => <tr key={person.id} className="hover:bg-tint">
-            <td className="px-3 py-3 text-ink"><Link href={`/audience/${person.id}`} className="font-medium hover:underline">{person.name}</Link><span className="block text-[13px] text-muted">{person.email}</span></td>
+            <td className="px-3 py-3 text-ink"><Link href={`/work/audience/${person.id}`} className="font-medium hover:underline">{person.name}</Link><span className="block text-[13px] text-muted">{person.email}</span></td>
             <td className="px-3 py-3 text-ink">{person.applications.length ? person.applications.map(app => (
               <div className="flex flex-wrap items-center gap-2 py-1" key={app.id}>
                 <Link className="hover:underline" href={`/hiring/applications/${app.id}`}>{app.job.title}</Link>
@@ -37,7 +37,7 @@ export default async function AudiencePage({ searchParams }: { searchParams: Pro
               </div>
             )) : "No applications"}</td>
             <td className="px-3 py-3"><a href={loginUrl} target="_blank" rel="noopener noreferrer" className="text-brand-strong underline underline-offset-4">{loginUrl}</a></td>
-            <td className="px-3 py-3"><Link href={`/audience/${person.id}`} className="text-brand-strong underline underline-offset-4">View</Link> <Link className="ml-3 text-brand-strong underline" href={`/audience/${person.id}?edit=1`}>Edit</Link></td>
+            <td className="px-3 py-3"><Link href={`/work/audience/${person.id}`} className="text-brand-strong underline underline-offset-4">View</Link> <Link className="ml-3 text-brand-strong underline" href={`/work/audience/${person.id}?edit=1`}>Edit</Link></td>
           </tr>)}</tbody>
         </table>
       </ScrollableTable> : <p className="text-ink">{q ? "No visitors match this search." : "No public visitors have signed in yet."}</p>}

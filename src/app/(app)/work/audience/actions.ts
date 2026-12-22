@@ -4,10 +4,10 @@ import { redirect } from "next/navigation";
 import { updateAudienceMember } from "@/server/hiring/audience";
 
 export async function saveContact(id: string, form: FormData) {
-  if (typeof id !== "string" || !id.trim()) redirect("/audience");
+  if (typeof id !== "string" || !id.trim()) redirect("/work/audience");
   const ok = await updateAudienceMember(id, { name: form.get("name"), phone: form.get("phone") });
-  const path = `/audience/${encodeURIComponent(id)}`;
+  const path = `/work/audience/${encodeURIComponent(id)}`;
   if (!ok) redirect(`${path}?edit=1&error=1`);
-  revalidatePath("/audience", "layout");
+  revalidatePath("/work/audience", "layout");
   redirect(path);
 }
