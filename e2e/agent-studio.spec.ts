@@ -139,7 +139,8 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     await expect(recipient.page.getByRole("heading", { name: employee.name, level: 1, exact: true })).toBeVisible();
 
     await approver.page.goto(`${base}/agents`);
-    const card = approver.page.getByRole("list", { name: "Agents" }).getByRole("listitem").filter({ hasText: ruleName });
+    const card = approver.page.getByRole("list", { name: "Agents" }).getByRole("listitem")
+      .filter({ has: approver.page.locator(`a[href="/agents/review/${versionId}"]`) });
     await expect(card).toContainText("Published");
     await expect(card).toContainText("Last run:");
     await expect(card.getByText("Accepted", { exact: true }).locator("..")).toContainText("1");
