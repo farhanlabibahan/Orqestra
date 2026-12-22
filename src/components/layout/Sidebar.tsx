@@ -25,7 +25,7 @@ const GROUPS: Group[] = [
       { key: "team_leave", href: "/leave/team", section: "team_leave", icon: CalendarDays },
       { key: "exit", href: "/exit", section: "exit", icon: DoorOpen },
       { key: "hiring", href: "/hiring", section: "hiring", icon: Briefcase },
-      { key: "audience", href: "/audience", section: "hiring", icon: ContactRound },
+      { key: "audience", href: "/work/audience", section: "hiring", icon: ContactRound },
       { key: "pipeline", href: "/pipeline", section: "hiring", icon: Workflow },
       { key: "task_monitor", href: "/tasks", section: "task_monitor", icon: ClipboardList },
     ],

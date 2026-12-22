@@ -65,7 +65,8 @@ export type PathDecision = { action: "next" } | { action: "rewrite"; to: string 
 
 export function routeByPath(pathname: string): PathDecision {
   if (pathname === "/") return { action: "rewrite", to: "/jobs" };
-  // "/work" itself is a real page (src/app/work/page.tsx); only what is under it is an alias.
+  // Website Audience lives under /work in every deployment mode.
+  if (pathname === "/work/audience" || pathname.startsWith("/work/audience/")) return { action: "next" };
   if (pathname.startsWith("/work/")) return { action: "rewrite", to: pathname.slice(5) };
   return { action: "next" };
 }

@@ -313,8 +313,11 @@ model Candidate {
   /// /jobs account: set when the person verifies their email and chooses a password.
   passwordHash    String?
   emailVerifiedAt DateTime?
+  lastSignedInAt  DateTime?
   sessions        CandidateSession[]
   applications    Application[]
+
+  @@index([lastSignedInAt])
 }
 
 /// A signed-in /jobs visitor. Only a hash of the random session id is stored, so a session can be revoked.

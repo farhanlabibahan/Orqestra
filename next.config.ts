@@ -6,7 +6,9 @@ const nextConfig: NextConfig = {
   ...(process.env.ORQESTRA_E2E_TSCONFIG ? { typescript: { tsconfigPath: process.env.ORQESTRA_E2E_TSCONFIG } } : {}),
   // Keep the dev-only badge away from the sidebar's collapse control.
   devIndicators: { position: "bottom-right" },
-  /* config options here */
+  async redirects() {
+    return [{ source: "/audience/:path*", destination: "/work/audience/:path*", permanent: true }];
+  },
   // Branding logos may be up to 2 MB (setup-schema LOGO_MAX_BYTES); the default 1 MB would reject them.
   // The privacy notice and the model card results are read from disk at run time. Vercel only ships files it can trace, so name them or applying fails there.
   outputFileTracingIncludes: { "/**": ["./src/content/**/*", "./evals/results/**/*"] },

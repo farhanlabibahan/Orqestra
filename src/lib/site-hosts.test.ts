@@ -66,6 +66,7 @@ describe("one address: / is public, /work is the office", () => {
   });
   it("shows the jobs portal at the root and the office sign-in under /work", () => {
     expect(routeByPath("/")).toEqual({ action: "rewrite", to: "/jobs" });
+    for (const path of ["/work/audience", "/work/audience/visitor"]) expect(routeByPath(path)).toEqual({ action: "next" });
     expect(routeByPath("/work")).toEqual({ action: "next" });
     expect(routeByPath("/work/admin")).toEqual({ action: "rewrite", to: "/admin" });
     expect(routeByPath("/work/dashboard")).toEqual({ action: "rewrite", to: "/dashboard" });

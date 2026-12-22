@@ -31,6 +31,7 @@ export const ACTIVITY: Record<string, { text: string; category: ActivityCategory
   "job.updated": { text: "edited a job", category: "hiring" },
   "job.published": { text: "published a job", category: "hiring" },
   "candidate.registered": { text: "created a Jobs account", category: "hiring" },
+  "candidate.updated": { text: "edited a website visitor’s contact details", category: "hiring" },
   "ai_interview.started": { text: "started a written AI interview", category: "hiring" },
   "ai_interview.completed": { text: "finished a written AI interview", category: "hiring" },
   "application.created": { text: "received an application", category: "hiring" },
