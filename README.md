@@ -35,7 +35,7 @@ Built with Next.js 16 (App Router), React 19, Prisma 7 on PostgreSQL, and Tailwi
 | **Reports** | Impact report and CSV export. |
 | **Logbook** | Every important action (who, what, when), including company-wide questions asked to Orqi. Super Admin only. |
 | **Orqi** | The assistant. See [How the AI works](#8-how-the-ai-works). |
-| **Settings** | Work policy and holidays, company name and logo, AI connection, database, email, FTP, website, data rights. See [Settings](#9-settings). |
+| **Settings** | Work policy and holidays, company name and logo, AI connection (endpoint, key, model, limits; no drop-downs), AI interview switches (on/off, voice, typing, read aloud), database, email, FTP, website, data rights. See [Settings](#9-settings). |
 
 ### The public jobs site
 
