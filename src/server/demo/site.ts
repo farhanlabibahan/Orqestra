@@ -5,7 +5,7 @@ import type { PrismaClient } from "@prisma/client";
 import { DEMO_CANDIDATE_EMAIL } from "@/lib/demo-site";
 import { seedDemo } from "@/server/demo/seed";
 
-/** Seeds an empty database. Safe to run on every deploy: it does nothing once a company exists. */
+/** Seed a fresh demo company and add missing built-ins without overwriting existing agents. */
 export async function ensureDemoSite(client: PrismaClient): Promise<"seeded" | "kept"> {
   const fresh = (await client.organisation.count()) === 0;
   if (fresh) { await seedDemo(client); await seedDemoCandidate(client); }

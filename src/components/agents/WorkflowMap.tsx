@@ -37,9 +37,9 @@ export function WorkflowMap({ workflows, locale }: { workflows: Entry[]; locale:
     requestAnimationFrame(() => el.scrollTo(Math.max(0, left), 0));
   }
   const controls = [
-    { name: "Zoom out", icon: Minus, action: () => changeZoom(Math.max(.3, zoom - .15)), disabled: zoom <= .3 },
-    { name: "Zoom in", icon: Plus, action: () => changeZoom(Math.min(1.8, zoom + .15)), disabled: zoom >= 1.8 },
-    { name: "Fit workflow", icon: Scan, action: () => changeZoom(Math.min(1, (viewport.current?.clientWidth ?? width) / width)) },
+    { name: "Zoom out", icon: Minus, next: Math.max(.3, zoom - .15), disabled: zoom <= .3 },
+    { name: "Zoom in", icon: Plus, next: Math.min(1.8, zoom + .15), disabled: zoom >= 1.8 },
+    { name: "Fit workflow", icon: Scan, next: null },
   ];
   return <section aria-label={tr("Workflow map")} className="min-w-0 overflow-hidden rounded-card border border-line bg-surface text-ink">
     <div className="flex flex-wrap items-center gap-3 p-4">
@@ -51,7 +51,7 @@ export function WorkflowMap({ workflows, locale }: { workflows: Entry[]; locale:
       </select>
       <div className="ml-auto flex items-center gap-1">
         <span className="mr-2 text-xs tabular-nums text-muted">{Math.round(zoom * 100)}%</span>
-        {controls.map(c => <button type="button" data-no-swap key={c.name} aria-label={tr(c.name)} title={tr(c.name)} disabled={c.disabled} onClick={c.action}
+        {controls.map(c => <button type="button" data-no-swap key={c.name} aria-label={tr(c.name)} title={tr(c.name)} disabled={c.disabled} onClick={() => changeZoom(c.next ?? Math.min(1, (viewport.current?.clientWidth ?? width) / width))}
           className="grid size-9 place-items-center rounded-control border border-line hover:text-brand-strong disabled:opacity-40"><c.icon size={16}/></button>)}
       </div>
     </div>
