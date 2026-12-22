@@ -17,7 +17,7 @@ Built with Next.js 16 (App Router), React 19, Prisma 7 on PostgreSQL, Tailwind 4
 | --- | --- | --- |
 | **Super Admin** | `/super-admin` (or `/work`) | Everything an Admin can, plus company settings: logo, website switch, AI connection, database, email, FTP, access, data export. |
 | **Admin** (HR) | `/admin` | People, departments, attendance, leave decisions, hiring (jobs, applications, interviews, offers), exit cases, agents, reports, announcements. |
-| **Employee** | `/employee` | Own portal: check in/out, leave requests, tasks, assigned interviews, mail, files. |
+| **Employee** | `/employee` | Own portal: check in/out, leave requests, tasks and projects, assigned interviews, mail, files. |
 | **Candidate** (outsider) | `/jobs/sign-in` | Browse jobs, apply, take the AI interview, see own applications. Separate accounts from staff. Never sees the office. |
 
 Roles are defined in `src/lib/roles.ts`; which menu item each role sees is `NAV_ACCESS` in the same file.
@@ -126,7 +126,8 @@ Measured on the same machine: about 320 MB and pages in 5 to 70 ms, against 0.9 
 | Website Audience | `/work/audience`, `/work/audience/<candidateId>` | Admin, Super Admin; names and View for Jobs accounts; details include applications, contact edits and the email setup URL only for visitors without a password |
 | Hiring | `/hiring` (jobs), `/hiring/jobs/new`, `/hiring/jobs/<id>`, `/hiring/applications/<id>`, `/pipeline` | Admin+ |
 | Exit handover | `/exit`, `/exit/new`, `/exit/<id>` | Admin+ |
-| Tasks | `/tasks`, `/tasks/new`, `/tasks/<id>` | All signed-in |
+| Tasks | `/tasks`, `/tasks/new`, `/tasks/<id>` | All signed-in; `/tasks` is the monitor for Admin+ and `/portal/tasks` is everyone else's list. A task shows its project, who approves it, a **Start** step on project tasks, and comments |
+| Projects | `/projects` (your projects, requests to join, and for Admin+ every project), `/projects/new`, `/projects/<id>` (tabs: Board, Team, Discussion, About) | All signed-in to start or join one; Admin+ can open, invite, remove and review in any project |
 | Mail | `/inbox`, `/inbox/compose` (internal mail between people; agent proposals are under `/inbox/proposals`) | All signed-in |
 | Files | `/files` (share a file with colleagues; stored on the FTP server or the database) | All signed-in |
 | Announcements | `/announcements`, `/announcements/new` | Admin+ to post; all to read |
@@ -135,6 +136,8 @@ Measured on the same machine: about 320 MB and pages in 5 to 70 ms, against 0.9 
 | Audit | `/audit`, `/logbook`, `/logbook/accounts`, `/logbook/system` | Super Admin |
 | Settings | `/settings` with tabs **General, Company, AI, Database, Email, FTP, Website, Access**; `/settings/data` (data rights); `/settings/database` (employee import / CSV) | General: Admin and Super Admin; the other tabs: Super Admin only |
 | Preferences | `/preferences` (language and personal preferences) | All signed-in |
+
+**Projects.** Any signed-in person can start a project and invite colleagues; senior people usually do. Each invited person gets a request (and a message in their Inbox) and joins only when they accept; declining needs a reason. The creator leads the project and can name more leads. A lead (or an Admin) gives tasks to the team; a member can add a task for themselves. Project tasks start as **To do**, move to **In progress** when the person presses Start, to **In review** when they submit, and to **Done** when the named reviewer, the project lead or an Admin approves (or sends it back with a note). A project can be put on hold (nobody starts or submits work), completed (only when no task is open) or cancelled (its open tasks are cancelled). Removing someone hands their open tasks back to the owner. Rules: `src/lib/projects.ts`, `src/lib/work-tasks.ts`; server: `src/server/projects.ts`, `src/server/work-tasks.ts`. The demo seeds sample projects in `src/server/demo/seed-work.ts`.
 
 ---
 
@@ -265,7 +268,7 @@ docs/               Deployment, architecture, audits, per-area results
 ```
 
 **Data model** (`prisma/schema.prisma`), grouped:
-- Company and people: `Organisation`, `OrgPolicy`, `Holiday`, `User`, `AuthSession`, `OidcIdentity`, `Department`, `Employee`, `Attendance`, `LeaveType`, `LeaveRequest`, `ExitCase`, `ExitTask`, `WorkTask`, `Announcement`.
+- Company and people: `Organisation`, `OrgPolicy`, `Holiday`, `User`, `AuthSession`, `OidcIdentity`, `Department`, `Employee`, `Attendance`, `LeaveType`, `LeaveRequest`, `ExitCase`, `ExitTask`, `WorkTask`, `Project`, `ProjectMember`, `WorkComment`, `Announcement`.
 - Hiring: `Job`, `Candidate`, `CandidateSession`, `Application`, `Document`, `DocumentChunk`, `ConsentRecord`, `AiEvaluation`, `AiInterview`, `AiInterviewTurn`, `Scorecard`, `Interview`, `Offer`, `OfferApproval`.
 - Agents and integrations: `AgentDefinition`, `AgentVersion`, `AgentRun`, `AgentProposal`, `AiCallLog`, `ApiKey`, `WebhookEndpoint`, `WebhookDelivery`.
 - Communication and files: `Mail`, `MailRecipient`, `SharedFile`, `SharedFileRecipient`, `StoredBlob` (files and settings when there is no disk, as on Vercel).
