@@ -90,7 +90,7 @@ Measured on the same machine: about 320 MB and pages in 5 to 70 ms, against 0.9 
 | `npm run seed:demo` | Wipes and seeds the configured database. Disposable databases only. |
 | `npm run mail:outbox` | Prints the messages kept in the local outbox (used when no email service is set up). |
 | `npm run reset-password` | Resets a person's password from the terminal. |
-| `npm run tauri:dev` / `tauri:build` | Desktop shell (needs Rust). It loads the web app by URL. |
+| `npm run tauri:dev` / `tauri:build` | Desktop shell (needs Rust). It loads the web app by URL. `tauri:dev` starts the web app itself: in fast production mode once the company is set up (building it once after each update), in development mode only for the very first setup. `ORQESTRA_MODE=prod` or `dev` overrides. |
 | `npm run vercel-build` | What Vercel runs: migrate, seed demo data if `DEMO_SITE=1`, build. |
 
 ---
