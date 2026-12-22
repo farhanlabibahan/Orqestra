@@ -1,11 +1,12 @@
 "use server";
 // Server action behind the /setup form. Owner: Person A.
 import { modelBase } from "@/lib/model-discovery";
-import { trustedModelService } from "@/lib/trusted-model-service";
 import { databaseUrl, saveOfficeDatabase } from "@/server/database-config";
 import { createClient } from "@/server/db";
 import { isLocalSetup, migrateOfficeDatabase, OfficeDatabaseError, parseDatabaseUrl } from "@/server/office-bootstrap";
 import { SetupConnectionsSchema } from "@/lib/setup-connections";
+import { saveAiSettings, type AiSettings } from "@/server/ai-settings";
+import { setupAiSettings } from "./model-actions";
 import { redirect } from "next/navigation";
 import { SetupSchema } from "@/lib/setup-schema";
 import { completeSetup, isSetupComplete, SetupError } from "@/server/org/setup";
@@ -41,8 +42,12 @@ async function performSetup(_prev: SetupState, formData: FormData): Promise<Setu
   const connections = SetupConnectionsSchema.safeParse({ aiProvider: raw.aiProvider, aiUrl: base?.href ?? raw.aiUrl ?? "", aiModel: raw.aiModel ?? "" });
   if (!connections.success) return { error: "Check the connection settings.", fieldErrors: Object.fromEntries(connections.error.issues.map((i) => [String(i.path[0]), i.message])) };
   const provider = connections.data.aiProvider;
-  if (!local && base && provider !== "mock" && provider !== "configured" && !trustedModelService(base, provider)) {
-    return { error: "Check the connection settings.", fieldErrors: { aiUrl: "Configure this AI service on the server first." } };
+  // A service the person chose here (local or cloud). Its key is saved with the AI settings, never in the company record.
+  let aiSettings: AiSettings | null = null;
+  if (provider !== "mock" && provider !== "configured") {
+    const ai = await setupAiSettings({ provider, url: connections.data.aiUrl, token: typeof raw.aiToken === "string" ? raw.aiToken : undefined, model: connections.data.aiModel });
+    if ("error" in ai) return { error: "Check the connection settings.", fieldErrors: { aiUrl: ai.error } };
+    aiSettings = ai.settings;
   }
   const parsed = SetupSchema.safeParse(raw);
   if (!parsed.success) {
@@ -83,6 +88,7 @@ async function performSetup(_prev: SetupState, formData: FormData): Promise<Setu
     await client?.$disconnect().catch(() => {});
   }
   if (alreadySetUp) redirect(ALREADY_SET_UP);
+  if (aiSettings) await saveAiSettings(aiSettings).catch((error) => console.error("setup: company created but the AI settings could not be saved", error)); // can be set again in Settings → AI
   // The company is committed from here on. If signing in fails, never report "could not save":
   // send the founder to sign in with the password they just chose.
   try {
