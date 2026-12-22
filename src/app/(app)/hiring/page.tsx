@@ -52,7 +52,7 @@ export default async function Page() {
                     <Link href={`/hiring/jobs/${j.id}`} className="font-medium text-ink hover:underline">{j.title}</Link>
                     {j.department ? <div className="text-[13px] text-muted">{j.department}</div> : null}
                   </td>
-                  <td className="px-3 py-3"><JobStatusPill status={j.status} /></td>
+                  <td className="px-3 py-3"><JobStatusPill status={j.status} />{j.status === "DRAFT" ? <div className="mt-1 text-[12px] text-muted">Not on the website yet</div> : null}</td>
                   <td className="px-3 py-3 text-ink">{WORK_MODE_LABEL[j.workMode as keyof typeof WORK_MODE_LABEL] ?? j.workMode}</td>
                   <td className="px-3 py-3 text-right tabular-nums text-ink">{j._count.applications}</td>
                   <td className="px-6 py-3 text-right text-muted">{formatDhaka(j.createdAt)}</td>

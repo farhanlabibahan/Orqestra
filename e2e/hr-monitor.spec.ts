@@ -16,10 +16,10 @@ it.skipIf(!enabled)("HR can select a department, save it, and search attendance 
         await page.getByLabel("Job title").fill(title);
         await page.getByLabel("Description", { exact: true }).fill("Build and maintain our software engineering products.");
         await fillCriteria(page, [1, 2, 3, 4].map((i) => `Engineering competency ${i}`));
-        await page.getByRole("button", { name: "Create job", exact: true }).click();
+        await page.getByRole("button", { name: "Publish job", exact: true }).click();
         await page.waitForURL(`${BASE}/hiring`);
         await page.getByRole("link", { name: title, exact: true }).waitFor();
-        expect(await page.getByRole("button", { name: "Create job", exact: true }).count()).toBe(0);
+        expect(await page.getByRole("button", { name: "Publish job", exact: true }).count()).toBe(0);
         expect((await db.job.findFirstOrThrow({ where: { title } })).department).toBe("Engineering");
         await page.getByRole("link", { name: title, exact: true }).click();
         await page.waitForURL(/\/hiring\/jobs\/c\w+$/);

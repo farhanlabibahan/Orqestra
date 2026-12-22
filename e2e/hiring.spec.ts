@@ -67,11 +67,11 @@ describe.skipIf(!BASE)("hiring end to end", () => {
     await page.getByLabel("Description").fill("Lead the support team and handle escalated customer issues.");
     const labels = ["Led a support team of 5 or more", "Handled escalated delivery issues end to end", "Wrote and maintained help articles", "Manages a hiring budget"];
     await fillCriteria(page, labels);
-    await page.getByRole("button", { name: "Create job" }).click();
+    await page.getByRole("button", { name: "Save as draft" }).click();
     await page.waitForURL(`${BASE}/hiring`, { timeout: 30_000 });
     await page.getByRole("link", { name: title, exact: true }).click();
     await page.waitForURL(/\/hiring\/jobs\/(?!new)[^/]+$/, { timeout: 30_000 });
-    await page.getByRole("button", { name: "Publish" }).click();
+    await page.getByRole("button", { name: "Publish to the website" }).click();
     await page.getByText("Open", { exact: true }).first().waitFor();
 
     // 2. Application with the fixture résumé and consent.
