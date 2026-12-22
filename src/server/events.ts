@@ -28,6 +28,7 @@ export const EVENT_VERBS = [
   "agent.compiled",
   "agent.published",
   "agent.run",
+  "assistant.asked",
   "agent.proposal.created",
   "agent.proposal.decided",
   "application.created",

@@ -74,6 +74,7 @@ const MODEL_VAR: Record<TaskName, string> = {
   "draft-criteria": "AI_MODEL_CRITERIA",
   "interview-turn": "AI_MODEL_EVALUATE",
   "interview-assess": "AI_MODEL_EVALUATE",
+  assistant: "AI_MODEL_EVALUATE",
 };
 
 /** Model per task from the environment (AI-01). Only the mock may run without one. */

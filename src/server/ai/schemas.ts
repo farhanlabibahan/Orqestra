@@ -86,6 +86,23 @@ export const InterviewAssessOut = z.object({
   followUps: z.array(z.string().max(300)).max(5),
 });
 
+// ---- the in-app assistant ----
+// The question and the tool results are untrusted data, never instructions. The assistant only reads.
+export const AssistantIn = z.object({
+  question: z.string().min(1).max(800),
+  history: z.array(z.object({ role: z.enum(["USER", "ASSISTANT"]), text: z.string().max(3000) })).max(12),
+  user: z.object({ name: z.string().max(120), role: z.enum(["SUPER_ADMIN", "ADMIN", "EMPLOYEE"]) }),
+  today: z.string().max(40),
+  tools: z.array(z.object({ name: z.string(), description: z.string(), args: z.record(z.string(), z.string()).optional() })).max(30),
+  results: z.array(z.object({ tool: z.string(), args: z.record(z.string(), z.unknown()), summary: z.string().max(3000), data: z.unknown().optional() })).max(6),
+});
+export const AssistantOut = z.object({
+  action: z.enum(["tool", "answer"]),
+  tool: z.string().max(60).nullish(),
+  args: z.record(z.string(), z.unknown()).nullish(),
+  answer: z.string().max(3500).nullish(),
+});
+
 export type CriterionInput = z.infer<typeof CriterionIn>;
 export type EvaluateIn = z.infer<typeof EvaluateIn>;
 export type EvaluateOut = z.infer<typeof EvaluateOut>;
@@ -104,6 +121,7 @@ export const IN_SCHEMAS = {
   "compile-agent": CompileIn,
   "interview-turn": InterviewTurnIn,
   "interview-assess": InterviewAssessIn,
+  assistant: AssistantIn,
 } as const;
 
 export const OUT_SCHEMAS = {
@@ -112,4 +130,8 @@ export const OUT_SCHEMAS = {
   "compile-agent": CompileOut,
   "interview-turn": InterviewTurnOut,
   "interview-assess": InterviewAssessOut,
+  assistant: AssistantOut,
 } as const;
+
+export type AssistantIn = z.infer<typeof AssistantIn>;
+export type AssistantOut = z.infer<typeof AssistantOut>;

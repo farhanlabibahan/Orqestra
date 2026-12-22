@@ -58,6 +58,7 @@ export const ACTIVITY: Record<string, { text: string; category: ActivityCategory
   "agent.compiled": { text: "built an agent from a request", category: "agents" },
   "agent.published": { text: "published an agent", category: "agents" },
   "agent.run": { text: "ran an agent", category: "agents" },
+  "assistant.asked": { text: "asked the assistant", category: "agents" },
   "agent.proposal.created": { text: "received an agent proposal", category: "agents" },
   "agent.proposal.decided": { text: "decided an agent proposal", category: "agents" },
   "briefing.sent": { text: "sent the weekly briefing", category: "agents" },

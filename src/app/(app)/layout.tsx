@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense, type ComponentProps } from "react";
 import { connection } from "next/server";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
+import { AssistantPanel } from "@/components/assistant/AssistantPanel";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { DemoBanner } from "@/components/DemoBanner";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -58,6 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </PageTransition>
         </main>
         <QuickActions role={user.role} />
+        <AssistantPanel role={user.role} name={user.name} />
       </div>
     </div>
     </I18nProvider>
