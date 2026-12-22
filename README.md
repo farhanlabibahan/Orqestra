@@ -65,6 +65,17 @@ To try the jobs site on the same address, add `NEXT_PUBLIC_SITE_MODE=paths`. To 
 
 All environment variables, with defaults, are in [docs/deploy.md](docs/deploy.md#environment-variables).
 
+### Slow, or the computer freezes? Run it in production mode
+
+`npm run dev` is the heaviest way to run Orqestra: the first visit to every page is compiled on the spot, which takes 10 to 40 seconds and uses a lot of memory (about 0.4 GB at start, 1 GB or more after a few pages, and up to 260% CPU while compiling). On a computer with 8 GB that is already busy, it starts swapping to disk and everything freezes. After company setup is done, use production mode instead:
+
+```bash
+npm run local          # builds once (about a minute, peaks near 1.4 GB), then serves on http://127.0.0.1:3000
+npm run local:start    # next time, skip the build unless the code changed
+```
+
+Measured on the same machine: about 320 MB and pages in 5 to 70 ms, against 0.9 GB and up to 11 s per new page in `npm run dev`. Stop any running `npm run dev` first (both use port 3000). Use `npm run dev` only when you are changing the code, and first company setup (choosing the database in the browser) needs it, because that step is limited to development mode. After setup, the chosen database is remembered.
+
 ### Commands
 
 | Command | What it does |
