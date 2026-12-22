@@ -5,6 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { TaskRow } from "@/components/tasks/TaskRow";
+import { WorkTabs } from "@/components/tasks/WorkTabs";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { can } from "@/lib/roles";
@@ -39,6 +40,7 @@ async function TaskMonitorPageBody({ searchParams }: { searchParams: Promise<{ s
   const sel = "h-10 rounded-control border border-line bg-surface px-3 text-[14px] text-ink";
   return (
     <div className="flex flex-col gap-6">
+      <WorkTabs current="tasks" admin />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
         {tile(<Timer size={16} />, "In progress", stats.active)}
         {tile(<ClipboardCheck size={16} />, "Waiting for review", stats.awaitingReview, `${stats.toAnswer} waiting for an answer`)}

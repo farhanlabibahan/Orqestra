@@ -11,6 +11,7 @@ import { unreadAnnouncementCount } from "@/server/announcements";
 import { getSignedInUser } from "@/server/current-user";
 import { unreadMessageCount } from "@/server/messages";
 import { unseenFileCount } from "@/server/file-share";
+import { projectRequestsCount } from "@/server/projects";
 import { tasksWaitingCount } from "@/server/work-tasks";
 import { asLocale } from "@/lib/i18n";
 import { roleTheme } from "@/lib/role-entry";
@@ -23,9 +24,9 @@ import { setupPath, staffEntry } from "@/lib/site-hosts";
 // Gated on the database (first-run check), so the route is rendered per request.
 export const instant = false;
 
-async function SidebarWithBadges({ brand, account, userId }: { brand: { name: string; logoUrl?: string }; account: Omit<ComponentProps<typeof Sidebar>["account"], "unreadAnnouncements" | "unreadMail" | "unseenFiles" | "tasksWaiting">; userId: string }) {
-  const [unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting] = await Promise.all([unreadAnnouncementCount(userId), unreadMessageCount(userId), unseenFileCount(userId), tasksWaitingCount(userId)]);
-  return <Sidebar brand={brand} account={{ ...account, unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting }} />;
+async function SidebarWithBadges({ brand, account, userId }: { brand: { name: string; logoUrl?: string }; account: Omit<ComponentProps<typeof Sidebar>["account"], "unreadAnnouncements" | "unreadMail" | "unseenFiles" | "tasksWaiting" | "projectRequests">; userId: string }) {
+  const [unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting, projectRequests] = await Promise.all([unreadAnnouncementCount(userId), unreadMessageCount(userId), unseenFileCount(userId), tasksWaitingCount(userId), projectRequestsCount(userId)]);
+  return <Sidebar brand={brand} account={{ ...account, unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting, projectRequests }} />;
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
