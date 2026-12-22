@@ -15,7 +15,7 @@ const safeNext = (v: FormDataEntryValue | null): string => {
 export async function signUpAction(_p: FormState, form: FormData): Promise<FormState> {
   const r = await requestAccount({ name: form.get("name"), email: form.get("email") }, await actionIp());
   if (!r.ok) return { error: r.error };
-  return r.demoLink ? { ok: "Demo: there is no inbox here, so use this link instead of the email.", demoLink: r.demoLink } : { ok: "Check your email. We sent a link to confirm your address and choose a password." };
+  return r.demoLink ? { ok: "Demo: nothing is emailed here. Use this link, or find the email in the demo mailbox.", demoLink: r.demoLink } : { ok: "Check your email. We sent a link to confirm your address and choose a password." };
 }
 
 export async function signInAction(_p: FormState, form: FormData): Promise<FormState> {
