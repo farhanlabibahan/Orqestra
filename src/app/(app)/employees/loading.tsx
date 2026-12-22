@@ -1,9 +1,12 @@
-import { TableLoading } from "@/components/layout/TableLoading";
+import { EmployeesFrame } from "@/components/layout/frames";
+import { NavTitle } from "@/components/layout/NavTitle";
 
+// Exactly what the page shows before its data arrives: the same title and the same frame.
 export default function Loading() {
   return (
-    <TableLoading label="employees"
-      before={<div className="mb-4 flex flex-wrap gap-3"><span className="inline-flex h-11 w-full max-w-[360px] items-center rounded-control border border-line bg-surface px-3 text-[15px] text-muted">Search by name, title or email</span><span className="inline-flex h-11 items-center rounded-control border border-line bg-surface px-3 text-[15px] text-ink">All departments</span><span className="inline-flex h-11 items-center rounded-control border border-line px-4 text-[15px] text-ink">Filter</span></div>}
-      columns={[{ name: "Name", className: "pb-2 font-medium" }, { name: "Title", className: "pb-2 font-medium" }, { name: "Department", className: "hidden pb-2 font-medium md:table-cell" }, { name: "Manager", className: "hidden pb-2 font-medium lg:table-cell" }, { name: "Status", className: "pb-2 font-medium" }]} />
+    <div className="flex flex-col gap-6">
+      <NavTitle fallback="Employees" />
+      <EmployeesFrame />
+    </div>
   );
 }
