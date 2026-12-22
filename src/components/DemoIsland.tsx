@@ -1,6 +1,7 @@
 "use client";
 // The demo notice: a small floating "Demo" pill at the top of the screen that opens, like a phone's dynamic island,
 // into the details and the role switcher. It floats over the page, so it takes no space and nothing jumps.
+import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -44,7 +45,7 @@ export function DemoIsland() {
         <div className={`grid transition-[grid-template-rows,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
           <div className="min-h-0 overflow-hidden flex justify-center" aria-hidden={!open} inert={!open}>
             <div className="w-[min(100cqw,440px)] shrink-0 space-y-3 px-5 pb-4 pt-1 text-[13px]">
-              <p className="text-center leading-5 text-[#386175]">Sample data resets every night.</p>
+              <p className="text-center font-medium leading-5 text-[#174258]">Sign in as –</p>
               <div role="group" aria-label="Office">
                 <p className="mb-2 font-semibold">Office</p>
                 <div className="grid grid-cols-3 gap-1.5 text-center">
@@ -57,6 +58,7 @@ export function DemoIsland() {
                 <p className="font-semibold">Want to get hired?</p>
                 <a href="/api/demo/enter?as=CANDIDATE" className={`${roleLink} w-[calc((100%-0.75rem)/3)]`}>Candidate</a>
               </div>
+              <Link href="/jobs" onClick={() => setOpen(false)} className="flex min-h-10 items-center justify-center rounded-full border border-[#08677a]/40 bg-white/50 font-semibold text-[#075b70] transition-colors hover:bg-[#08677a] hover:text-white">Jobs portal</Link>
             </div>
           </div>
         </div>
