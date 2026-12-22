@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
-import { validateCriteria, type Criterion } from "./criteria";
+import { protectedWarning, validateCriteria, type Criterion } from "./criteria";
 
 export const WORK_MODES = ["onsite", "hybrid", "remote"] as const;
 export const WORK_MODE_LABEL: Record<(typeof WORK_MODES)[number], string> = { onsite: "On site", hybrid: "Hybrid", remote: "Remote" };
@@ -14,15 +14,20 @@ export const jobFieldsSchema = z.object({
   workMode: z.enum(WORK_MODES, { error: "Choose on site, hybrid or remote." }),
   description: z.string().trim().min(10, "Describe the job in a few lines.").max(10000, "The description is too long."),
   aiInterview: z.boolean().default(true),
+  aiInterviewInstructions: z.string().trim().max(1500, "Keep the AI instructions under 1,500 characters.").optional().transform((v) => v || undefined),
+  aiInterviewLanguage: z.enum(["en", "bn", "candidate"]).default("en"),
+  aiInterviewStyle: z.enum(["friendly", "standard", "challenging"]).default("standard"),
   aiInterviewQuestions: z.number().int().min(3, "Ask between 3 and 10 interview questions.").max(10, "Ask between 3 and 10 interview questions.").default(5),
 });
 
-export type JobInput = { title: string; department?: string; workMode: string; description: string; criteria: unknown; aiInterview?: boolean; aiInterviewQuestions?: number };
+export type JobInput = { title: string; department?: string; workMode: string; description: string; criteria: unknown; aiInterview?: boolean; aiInterviewQuestions?: number; aiInterviewInstructions?: string; aiInterviewLanguage?: string; aiInterviewStyle?: string };
 export type JobResult = { ok: true; id: string } | { ok: false; error: string };
 
 function parseJob(input: JobInput): { ok: true; fields: z.infer<typeof jobFieldsSchema>; criteria: Criterion[] } | { ok: false; error: string } {
   const f = jobFieldsSchema.safeParse(input);
   if (!f.success) return { ok: false, error: f.error.issues[0]?.message ?? "Check the job details." };
+  const protectedInInstructions = f.data.aiInterviewInstructions ? protectedWarning(f.data.aiInterviewInstructions) : null;
+  if (protectedInInstructions) return { ok: false, error: `AI instructions: ${protectedInInstructions}` };
   const c = validateCriteria(input.criteria);
   if (!c.ok) return c;
   return { ok: true, fields: f.data, criteria: c.criteria };
@@ -48,7 +53,7 @@ export async function updateJob(id: string, input: JobInput): Promise<JobResult>
   const existing = await db.job.findUnique({ where: { id }, select: { id: true, status: true } });
   if (!existing) return { ok: false, error: "This job could not be found." };
   if (existing.status === "CLOSED") return { ok: false, error: "This job is closed and cannot be edited." };
-  await db.job.update({ where: { id }, data: { ...p.fields, criteria: p.criteria as never } });
+  await db.job.update({ where: { id }, data: { ...p.fields, aiInterviewInstructions: p.fields.aiInterviewInstructions ?? null, criteria: p.criteria as never } }); // empty instructions clear the old ones
   await emit(user.id, "job.updated", "Job", id, { title: p.fields.title });
   return { ok: true, id };
 }

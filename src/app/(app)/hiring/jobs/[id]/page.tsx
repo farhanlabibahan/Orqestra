@@ -67,7 +67,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <JobForm departments={await listManagedDepartments()}
             initial={{
               id: job.id, title: job.title, department: job.department ?? "", workMode: job.workMode,
-              description: job.description, criteria: job.criteria, status: job.status, aiInterview: job.aiInterview, aiInterviewQuestions: job.aiInterviewQuestions,
+              description: job.description, criteria: job.criteria, status: job.status, aiInterview: job.aiInterview, aiInterviewQuestions: job.aiInterviewQuestions, aiInterviewInstructions: job.aiInterviewInstructions, aiInterviewLanguage: job.aiInterviewLanguage, aiInterviewStyle: job.aiInterviewStyle,
             }}
           />
         ) : (
