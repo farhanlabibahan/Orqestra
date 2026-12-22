@@ -7,7 +7,7 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { unreadAnnouncementCount } from "@/server/announcements";
 import { getSignedInUser } from "@/server/current-user";
-import { unreadMailCount } from "@/server/mailbox";
+import { unreadMessageCount } from "@/server/messages";
 import { unseenFileCount } from "@/server/file-share";
 import { tasksWaitingCount } from "@/server/work-tasks";
 import { asLocale } from "@/lib/i18n";
@@ -34,7 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   };
 
   const locale = asLocale(user.locale);
-  const [unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting] = await Promise.all([unreadAnnouncementCount(user.id), unreadMailCount(user.id), unseenFileCount(user.id), tasksWaitingCount(user.id)]);
+  const [unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting] = await Promise.all([unreadAnnouncementCount(user.id), unreadMessageCount(user.id), unseenFileCount(user.id), tasksWaitingCount(user.id)]);
 
   return (
     <I18nProvider locale={locale}>

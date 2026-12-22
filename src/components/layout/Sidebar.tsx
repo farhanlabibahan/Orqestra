@@ -1,6 +1,6 @@
 "use client";
 // Role-aware navigation. Owner: Person A.
-import { Building2, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, Workflow, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, FolderOpen, Mail, LayoutDashboard, Menu, Settings, Clock, UserRound, Users } from "lucide-react";
+import { Building2, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, Workflow, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, FolderOpen, MessageSquare, LayoutDashboard, Menu, Settings, Clock, UserRound, Users, ContactRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
@@ -25,6 +25,7 @@ const GROUPS: Group[] = [
       { key: "team_leave", href: "/leave/team", section: "team_leave", icon: CalendarDays },
       { key: "exit", href: "/exit", section: "exit", icon: DoorOpen },
       { key: "hiring", href: "/hiring", section: "hiring", icon: Briefcase },
+      { key: "audience", href: "/audience", section: "hiring", icon: ContactRound },
       { key: "pipeline", href: "/pipeline", section: "hiring", icon: Workflow },
       { key: "task_monitor", href: "/tasks", section: "task_monitor", icon: ClipboardList },
     ],
@@ -32,7 +33,7 @@ const GROUPS: Group[] = [
   {
     label: "workspace",
     items: [
-      { key: "inbox", href: "/inbox", section: "inbox", icon: Mail },
+      { key: "inbox", href: "/inbox", section: "inbox", icon: MessageSquare },
       { key: "files", href: "/files", section: "files", icon: FolderOpen },
       { key: "announcements", href: "/announcements", section: "announcements", icon: Megaphone },
       { key: "settings", href: "/settings", section: "settings", icon: Settings },
@@ -53,7 +54,7 @@ const EMPLOYEE_GROUPS: Group[] = [
     items: [
       { key: "overview", href: "/portal", section: "portal", icon: LayoutDashboard, exact: true },
       { key: "tasks", href: "/portal/tasks", section: "portal", icon: ClipboardList, relatedPath: "/exit" },
-      { key: "inbox", href: "/inbox", section: "inbox", icon: Mail },
+      { key: "inbox", href: "/inbox", section: "inbox", icon: MessageSquare },
       { key: "files", href: "/files", section: "files", icon: FolderOpen },
       { key: "announcements", href: "/announcements", section: "announcements", icon: Megaphone },
     ],
