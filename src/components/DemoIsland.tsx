@@ -4,9 +4,10 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-const WHO = [["SUPER_ADMIN", "Super Admin"], ["ADMIN", "HR Admin"], ["EMPLOYEE", "Employee"], ["CANDIDATE", "Candidate"]] as const;
+const OFFICE = [["SUPER_ADMIN", "Super Admin"], ["ADMIN", "HR Admin"], ["EMPLOYEE", "Employee"]] as const;
+const roleLink = "inline-flex min-h-10 items-center justify-center rounded-full bg-[#08677a] px-2 font-medium text-white transition-colors duration-150 hover:bg-[#104257]";
 
-export function DemoIsland({ other, mailboxHref }: { other: { href: string; label: string }; mailboxHref: string | null }) {
+export function DemoIsland() {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -43,16 +44,18 @@ export function DemoIsland({ other, mailboxHref }: { other: { href: string; labe
         <div className={`grid transition-[grid-template-rows,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
           <div className="min-h-0 overflow-hidden flex justify-center" aria-hidden={!open} inert={!open}>
             <div className="w-[min(100cqw,440px)] shrink-0 space-y-3 px-5 pb-4 pt-1 text-[13px]">
-              <p className="leading-5 text-[#174258]">This is a demo with made-up people and jobs. It resets every night.</p>
-              <div>
-                <p className="mb-1.5 text-[11px] uppercase tracking-wider font-semibold text-[#386175]">View as</p>
-                <div className="grid grid-cols-2 gap-1.5 text-center min-[460px]:flex min-[460px]:flex-wrap">
-                  {WHO.map(([key, label]) => <a key={key} href={`/api/demo/enter?as=${key}`} className="rounded-full bg-[#08677a] px-3 py-1.5 font-medium text-white transition-colors duration-150 hover:bg-[#104257]">{label}</a>)}
+              <p className="text-center leading-5 text-[#386175]">Sample data resets every night.</p>
+              <div role="group" aria-label="Office">
+                <p className="mb-2 font-semibold">Office</p>
+                <div className="grid grid-cols-3 gap-1.5 text-center">
+                  {OFFICE.map(([key, label]) => (
+                    <a key={key} href={`/api/demo/enter?as=${key}`} className={roleLink}>{label}</a>
+                  ))}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#0a7f98]/25 pt-3">
-                {mailboxHref ? <a href={mailboxHref} className="font-medium underline underline-offset-4 hover:text-[#075b70]">Demo mailbox</a> : null}
-                <a href={other.href} className="text-[#075b70] underline underline-offset-4 hover:text-[#10384a]">{other.label}</a>
+              <div role="group" aria-label="Want to get hired?" className="flex items-center justify-between gap-2 border-t border-[#0a7f98]/25 pt-3">
+                <p className="font-semibold">Want to get hired?</p>
+                <a href="/api/demo/enter?as=CANDIDATE" className={`${roleLink} w-[calc((100%-0.75rem)/3)]`}>Candidate</a>
               </div>
             </div>
           </div>
