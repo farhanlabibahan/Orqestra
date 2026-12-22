@@ -397,7 +397,6 @@ a:where([class*="bg-action"], [class*="bg-danger"]):active {
 }
 [data-swap]:hover svg { color: var(--swap-fg) !important; }
 [data-swap] { transition: background-color var(--duration-base) var(--ease-out-soft), color var(--duration-base) var(--ease-out-soft), border-color var(--duration-base), transform var(--duration-fast) var(--ease-out-soft), box-shadow var(--duration-base) var(--ease-out-soft); }
-button:where([class*="bg-"], [class*="border"]) { will-change: transform; }
 
 a, button, summary, input, select, textarea, [role="button"] {
   transition-timing-function: var(--ease-out-soft);
