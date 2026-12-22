@@ -6,6 +6,7 @@ import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { DemoAvatarsProvider } from "@/components/DemoAvatars";
 import { demoSite } from "@/lib/demo-site";
 import { AssistantPanel } from "@/components/assistant/AssistantPanel";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { DemoBanner } from "@/components/DemoBanner";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -64,6 +65,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div data-page-width className="mx-auto w-full max-w-[1120px]">{children}</div>
           </PageTransition>
         </main>
+        <NotificationBell />
         <QuickActions role={user.role} />
         <AssistantPanel role={user.role} name={user.name} />
       </div>
