@@ -442,20 +442,6 @@ main:has([data-fullbleed]) .page-transition, main:has([data-fullbleed]) [data-pa
   animation: jobs-drift 18s ease-in-out infinite alternate; }
 @keyframes jobs-drift { from { transform: translate3d(-2%, 0, 0) scale(1); } to { transform: translate3d(2%, 3%, 0) scale(1.06); } }
 
-.iv-orb { position: relative; display: grid; place-items: center; width: 132px; height: 132px; color: #fff; --level: 0; }
-.iv-orb > svg { position: relative; z-index: 3; }
-.iv-orb[data-size="sm"] { width: 84px; height: 84px; } .iv-orb[data-size="sm"]::before, .iv-orb[data-size="sm"] > span { inset: 14px; }
-.iv-orb::before { content: ""; position: absolute; inset: 22px; z-index: 2; background: linear-gradient(145deg, var(--color-brand), var(--color-brand-strong)); box-shadow: 0 10px 34px rgb(10 127 152 / 0.35); }
-.iv-orb > span { position: absolute; inset: 22px; z-index: 1; border: 1.5px solid var(--color-brand); opacity: 0; }
-.iv-orb[data-state="speaking"] > span { animation: iv-ring 2.1s ease-out infinite; }
-.iv-orb[data-state="speaking"] > span:nth-child(2) { animation-delay: .7s; }
-.iv-orb[data-state="speaking"] > span:nth-child(3) { animation-delay: 1.4s; }
-.iv-orb[data-state="listening"]::before { background: linear-gradient(145deg, #d6454c, var(--color-danger)); transform: scale(calc(1 + var(--level) * 0.16)); transition: transform 90ms linear; }
-.iv-orb[data-state="listening"] > span { border-color: var(--color-danger); opacity: calc(0.15 + var(--level) * 0.6); transform: scale(calc(1.15 + var(--level) * 0.35)); transition: transform 90ms linear, opacity 90ms linear; }
-.iv-orb[data-state="thinking"]::before { animation: iv-breathe 1.4s ease-in-out infinite; }
-.iv-orb[data-state="idle"]::before { animation: iv-breathe 4s ease-in-out infinite; }
-@keyframes iv-ring { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.9); } }
-@keyframes iv-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 
 .wave-bars { display: inline-flex; align-items: center; gap: 3px; height: 28px; }
 .wave-bars i { display: block; width: 3px; height: 8px; background: var(--color-brand-strong); animation: wave 1.1s ease-in-out infinite; }
@@ -463,7 +449,7 @@ main:has([data-fullbleed]) .page-transition, main:has([data-fullbleed]) [data-pa
 @keyframes wave { 0%, 100% { height: 6px; } 50% { height: 26px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .jobs-wash, .iv-orb::before, .iv-orb > span, .wave-bars i { animation: none !important; }
+  .jobs-wash, .wave-bars i { animation: none !important; }
 }
 
 /* ---- The public jobs site is its own product look: white, Outfit, soft rounded corners. The office keeps its own. ---- */
@@ -483,9 +469,6 @@ main:has([data-fullbleed]) .page-transition, main:has([data-fullbleed]) [data-pa
   .pub :where(.font-display) { font-weight: 500; letter-spacing: -0.015em; }
   .pub :where(textarea, input:not([type="checkbox"]):not([type="radio"]), select) { border-radius: 12px; }
 }
-.pub .iv-orb::before, .pub .iv-orb > span { border-radius: 50%; }
-.pub .iv-orb::before { background: linear-gradient(145deg, #a99bff, #5b4bd6); box-shadow: 0 10px 34px rgb(91 75 214 / 0.35); }
-.pub .iv-orb > span { border-color: #8a7cf5; }
 .pub-search { background: linear-gradient(90deg, #f6c3d2, #c7b6f6, #b4d3f6, #f6d9b4); padding: 6px; border-radius: 22px; box-shadow: 0 14px 40px rgb(120 100 200 / 0.14); }
 .pub-mark { padding: 0 2rem; text-align: left; font-weight: 700; letter-spacing: -0.04em; line-height: .8; white-space: nowrap; pointer-events: none; user-select: none;
   background: linear-gradient(180deg, rgb(201 196 244 / 0.0), rgb(176 170 238 / 0.55)); -webkit-background-clip: text; background-clip: text; color: transparent; }

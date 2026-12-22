@@ -29,13 +29,21 @@ export function InterviewRoom({ applicationId, jobTitle, exitHref, state, turns,
   const recording = useRef<Recording | null>(null);
   const spoken = useRef(-1);
   const resumed = useRef(false);
+  const [stuck, setStuck] = useState(false); // the next question could not be fetched (usually a dropped connection)
+  const [seen, setSeen] = useState(answered);
+  // Once the server has taken an answer, whatever is left in the box is that answer coming back from a failed reply: clear it.
+  if (seen !== answered) { setSeen(answered); setDraft(""); setPending(null); setError(null); }
   const pendingAnswer = pending && pending.at === answered ? pending.text : null;
 
   useEffect(() => onVoiceProgress((stage, pct) => setPrep((p) => ({ ...p, [stage]: pct }))), []);
   useEffect(() => () => { stopSpeech(); recording.current?.cancel(); }, []);
+  const resume = useCallback(() => start(async () => {
+    setStuck(false);
+    try { await resumeInterviewAction(applicationId); router.refresh(); } catch { setStuck(true); }
+  }), [applicationId, router]);
   useEffect(() => {
-    if (needsAdvance && !resumed.current) { resumed.current = true; start(async () => { await resumeInterviewAction(applicationId); router.refresh(); }); }
-  }, [needsAdvance, applicationId, router]);
+    if (needsAdvance && !resumed.current) { resumed.current = true; resume(); }
+  }, [needsAdvance, resume]);
 
   const lastAi = [...turns].reverse().find((t) => t.role === "AI");
   const aiIndex = turns.filter((t) => t.role === "AI").length;
@@ -65,8 +73,15 @@ export function InterviewRoom({ applicationId, jobTitle, exitHref, state, turns,
 
   const run = (fn: () => Promise<{ error?: string }>, onFail?: () => void) => start(async () => {
     setError(null);
-    const r = await fn();
-    if (r.error) { setError(r.error); onFail?.(); return; }
+    try {
+      const r = await fn();
+      if (r.error) { setError(r.error); onFail?.(); return; }
+    } catch {
+      // The request did not complete. The server may or may not have taken it, so put the text back and re-read the interview:
+      // if it was taken, the screen moves on by itself; if not, the answer is still here to send again.
+      setError("We could not reach the server. Your answer is still in the box. Check your connection and press Send again.");
+      onFail?.();
+    }
     router.refresh();
   });
 
@@ -149,6 +164,7 @@ export function InterviewRoom({ applicationId, jobTitle, exitHref, state, turns,
   const dust = finished ? "idle" : waiting ? "thinking" : phase === "recording" ? "listening" : phase === "speaking" ? "speaking" : phase === "transcribing" ? "thinking" : "idle";
   const status = finished ? "Interview complete"
     : phase === "preparing" ? `Getting the voice ready · Whisper ${prep.whisper}% · Piper ${prep.piper}%`
+    : stuck && !busy ? "Connection lost"
     : waiting ? (answered + (pendingAnswer ? 1 : 0) >= total ? "Wrapping up…" : "Thinking of the next question…")
     : phase === "recording" ? "Listening. Press stop when you are done."
     : phase === "transcribing" ? "Writing down what you said…"
@@ -192,6 +208,11 @@ export function InterviewRoom({ applicationId, jobTitle, exitHref, state, turns,
                   <p className="text-[13px] font-medium uppercase tracking-[.14em] text-white/55">{position}</p>
                   <h1 className="mt-3 font-display text-[26px] leading-[34px] md:text-[38px] md:leading-[48px]">{lastAi.text}</h1>
                   {voice ? <button type="button" data-no-swap onClick={() => void say(lastAi.text)} className="ivx-ghost mt-5"><RotateCcw size={14} aria-hidden />Hear it again</button> : null}
+                </div>
+              ) : stuck && !busy ? (
+                <div role="alert" className="ivx-caption">
+                  <p className="text-[18px] leading-7 text-white/80">We could not load the next question. Your answer is saved.</p>
+                  <button type="button" data-no-swap onClick={resume} className="ivx-ghost mt-4"><RotateCcw size={14} aria-hidden />Try again</button>
                 </div>
               ) : (
                 <div className="ivx-skel" aria-hidden><i style={{ width: "86%" }} /><i style={{ width: "64%" }} /><i style={{ width: "38%" }} /></div>
