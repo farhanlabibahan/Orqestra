@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { Suspense, type ComponentProps } from "react";
 import { connection } from "next/server";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
+import { DemoAvatarsProvider } from "@/components/DemoAvatars";
+import { demoSite } from "@/lib/demo-site";
 import { AssistantPanel } from "@/components/assistant/AssistantPanel";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { DemoBanner } from "@/components/DemoBanner";
@@ -47,6 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <I18nProvider locale={locale}>
+    <DemoAvatarsProvider demo={demoSite()}>
     <div lang={locale} data-role-theme={roleTheme(user.role)} className="workspace-shell flex h-dvh w-full overflow-hidden">
       {/* Drag strip for the window title bar area (Tauri, macOS overlay). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
@@ -56,7 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </Suspense>
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <DemoBanner />
-        <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pb-12 md:pt-12">
+        <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pb-24 md:pt-12">
           <PageTransition>
             <div data-page-width className="mx-auto w-full max-w-[1120px]">{children}</div>
           </PageTransition>
@@ -65,6 +68,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <AssistantPanel role={user.role} name={user.name} />
       </div>
     </div>
+    </DemoAvatarsProvider>
     </I18nProvider>
   );
 }

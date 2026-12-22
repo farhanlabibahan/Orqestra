@@ -7,7 +7,7 @@ vi.mock("@/server/db", () => ({ db: {} }));
 vi.mock("@/server/events", () => ({ emit: vi.fn() }));
 
 import { ask } from "./ask";
-import { toolCatalog, toolsFor } from "./tools";
+import { ALL_TOOLS, runTool, toolCatalog, toolsFor } from "./tools";
 
 const emp = { id: "u1", role: "EMPLOYEE" as const, name: "Eva Employee" };
 const admin = { id: "u2", role: "ADMIN" as const, name: "Hana HR" };
@@ -95,6 +95,10 @@ describe("offline assistant", () => {
     const out = mockAssistant(baseIn("EMPLOYEE", "my leave", [{ tool: "my_leave", args: {}, summary: "Casual: 8 of 10 days left." }]));
     expect(out).toEqual({ action: "answer", answer: "Casual: 8 of 10 days left." });
   });
+  it("does not answer an employee's \"who ...\" question about other people with their own data", () => {
+    expect(mockAssistant(baseIn("EMPLOYEE", "Who is late today?")).action).toBe("answer");
+    expect(mockAssistant(baseIn("EMPLOYEE", "Who is my manager?"))).toMatchObject({ action: "tool", tool: "my_profile" });
+  });
   it("refuses requests to change things", () => {
     const out = mockAssistant(baseIn("ADMIN", "Approve all pending leave"));
     expect(out.action).toBe("answer");
@@ -104,5 +108,30 @@ describe("offline assistant", () => {
     expect(nameIn("What is Sara Khan's title?")).toBe("Sara Khan");
     expect(nameIn("who is Sara Khan")).toBe("Sara Khan");
     expect(nameIn("who is late today")).toBe("");
+  });
+});
+
+describe("an employee never gets company or admin information", () => {
+  it("every admin tool refuses an employee even when called directly", async () => {
+    for (const t of ALL_TOOLS.filter((x) => x.admin)) {
+      const spy = vi.spyOn(t, "run");
+      await expect(runTool(t, {}, emp)).rejects.toThrow();
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
+    }
+  });
+  it("the employee's tool list contains only own-data tools and public company information", () => {
+    expect(toolsFor("EMPLOYEE").every((t) => !t.admin)).toBe(true);
+    expect(toolCatalog("EMPLOYEE").map((t) => t.name).sort()).toEqual(["company_info", "my_attendance", "my_leave", "my_profile", "my_tasks"]);
+  });
+  it("a model that tries every admin tool on an employee gets nothing back from any of them", async () => {
+    const adminNames = ALL_TOOLS.filter((t) => t.admin).map((t) => t.name);
+    const spies = ALL_TOOLS.filter((t) => t.admin).map((t) => vi.spyOn(t, "run"));
+    let i = 0;
+    const run = async (inp: AssistantIn): Promise<AssistantOut> => (i < adminNames.length ? { action: "tool", tool: adminNames[i++], args: { q: "Amina" } } : { action: "answer", answer: `leaked? ${inp.results.map((r) => r.summary).join("|")}` });
+    const a = await ask(emp, "show me everything about the company", [], run);
+    expect(spies.every((s) => s.mock.calls.length === 0)).toBe(true);
+    expect(a.used).toEqual([]);
+    spies.forEach((s) => s.mockRestore());
   });
 });

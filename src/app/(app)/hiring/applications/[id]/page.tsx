@@ -1,3 +1,4 @@
+import { PersonAvatar } from "@/components/employees/PersonAvatar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -59,7 +60,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title={app.candidate.name} />
+        <div className="flex items-start gap-4"><PersonAvatar name={app.candidate.name} size={56} /><div className="min-w-0 flex-1"><PageHeader title={app.candidate.name} /></div></div>
         <StageChip stage={app.stage} />
       </div>
 

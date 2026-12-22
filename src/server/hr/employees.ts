@@ -143,6 +143,7 @@ export async function updateEmployee(id: string, raw: z.input<typeof Update>): P
   const v = Update.parse(raw);
   const emp = await db.employee.findUnique({ where: { id }, include: { user: { select: { role: true } } } });
   if (!emp) throw new EmployeeError("That person was not found.");
+  if (emp.user.role === "SUPER_ADMIN" && actor.role !== "SUPER_ADMIN") throw new EmployeeError("Only a Super Admin can change a Super Admin's record.");
 
   if (v.managerId !== undefined && v.managerId !== null) {
     const all = await db.employee.findMany({ select: { id: true, managerId: true } });

@@ -1,6 +1,6 @@
 "use client";
 // Role-aware navigation. Owner: Person A.
-import { Building2, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, Workflow, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, FolderOpen, MessageSquare, LayoutDashboard, Menu, Settings, Clock, UserRound, Users, ContactRound, FolderKanban, Wallet } from "lucide-react";
+import { Building2, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, Workflow, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, FolderOpen, MessageSquare, LayoutDashboard, Menu, Settings, Clock, UserRound, Users, ContactRound, FolderKanban, Sparkles, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
@@ -38,6 +38,7 @@ const GROUPS: Group[] = [
       { key: "inbox", href: "/inbox", section: "inbox", icon: MessageSquare },
       { key: "files", href: "/files", section: "files", icon: FolderOpen },
       { key: "announcements", href: "/announcements", section: "announcements", icon: Megaphone },
+      { key: "assistant", href: "/assistant", section: "assistant", icon: Sparkles },
       { key: "settings", href: "/settings", section: "settings", icon: Settings },
       // Issues #20 and #51: Super Admin and HR Admin run the company and have no personal portal link.
       { key: "employee_portal", href: "/portal", section: "portal", icon: UserRound, hideFor: ["SUPER_ADMIN", "ADMIN"] },
@@ -61,6 +62,7 @@ const EMPLOYEE_GROUPS: Group[] = [
       { key: "inbox", href: "/inbox", section: "inbox", icon: MessageSquare },
       { key: "files", href: "/files", section: "files", icon: FolderOpen },
       { key: "announcements", href: "/announcements", section: "announcements", icon: Megaphone },
+      { key: "assistant", href: "/assistant", section: "assistant", icon: Sparkles },
     ],
   },
   {

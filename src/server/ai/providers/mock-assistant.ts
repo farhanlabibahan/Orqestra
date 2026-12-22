@@ -33,7 +33,7 @@ export function mockAssistant(input: AssistantIn): AssistantOut {
     return { action: "answer", answer: "I can only look things up. I cannot change, approve or send anything. Use the page for it in the menu, and ask me when you want to check the facts first." };
   }
 
-  if (!admin && !input.results.length && (name || /\b(everyone|everybody|all (the )?(employees|staff|people)|whole company|company-wide|other people|others|colleagues?|someone else|his|her|their)\b/i.test(q)) && !/\bmy\b/i.test(q)) {
+  if (!admin && !input.results.length && (name || (/\bwho\b/i.test(q) && !/\bwho am i\b|\bwho is my\b/i.test(q)) || /\b(everyone|everybody|all (the )?(employees|staff|people)|whole company|company-wide|other people|others|colleagues?|someone else|his|her|their)\b/i.test(q)) && !/\bmy\b/i.test(q)) {
     return { action: "answer", answer: "I can only look at your own information, and general company information such as working hours, holidays and announcements. For other people, ask HR." };
   }
 
