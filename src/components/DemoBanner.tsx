@@ -1,9 +1,11 @@
 import { demoSite } from "@/lib/demo-site";
 
+/** Nothing is emailed in the demo: the Super Admin reads every message here. Signs in as Super Admin on the way. */
+const MAILBOX = `/api/demo/enter?as=SUPER_ADMIN&to=${encodeURIComponent("/settings?tab=mail")}`;
 const WHO = [["SUPER_ADMIN", "Super Admin"], ["ADMIN", "HR Admin"], ["EMPLOYEE", "Employee"], ["CANDIDATE", "Candidate"]] as const;
 
 /** A thin strip on every page of the public demo: says it is sample data, and switches who you are with one click. */
-export function DemoBanner({ other }: { other: { href: string; label: string } }) {
+export function DemoBanner({ other, mailbox = true }: { other: { href: string; label: string }; mailbox?: boolean }) {
   if (!demoSite()) return null;
   return (
     <div role="note" className="relative z-40 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 border-b border-line bg-[#f4f4f9] px-4 py-2 text-[13px] text-ink">
@@ -13,7 +15,10 @@ export function DemoBanner({ other }: { other: { href: string; label: string } }
         <span className="text-muted">View as:</span>
         {WHO.map(([key, label]) => <a key={key} href={`/api/demo/enter?as=${key}`} className="font-medium text-brand-strong underline underline-offset-4">{label}</a>)}
       </nav>
-      <a href={other.href} className="text-muted underline underline-offset-4 hover:text-ink">{other.label}</a>
+      <span className="flex flex-wrap items-center gap-x-3">
+        {mailbox ? <a href={MAILBOX} className="font-medium text-brand-strong underline underline-offset-4">Demo mailbox</a> : null}
+        <a href={other.href} className="text-muted underline underline-offset-4 hover:text-ink">{other.label}</a>
+      </span>
     </div>
   );
 }
