@@ -229,6 +229,10 @@ Paging: `?limit=1..100` (default 50) and `?cursor=<id from the previous reply>`.
    - Models are about 150 MB, downloaded once on first use and cached by the browser. Code: `src/lib/voice/` and `src/components/jobs/InterviewRoom.tsx`.
 5. Only text is sent to the server (`src/server/hiring/ai-interview.ts`, tables `AiInterview` and `AiInterviewTurn`). The AI never scores or rejects anyone; staff read the answers on the application page.
 
+### The assistant ("Orqi")
+
+A chat button on every signed-in page. It answers from the person's own data, and for HR Admin and Super Admin from the whole company: attendance, leave, tasks, people, hiring and exit cases. It works by looking things up with read-only tools (`src/server/assistant/tools.ts`), each of which calls the same server functions the pages use, so it can never show more than the person could open themselves: an employee's assistant has only their own data and public company information. It cannot change, approve or send anything. Each company-wide lookup is recorded in the logbook as "asked the assistant" (the tools used, never the question or the answer). With no AI service connected, an offline keyword assistant answers (the demo uses it); with a real model it understands free-form questions. It counts against the daily AI allowance and is limited to 8 questions a minute per person.
+
 ## 7. Settings (Super Admin)
 
 | Tab | What you set |
