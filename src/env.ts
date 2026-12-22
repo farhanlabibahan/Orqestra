@@ -17,7 +17,9 @@ export const envSchema = z.object({
   AI_MODEL_COMPILE: z.string().optional(),
   AI_MODEL_EVALUATE: z.string().optional(),
   AI_MODEL_CRITERIA: z.string().optional(),
-  SMTP_URL: z.string().optional(),
+  // Email goes out through Brevo's API (no SMTP). The key can also be saved in Settings → Email.
+  BREVO_API_KEY: z.string().optional(),
+  MAIL_FROM: z.string().optional(),
   // Optional split of one app into two addresses: staff on WORK_HOST (work.company.com), everyone else on PUBLIC_HOST (company.com, /jobs).
   WORK_HOST: z.string().optional(),
   PUBLIC_HOST: z.string().optional(),

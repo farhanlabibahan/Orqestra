@@ -15,7 +15,7 @@ Built with Next.js 16 (App Router), React 19, Prisma 7 on PostgreSQL, Tailwind 4
 
 | Role | Signs in at | Can do |
 | --- | --- | --- |
-| **Super Admin** | `/super-admin` (or `/work`) | Everything an Admin can, plus company settings: logo, website switch, AI connection, database, mail server, FTP, access, data export. |
+| **Super Admin** | `/super-admin` (or `/work`) | Everything an Admin can, plus company settings: logo, website switch, AI connection, database, email, FTP, access, data export. |
 | **Admin** (HR) | `/admin` | People, departments, attendance, leave decisions, hiring (jobs, applications, interviews, offers), exit cases, agents, reports, announcements. |
 | **Employee** | `/employee` | Own portal: check in/out, leave requests, tasks, assigned interviews, mail, files. |
 | **Candidate** (outsider) | `/jobs/sign-in` | Browse jobs, apply, take the AI interview, see own applications. Separate accounts from staff. Never sees the office. |
@@ -73,7 +73,7 @@ All environment variables, with defaults, are in [docs/deploy.md](docs/deploy.md
 | `npx tsx scripts/verify-day2.ts` | Runs data-rights and CSV import integration tests on three freshly migrated disposable databases. Requires permission to create and drop databases. |
 | `npm run demo:setup` | Local single-operator demo database (guarded; needs `DEMO_ENABLED=1`). |
 | `npm run seed:demo` | Wipes and seeds the configured database. Disposable databases only. |
-| `npm run mail:outbox` | Prints locally stored outbox messages. Without SMTP, only messages explicitly marked for outbox storage are saved; they are not emailed. |
+| `npm run mail:outbox` | Prints the messages kept in the local outbox (used when no email service is set up). |
 | `npm run reset-password` | Resets a person's password from the terminal. |
 | `npm run tauri:dev` / `tauri:build` | Desktop shell (needs Rust). It loads the web app by URL. |
 | `npm run vercel-build` | What Vercel runs: migrate, seed demo data if `DEMO_SITE=1`, build. |
@@ -117,7 +117,7 @@ All environment variables, with defaults, are in [docs/deploy.md](docs/deploy.md
 | Agents | `/agents`, `/agents/studio` (describe an agent in plain words), `/agents/import`, `/agents/integrations` (API keys, webhooks), `/agents/review/<versionId>` | Admin+ |
 | Reports | `/reports`, `/reports/impact` | Admin+ |
 | Audit | `/audit`, `/logbook`, `/logbook/accounts`, `/logbook/system` | Super Admin |
-| Settings | `/settings` with tabs **General, Company, AI, Database, Mail server, FTP, Website, Access**; `/settings/data` (data rights); `/settings/database` (employee import / CSV) | General: Admin and Super Admin; the other tabs: Super Admin only |
+| Settings | `/settings` with tabs **General, Company, AI, Database, Email, FTP, Website, Access**; `/settings/data` (data rights); `/settings/database` (employee import / CSV) | General: Admin and Super Admin; the other tabs: Super Admin only |
 | Preferences | `/preferences` (language and personal preferences) | All signed-in |
 
 ---
@@ -204,7 +204,7 @@ Paging: `?limit=1..100` (default 50) and `?cursor=<id from the previous reply>`.
 
 ## 6. The AI interview, step by step
 
-1. A candidate applies on `/jobs/<jobId>`. If the job has "AI interview" on, they are invited.
+1. A candidate applies on `/jobs/<jobId>`. If the job has "AI interview" on, they are invited: they get a "Received" email and an "Your interview is ready" email with the link (in the demo these appear in Settings → Email, the Demo mailbox).
 2. `/jobs/me/interview/<applicationId>`: they pick **Talk it through** (voice) or **Type my answers**.
 3. The interviewer asks one question at a time. The questions come from the configured AI (Settings → AI; `mock` by default for demos).
 4. **Voice runs on the candidate's own device**, so no audio is ever uploaded:
@@ -221,12 +221,12 @@ Paging: `?limit=1..100` (default 50) and `?cursor=<id from the previous reply>`.
 | Company | Name, logo (PNG/JPEG/WebP up to 2 MB, password-confirmed), policies. |
 | AI | Provider (mock, HTTP/OpenAI-compatible, Ollama, Anthropic), address, key, model, optional embedding model, with **List models**, **Test model** and **Test embedding** buttons. |
 | Database | Check the connection, move the office to another PostgreSQL database. |
-| Mail server | SMTP for outgoing mail, with a test button. Without SMTP, messages explicitly configured for outbox storage are saved locally (`npm run mail:outbox`); other messages are not delivered. |
+| Email | How email is sent: **Brevo** (hosted email API; paste the API key and a verified sender, then Test connection) or the local outbox (nothing is emailed; sign-in links are saved on the computer). In the demo this tab is the **Demo mailbox**: every email the app would send, with its link ready to click. |
 | FTP | The server used by file sharing. Without it, files go in the database or `storage/`. |
 | Website | Turn the public jobs site on or off, and edit its headline, intro, about text and contact. |
 | Access | A pointer: invite people, change roles and deactivate accounts on the Employees page; see what changed in the audit log. |
 
-In the public demo, AI, Database, Mail server, FTP and Website changes are locked on purpose.
+In the public demo, AI, Database, Email, FTP and Website changes are locked on purpose.
 
 ## 8. Code map
 
@@ -272,7 +272,7 @@ Full table with defaults: [docs/deploy.md](docs/deploy.md#environment-variables)
 | `SETUP_KEY` | public servers | Required to run first-time setup on a non-local server, so strangers cannot claim Super Admin. |
 | `STORAGE_DRIVER` | optional | `local` (disk, default) or `db` (database; required on Vercel). |
 | `AI_PROVIDER`, `AI_SERVICE_URL`, `AI_SERVICE_TOKEN`, `AI_MODEL_*` | optional | AI backend. These can also be set in Settings → AI, which wins. |
-| `SMTP_URL`, `MAIL_FROM` | optional | Outgoing mail. Can also be set in Settings → Mail server. |
+| `BREVO_API_KEY`, `MAIL_FROM` | optional | Real email through Brevo's API. Can also be set in Settings → Email. No SMTP. |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_NAME` | optional | Single sign-on. |
 
 ## 10. Deploying
