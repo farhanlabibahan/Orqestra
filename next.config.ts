@@ -12,7 +12,9 @@ const nextConfig: NextConfig = {
   // Branding logos may be up to 2 MB (setup-schema LOGO_MAX_BYTES); the default 1 MB would reject them.
   // The privacy notice and the model card results are read from disk at run time. Vercel only ships files it can trace, so name them or applying fails there.
   outputFileTracingIncludes: { "/**": ["./src/content/**/*", "./evals/results/**/*"] },
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  // Pages already visited are kept in the browser for 30 s, so going back and forth between menu items is instant.
+  // Anything that changes data (a saved form, a sent message) clears them, so a page never shows its own old change.
+  experimental: { serverActions: { bodySizeLimit: "4mb" }, staleTimes: { dynamic: 30, static: 180 } },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
