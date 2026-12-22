@@ -28,13 +28,13 @@ function parseJob(input: JobInput): { ok: true; fields: z.infer<typeof jobFields
   return { ok: true, fields: f.data, criteria: c.criteria };
 }
 
-/** Creates a DRAFT job. */
+/** Creates a job. It goes on the public website straight away; HR can hide it later from the Hiring tab. */
 export async function createJob(input: JobInput): Promise<JobResult> {
   const user = await requireRole("ADMIN", "SUPER_ADMIN");
   const p = parseJob(input);
   if (!p.ok) return p;
   const job = await db.job.create({
-    data: { ...p.fields, criteria: p.criteria as never, status: "DRAFT" },
+    data: { ...p.fields, criteria: p.criteria as never, status: "OPEN" },
     select: { id: true },
   });
   await emit(user.id, "job.created", "Job", job.id, { title: p.fields.title });
@@ -63,6 +63,21 @@ export async function publishJob(id: string): Promise<JobResult> {
   if (!c.ok) return c;
   await db.job.update({ where: { id }, data: { status: "OPEN" } });
   await emit(user.id, "job.published", "Job", id);
+  return { ok: true, id };
+}
+
+/** Shows a job on the public website (OPEN) or hides it (back to draft). Closed jobs stay closed. */
+export async function setJobOnWebsite(id: string, on: boolean): Promise<JobResult> {
+  const user = await requireRole("ADMIN", "SUPER_ADMIN");
+  const job = await db.job.findUnique({ where: { id }, select: { status: true, criteria: true } });
+  if (!job) return { ok: false, error: "This job could not be found." };
+  if (job.status === "CLOSED") return { ok: false, error: "This job is closed." };
+  if (on) { const c = validateCriteria(job.criteria); if (!c.ok) return c; }
+  const status = on ? "OPEN" : "DRAFT";
+  if (job.status !== status) {
+    await db.job.update({ where: { id }, data: { status } });
+    await emit(user.id, on ? "job.published" : "job.updated", "Job", id, on ? undefined : { hidden: true });
+  }
   return { ok: true, id };
 }
 

@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
-import { Send } from "lucide-react";
-import { createJobAction, publishJobAction, updateJobAction } from "@/app/(app)/hiring/actions";
+import { createJobAction, updateJobAction } from "@/app/(app)/hiring/actions";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/Status";
 import { protectedWarning } from "@/server/hiring/criteria";
@@ -63,31 +62,6 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
       }
     });
 
-  // New job: create it and publish it in one go, so it shows on the public site straight away.
-  const createAndPublish = () =>
-    start(async () => {
-      setError(null);
-      const created = await createJobAction(payload());
-      if (!created.ok) return setError(created.error);
-      const r = await publishJobAction(created.id);
-      if (!r.ok) {
-        setError(`Saved as a draft, but it could not be published: ${r.error}`);
-        router.replace(`/hiring/jobs/${created.id}`);
-        return;
-      }
-      router.push("/hiring");
-    });
-
-  const publish = () =>
-    start(async () => {
-      setError(null);
-      const saveResult = await updateJobAction(initial.id!, payload());
-      if (!saveResult.ok) return setError(saveResult.error);
-      const r = await publishJobAction(initial.id!);
-      if (!r.ok) setError(r.error);
-      else router.refresh();
-    });
-
   return (
     <form
       onSubmit={(e) => {
@@ -138,19 +112,7 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
 
       {!closed ? (
         <div className="flex flex-wrap gap-3">
-          {editing ? (
-            <Button type="submit" disabled={pending || hasWarning}>Save changes</Button>
-          ) : (
-            <>
-              <Button type="button" leading={<Send size={16} aria-hidden />} disabled={pending || hasWarning} onClick={createAndPublish}>Publish job</Button>
-              <Button type="submit" variant="secondary" disabled={pending || hasWarning}>Save as draft</Button>
-            </>
-          )}
-          {editing && initial.status === "DRAFT" ? (
-            <Button variant="secondary" leading={<Send size={16} aria-hidden />} disabled={pending || hasWarning} onClick={publish}>
-              Publish to the website
-            </Button>
-          ) : null}
+          <Button type="submit" disabled={pending || hasWarning}>{editing ? "Save changes" : "Create job"}</Button>
         </div>
       ) : null}
       </fieldset>
