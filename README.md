@@ -278,8 +278,8 @@ Full table with defaults: [docs/deploy.md](docs/deploy.md#environment-variables)
 | --- | --- | --- |
 | `DATABASE_URL` | yes | PostgreSQL connection. |
 | `DATABASE_URL_UNPOOLED` | on Vercel/Neon | Direct connection used for migrations during the build. |
-| `AUTH_SECRET` | yes | Signs session cookies (32+ characters). |
-| `CRON_SECRET` | yes | Protects `/api/cron/*` (24+ characters). |
+| `AUTH_SECRET` | no | Signs session cookies (32+ characters). If you leave it out, Orqestra makes one on first start and keeps it in `storage/.secrets.json`, readable only by its owner. On Vercel, or with `STORAGE_DRIVER=db`, set it yourself: the disk does not last there. |
+| `CRON_SECRET` | no | Protects `/api/cron/*` (24+ characters). If you leave it out, Orqestra makes one on first start and keeps it in `storage/.secrets.json` (private to the owner). On Vercel, or with `STORAGE_DRIVER=db`, set it yourself, because the disk does not last there. |
 | `APP_URL` | yes | The public address, used in emails and links. |
 | `NEXT_PUBLIC_SITE_MODE` | optional | `paths` for `/` = jobs and `/work` = office. |
 | `WORK_HOST`, `PUBLIC_HOST` | optional | Two-host mode. |
