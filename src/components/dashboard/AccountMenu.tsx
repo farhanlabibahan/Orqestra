@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { signOut } from "@/app/session-actions";
 import { useT } from "@/components/i18n/I18nProvider";
+import { PersonAvatar } from "@/components/employees/PersonAvatar";
 import type { RoleName } from "@/lib/roles";
 
 export type SidebarAccount = { name: string; email: string; designation?: string; role: RoleName; demo: boolean; unreadAnnouncements?: number; unreadMail?: number; unseenFiles?: number; tasksWaiting?: number; projectRequests?: number };
@@ -46,7 +47,7 @@ export function AccountMenu({ account, collapsed, onNavigate }: { account: Sideb
       <button data-no-swap ref={trigger} type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open}
         aria-controls={detailsId} aria-label={collapsed ? t("account.menu") : `${initials(name)} ${name} ${title} — ${t("account.menu")}`} title={collapsed ? `${name} — ${title}` : undefined}
         className={`flex min-h-11 w-full items-center rounded-[9px] text-left outline-brand group/account hover:bg-sidebar-text focus-visible:outline-2 focus-visible:-outline-offset-2 ${collapsed ? "justify-center" : "gap-2.5 px-2 py-1.5"}`}>
-        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-chip text-[11px] font-semibold text-ink">{initials(name)}</span>{" "}
+        <span aria-hidden className="shrink-0"><PersonAvatar name={name} size={28} /></span>{" "}
         {collapsed ? null : <>
           <span className="min-w-0 flex-1 leading-tight">
             <span className="line-clamp-2 break-words font-display text-[15px] font-normal text-ink group-hover/account:text-white" title={name}>{name}</span>{" "}
