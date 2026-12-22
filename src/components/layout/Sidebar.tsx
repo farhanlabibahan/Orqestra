@@ -68,6 +68,15 @@ const EMPLOYEE_GROUPS: Group[] = [
   },
 ];
 
+/** The menu entry a path belongs to (longest matching link), so a loading screen can show the page's real title at once. */
+export function navKeyFor(pathname: string): string | null {
+  let best: { key: string; len: number } | null = null;
+  for (const g of [...GROUPS, ...EMPLOYEE_GROUPS]) for (const i of g.items) {
+    if ((pathname === i.href || pathname.startsWith(`${i.href}/`)) && (!best || i.href.length > best.len)) best = { key: i.key, len: i.href.length };
+  }
+  return best?.key ?? null;
+}
+
 const MANAGEMENT_GROUP: Group = {
   label: "management",
   items: [{ key: "management_dashboard", href: "/dashboard", section: "dashboard", icon: LayoutDashboard }],
