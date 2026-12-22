@@ -7,6 +7,8 @@
     "predev": "prisma generate",
     "dev": "ORQESTRA_LOCAL_SETUP=1 next dev --hostname 127.0.0.1",
     "build": "prisma generate && next build",
+    "local": "prisma generate && next build && next start -H 127.0.0.1",
+    "local:start": "next start -H 127.0.0.1",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
