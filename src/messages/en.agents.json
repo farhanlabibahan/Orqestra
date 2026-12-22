@@ -1,4 +1,11 @@
 {
+  "agents.Demo mode · No live AI": "Demo mode · No live AI",
+  "agents.Handover": "Handover",
+  "agents.Unclaimed tasks before departure": "Unclaimed tasks before departure",
+  "agents.Leave requests": "Leave requests",
+  "agents.Pending for more than two days": "Pending for more than two days",
+  "agents.Late arrivals": "Late arrivals",
+  "agents.Daily report · Pay is excluded": "Daily report · Pay is excluded",
   "agents.Workflow map": "Workflow map",
   "agents.Zoom in": "Zoom in",
   "agents.Zoom out": "Zoom out",

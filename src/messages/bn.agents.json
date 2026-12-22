@@ -1,4 +1,11 @@
 {
+  "agents.Demo mode · No live AI": "ডেমো মোড · সরাসরি এআই নেই",
+  "agents.Handover": "দায়িত্ব হস্তান্তর",
+  "agents.Unclaimed tasks before departure": "বিদায়ের আগে কেউ নেয়নি এমন কাজ",
+  "agents.Leave requests": "ছুটির আবেদন",
+  "agents.Pending for more than two days": "দুই দিনের বেশি অপেক্ষায়",
+  "agents.Late arrivals": "দেরিতে উপস্থিতি",
+  "agents.Daily report · Pay is excluded": "দৈনিক প্রতিবেদন · বেতন বাদ থাকবে",
   "agents.Workflow map": "কাজের মানচিত্র",
   "agents.Zoom in": "বড় করুন",
   "agents.Zoom out": "ছোট করুন",
