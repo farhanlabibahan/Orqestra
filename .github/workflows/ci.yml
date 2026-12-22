@@ -31,10 +31,9 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      # Placeholder: the compile eval (evals/compile) runs here with AI_PROVIDER=mock once its script exists.
+      # Record mock results; release thresholds require a database-backed evaluation.
       - name: Mock compile eval
-        run: |
-          if [ -f evals/compile/run.ts ]; then AI_PROVIDER=mock npx tsx evals/compile/run.ts; else echo "evals/compile/run.ts not present yet; skipped"; fi
+        run: npm run eval:compile -- --provider=mock --out-dir=/tmp/orqestra-compile-eval
       # Evidence eval with the mock: fails when anything unfound is shown as sourced (FR-M11-03).
       - name: Evidence eval (mock)
         run: AI_PROVIDER=mock npx tsx evals/evidence/run.ts
@@ -76,6 +75,14 @@ jobs:
           DATABASE_URL: postgresql://orqestra:orqestra@localhost:5432/orqestra_test
       - run: npx vitest run src/server/hiring
       - run: npx vitest run src/server/hr/exit.integration.test.ts
+      - name: Create disposable compiler fixture database
+        run: node -e 'const {Client}=require("pg"); const c=new Client({connectionString:process.env.TEST_DATABASE_URL}); c.connect().then(()=>c.query("CREATE DATABASE orqestra_eval_ci")).then(()=>c.end()).catch(e=>{console.error(e);process.exitCode=1})'
+      - run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://orqestra:orqestra@localhost:5432/orqestra_eval_ci
+      - run: npx vitest run src/server/agents/compile-fixtures.integration.test.ts
+        env:
+          COMPILE_FIXTURE_TEST_DATABASE_URL: postgresql://orqestra:orqestra@localhost:5432/orqestra_eval_ci
 
   hiring_e2e:
     # C-12: hiring end to end in a real browser (FR-M12-01), with the mock AI, on a throwaway database.

@@ -103,7 +103,7 @@ An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration
 | `AI_PROVIDER` | no | `mock` | `mock`, `http`, `anthropic` or `ollama`. `mock` needs no network. |
 | `AI_SERVICE_URL` | with `http` | none | Address of the AI service. Leave unset, not empty, when unused. |
 | `AI_SERVICE_TOKEN` | with `anthropic` | none | Anthropic API key; optional bearer token for HTTP or Ollama services. |
-| `AI_TIMEOUT_MS` | no | `20000` | Time allowed for one AI call. |
+| `AI_TIMEOUT_MS` | no | `20000` (`60000` for Ollama agent compilation) | Time allowed for one AI attempt. An explicit setting, including a saved AI settings timeout, overrides the default. |
 | `AI_MODEL_COMPILE` | no | provider default | Model used to compile agent descriptions. |
 | `AI_MODEL_EVALUATE` | no | provider default | Model used for evidence-checked review. |
 | `AI_MODEL_CRITERIA` | no | provider default | Model used to draft job criteria. |

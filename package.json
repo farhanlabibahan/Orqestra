@@ -20,6 +20,8 @@
     "tauri:build": "tauri build",
     "demo:setup": "tsx scripts/demo-setup.ts",
     "e2e": "tsx scripts/e2e.ts",
+    "eval:compile": "tsx evals/compile/run.ts",
+    "eval:compile:fixtures": "tsx evals/compile/seed-fixtures.ts",
     "mail:outbox": "tsx --require ./scripts/server-only-stub.cjs scripts/mail-outbox.ts",
     "reset-password": "tsx --require ./scripts/server-only-stub.cjs scripts/reset-password.ts",
     "vercel-build": "prisma generate && DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\" prisma migrate deploy && if [ \"$DEMO_SITE\" = \"1\" ]; then tsx --require ./scripts/server-only-stub.cjs scripts/seed-demo-site.ts; fi && next build"

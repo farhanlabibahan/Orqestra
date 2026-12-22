@@ -1,11 +1,11 @@
 // OpenAI-compatible chat provider (Plan 8.3, AI-03/04). Ollama uses it with a local base URL.
 import type { Provider } from "./types";
 
-export type HttpConfig = { baseUrl: string; token?: string };
+export type HttpConfig = { baseUrl: string; token?: string; ollama?: boolean };
 
 export function createHttpProvider(cfg: HttpConfig, fetchImpl: typeof fetch = fetch): Provider {
   const url = `${cfg.baseUrl.replace(/\/+$/, "")}/chat/completions`;
-  return async ({ system, user, model, timeoutMs, temperature }) => {
+  return async ({ system, user, model, timeoutMs, temperature, task }) => {
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (cfg.token) headers.authorization = `Bearer ${cfg.token}`;
     const res = await fetchImpl(url, {
@@ -14,6 +14,7 @@ export function createHttpProvider(cfg: HttpConfig, fetchImpl: typeof fetch = fe
       body: JSON.stringify({
         model,
         temperature,
+        ...(cfg.ollama && task === "compile-agent" ? { reasoning_effort: "none" } : {}),
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: system },
