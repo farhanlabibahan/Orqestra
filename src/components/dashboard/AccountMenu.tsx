@@ -1,7 +1,6 @@
 "use client";
 
-import { ChevronRight, ChevronsUpDown, LogOut, Play } from "lucide-react";
-import Link from "next/link";
+import { ChevronsUpDown, LogOut, Play } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { signOut } from "@/app/session-actions";
 import { useT } from "@/components/i18n/I18nProvider";
@@ -63,12 +62,8 @@ export function AccountMenu({ account, collapsed, onNavigate }: { account: Sideb
           <p className="mt-1.5 text-xs text-muted [overflow-wrap:anywhere]">{email}</p>
           {demo && collapsed ? <p className="mt-1 text-xs text-brand-strong">{t("account.demo")}</p> : null}
         </div>
-        <Link href="/preferences" onClick={() => { setOpen(false); onNavigate?.(); }}
-          className="flex min-h-10 items-center justify-between gap-2 border-t border-line px-3.5 text-[13px] text-ink hover:bg-sidebar-hover focus-visible:-outline-offset-2">
-          {t("account.preferences")} <ChevronRight size={14} aria-hidden className="shrink-0 text-muted" />
-        </Link>
       </div>
-      <form action={signOut} className="mt-0.5">
+      <form action={signOut} onSubmit={() => onNavigate?.()} className="mt-0.5">
         <button type="submit" aria-label={logout} title={collapsed ? logout : undefined}
           className={`flex h-8 w-full items-center rounded-[7px] font-display text-[15px] text-sidebar-text transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-2.5"}`}>
           <LogOut size={16} strokeWidth={1.7} aria-hidden className="shrink-0 text-sidebar-muted" />{collapsed ? null : logout}

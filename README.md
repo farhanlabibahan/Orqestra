@@ -136,7 +136,6 @@ Measured on the same machine: about 320 MB and pages in 5 to 70 ms, against 0.9 
 | Reports | `/reports`, `/reports/impact` | Admin+ |
 | Audit | `/audit`, `/logbook`, `/logbook/accounts`, `/logbook/system` | Super Admin |
 | Settings | `/settings` with tabs **General, Company, AI, Database, Email, FTP, Website, Access**; `/settings/data` (data rights); `/settings/database` (employee import / CSV) | General: Admin and Super Admin; the other tabs: Super Admin only |
-| Preferences | `/preferences` (language and personal preferences) | All signed-in |
 
 **Projects.** Any signed-in person can start a project and invite colleagues; senior people usually do. Each invited person gets a request (and a message in their Inbox) and joins only when they accept; declining needs a reason. The creator leads the project and can name more leads. A lead (or an Admin) gives tasks to the team; a member can add a task for themselves. Project tasks start as **To do**, move to **In progress** when the person presses Start, to **In review** when they submit, and to **Done** when the named reviewer, the project lead or an Admin approves (or sends it back with a note). A project can be put on hold (nobody starts or submits work), completed (only when no task is open) or cancelled (its open tasks are cancelled). Removing someone hands their open tasks back to the owner. Rules: `src/lib/projects.ts`, `src/lib/work-tasks.ts`; server: `src/server/projects.ts`, `src/server/work-tasks.ts`. The demo seeds sample projects in `src/server/demo/seed-work.ts`.
 
