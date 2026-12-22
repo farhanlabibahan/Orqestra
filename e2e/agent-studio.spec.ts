@@ -2,6 +2,7 @@ import { expect, test, type Browser } from "playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { hash } from "bcryptjs";
 import { DateTime } from "luxon";
+import { COMPILE_EXAMPLES } from "../src/server/ai/providers/fixtures";
 import { createClient } from "../src/server/db";
 import { COMPILE_AGENT_PROMPT_VERSION } from "../src/server/ai/prompts/compile-agent-v3";
 
@@ -63,9 +64,12 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     await builder.page.goto(`${base}/agents/studio`);
     const examples = builder.page.getByRole("heading", { name: "Example requests" }).locator("..").getByRole("button");
     await expect(examples).toHaveCount(3);
-    for (const example of await examples.all()) {
-      const text = await example.innerText();
+    await expect(builder.page.getByText("0 / 600", { exact: true })).toBeVisible();
+    for (const [index, example] of (await examples.all()).entries()) {
+      const text = COMPILE_EXAMPLES[index].request;
       await example.click();
+      await expect(builder.page.locator("#agent-request")).toBeFocused();
+      await expect(builder.page.getByText(`${text.length} / 600`, { exact: true })).toBeVisible();
       await expect(builder.page.getByLabel("What should the agent look for?")).toHaveValue(text);
     }
     const beforeInvalid = await client.agentVersion.count();
