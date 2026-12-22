@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/server/guard", () => ({ requireRole: mocks.requireRole }));
 vi.mock("@/server/db", () => ({ db: {
   candidate: mocks.candidate,
+  $queryRaw: vi.fn(async () => []),
   $transaction: (run: (tx: typeof mocks) => Promise<boolean>) => run(mocks),
 } }));
 beforeEach(() => { vi.clearAllMocks(); });
@@ -54,4 +55,15 @@ it("breaks sign-in timestamp ties by candidate ID", async () => {
 it("only edits basic contact details", () => {
   expect(profileInput.parse({ name: " Nina ", phone: " ", email: "other@example.com", passwordHash: "ignored" })).toEqual({ name: "Nina", phone: null });
   expect(profileInput.safeParse({ name: " ", phone: "" }).success).toBe(false);
+});
+
+it("selects only names and routing IDs for the list", async () => {
+  mocks.candidate.count.mockResolvedValueOnce(1);
+  await listAudience("", 1);
+  expect(mocks.candidate.findMany.mock.calls[0][0].select).toEqual({ id: true, name: true });
+});
+
+it.each([[null, true], ["stored", false]] as const)("only offers setup without a password (%s)", async (passwordHash, needsPassword) => {
+  mocks.candidate.findFirst.mockResolvedValueOnce({ id: "c1", passwordHash });
+  expect(await getAudienceMember("c1")).toEqual({ id: "c1", needsPassword });
 });
