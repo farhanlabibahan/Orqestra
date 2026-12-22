@@ -45,6 +45,8 @@ cp .env.example .env          # then edit: database + secrets
 set -a; . ./.env; set +a      # lets Prisma's CLI see the settings
 npx prisma migrate deploy     # needs a PostgreSQL database that already exists
 npm run dev                   # http://127.0.0.1:3000, opens company setup on a new database
+# Setup asks for one thing about the database: its URL. Paste a local one (postgresql://postgres@localhost:5432/orqestra)
+# or an online one (Neon, Supabase, Railway...). Press Test to check it first.
 ```
 
 Minimum `.env` (generate each secret with `openssl rand -hex 32`):

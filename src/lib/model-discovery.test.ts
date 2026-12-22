@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { modelBase, modelIds } from "./model-discovery";
 import { modelServiceToken, trustedModelService } from "./trusted-model-service";
-import { parseLocalDatabase } from "@/server/office-bootstrap";
+import { parseDatabaseUrl } from "@/server/office-bootstrap";
 
 describe("first-run connection boundaries", () => {
   it("accepts mixed-case local database names without requiring a configured URL", () => {
     const url = "postgresql://operator@localhost:5432/Mixed_Case_Office";
-    expect(parseLocalDatabase(url)).toBe(url);
+    expect(parseDatabaseUrl(url)).toBe(url);
   });
-  it.each(["postgresql://operator@office.example/Office", "postgresql://operator@localhost/template1", "postgresql://operator@localhost/Office?host=other", "https://localhost/Office"])("rejects %s for local bootstrap", (url) => {
-    expect(parseLocalDatabase(url)).toBeNull();
+  it.each(["postgresql://operator@localhost/template1", "postgresql://operator@office.example/Office?host=other", "postgresql://operator@localhost/Office?host=other", "https://localhost/Office"])("rejects %s", (url) => {
+    expect(parseDatabaseUrl(url)).toBeNull();
   });
   it("normalises API bases and returns unique selectable model IDs", () => {
     expect(modelBase("http://127.0.0.1:11434/")?.href).toBe("http://127.0.0.1:11434/v1");
