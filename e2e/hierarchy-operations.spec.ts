@@ -38,12 +38,11 @@ describe.skipIf(!enabled)("three workspace operations", () => {
       await page.getByLabel("Job title").fill(title);
       await page.getByLabel("Description").fill("Work with the support team to resolve customer issues.");
       await fillCriteria(page, ["Answer customer requests", "Write incident reports", "Use a help desk", "Escalate outages"]);
-      await page.getByRole("button", { name: "Save as draft", exact: true }).click();
+      await page.getByRole("button", { name: "Create job", exact: true }).click();
       await page.waitForURL(`${BASE}/hiring`, { timeout: 30_000 });
       await page.getByRole("link", { name: title, exact: true }).click();
       await page.waitForURL(/\/hiring\/jobs\/c\w+$/, { timeout: 30_000 });
       const id = new URL(page.url()).pathname.split("/").at(-1)!;
-      await page.getByRole("button", { name: "Publish to the website", exact: true }).click();
       await expect.poll(async () => (await db.job.findUnique({ where: { id } }))?.status).toBe("OPEN");
     } finally {
       await ctx.close();
