@@ -1,11 +1,27 @@
 import type { NextConfig } from "next";
 
+// Headers every response carries. No script policy yet (Next's own inline scripts need a nonce setup); these block the
+// common attacks that do not need one: framing the app (clickjacking), MIME sniffing, leaking full URLs, and unused browser features.
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  ...(process.env.NODE_ENV === "production" ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
+];
+
 const nextConfig: NextConfig = {
   // A second dev server (for checks against a copy of the database) sets NEXT_DIST_DIR.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   ...(process.env.ORQESTRA_E2E_TSCONFIG ? { typescript: { tsconfigPath: process.env.ORQESTRA_E2E_TSCONFIG } } : {}),
   // Keep the dev-only badge away from the sidebar's collapse control.
   devIndicators: { position: "bottom-right" },
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   async redirects() {
     return [
       { source: "/audience/:path*", destination: "/work/audience/:path*", permanent: true },

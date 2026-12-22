@@ -15,11 +15,17 @@ const Input = z.object({
 
 // A few questions a minute per person, so one person cannot use up the daily AI allowance.
 const recent = new Map<string, number[]>();
-function tooFast(userId: string, now = Date.now()): boolean {
-  const hits = (recent.get(userId) ?? []).filter((t) => now - t < 60_000);
+const DAY = 86_400_000;
+const PER_DAY = { EMPLOYEE: 40, ADMIN: 120, SUPER_ADMIN: 120 } as const; // so one person cannot use up the company's whole AI allowance
+function tooFast(userId: string, role: keyof typeof PER_DAY, now = Date.now()): "minute" | "day" | null {
+  for (const [id, times] of recent) if (times.every((t) => now - t >= DAY)) recent.delete(id); // forget people who have gone quiet
+  const hits = (recent.get(userId) ?? []).filter((t) => now - t < DAY);
+  const lastMinute = hits.filter((t) => now - t < 60_000).length;
+  if (lastMinute >= 8) return "minute";
+  if (hits.length >= PER_DAY[role]) return "day";
   hits.push(now);
   recent.set(userId, hits);
-  return hits.length > 8;
+  return null;
 }
 
 export async function askAssistant(raw: { question: string; history: Turn[] }): Promise<AskState> {
@@ -27,7 +33,9 @@ export async function askAssistant(raw: { question: string; history: Turn[] }): 
   if (!user) return { ok: false, error: "Please sign in again." };
   const parsed = Input.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Type a question of up to 800 characters." };
-  if (tooFast(user.id)) return { ok: false, error: "You are asking very fast. Wait a moment." };
+  const fast = tooFast(user.id, user.role);
+  if (fast === "minute") return { ok: false, error: "You are asking very fast. Wait a moment." };
+  if (fast === "day") return { ok: false, error: "You have used today's questions for the assistant. It resets tomorrow." };
   try {
     const a = await ask({ id: user.id, role: user.role, name: user.name }, parsed.data.question, parsed.data.history);
     // Company-wide lookups by an admin are recorded in the logbook (the tools used, never the question or the answer).

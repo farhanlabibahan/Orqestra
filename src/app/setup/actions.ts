@@ -88,13 +88,13 @@ async function performSetup(_prev: SetupState, formData: FormData): Promise<Setu
     await client?.$disconnect().catch(() => {});
   }
   if (alreadySetUp) redirect(ALREADY_SET_UP);
-  if (aiSettings) await saveAiSettings(aiSettings).catch((error) => console.error("setup: company created but the AI settings could not be saved", error)); // can be set again in Settings → AI
+  if (aiSettings) await saveAiSettings(aiSettings).catch((error) => console.error("setup: company created but the AI settings could not be saved", error instanceof Error ? error.name : "unknown")); // can be set again in Settings → AI
   // The company is committed from here on. If signing in fails, never report "could not save":
   // send the founder to sign in with the password they just chose.
   try {
     await startSession({ id: ownerId, role: "SUPER_ADMIN", locale: "en", authVersion: 0 });
   } catch (error) {
-    console.error("setup: company created but the first session could not start", error);
+    console.error("setup: company created but the first session could not start", error instanceof Error ? error.name : "unknown");
     redirect(CREATED_SIGN_IN);
   }
   // With a second admin, land on their page: that is where the Owner gets their invite link.
