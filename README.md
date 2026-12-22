@@ -185,6 +185,7 @@ Routing lives in `src/proxy.ts` and `src/lib/site-hosts.ts`. Until the office is
 | Website Audience | `/work/audience`, `/work/audience/<id>` | HR Admin+ |
 | Exit handover | `/exit`, `/exit/new`, `/exit/<id>` | HR Admin+ (people involved can see their own tasks) |
 | Tasks | `/tasks` (monitor), `/tasks/new`, `/tasks/<id>` | All signed in; the monitor is HR Admin+ |
+| Salary | `/salary` (your own pay, payslips, payment account, advances), `/salary/people`, `/salary/people/<id>`, `/salary/payroll`, `/salary/payroll/<yyyy-mm>`, `/salary/advances`, `/salary/payslips/<id>` | Everyone sees only their own `/salary` and the payslips of paid runs. HR Admin and Super Admin also get People, Payroll and Advances |
 | Projects | `/projects`, `/projects/new`, `/projects/<id>` | All signed in; HR Admin+ can open any project |
 | Messages | `/inbox`, `/inbox/new`; agent proposals at `/inbox/proposals` | All signed in |
 | Files | `/files` | All signed in |
@@ -196,6 +197,8 @@ Routing lives in `src/proxy.ts` and `src/lib/site-hosts.ts`. Until the office is
 | Settings | `/settings` (tabs), `/settings/data`, `/settings/database` | General: HR Admin+; other tabs: Super Admin |
 
 **Projects.** Any signed-in person can start a project and invite colleagues. Each invitee gets a request (and a message) and joins only by accepting; declining needs a reason. The creator leads and can name more leads. Project tasks start as **To do**, move to **In progress** when the person presses Start, to **In review** when submitted, and to **Done** when the named reviewer, a lead or an Admin approves (or sends it back with a note). A project can be put on hold, completed (only with no open task) or cancelled. Rules: `src/lib/projects.ts`, `src/lib/work-tasks.ts`; server: `src/server/projects.ts`, `src/server/work-tasks.ts`.
+
+**Salary and payroll.** Pay is in whole taka. A salary is a basic amount plus named allowances (house rent, medical...) and named monthly deductions (provident fund, tax...), starting on a date; the history of these is the person's pay history. HR Admin proposes a change for an employee and a Super Admin approves it before it counts; a Super Admin sets anyone's pay directly, and nobody can approve a change to their own pay. A payroll run for a month is prepared by HR from the package in force on the last day of the month, the month's attendance and approved leave: an absent day or an unpaid-leave day takes off one working day's pay (gross divided by the month's working days), and someone who joined or left mid-month is paid only for the days employed. HR can add a bonus, overtime, reimbursement or fine to a draft payslip. The Super Admin approves the run (blocked while any payslip has net pay below zero), HR marks it paid with a payment reference, and only then do people see their payslip. Marking it paid also takes the month's instalment off any salary advance. An employee can ask for an advance of up to three months of basic, repaid in 1 to 12 equal instalments; HR answers an employee's request and a Super Admin answers anyone else's, and nobody answers their own. Employees save their own payment account and see only its last four digits afterwards; HR confirms it, and any change needs confirming again. Events in the logbook name who did what but never an amount. Rules: `src/lib/salary.ts`; server: `src/server/salary.ts`; the demo's sample pay is `src/server/demo/seed-pay.ts`.
 
 ---
 
@@ -361,7 +364,7 @@ docs/               Deployment, architecture, per-area notes
 ```
 
 **Data model** (`prisma/schema.prisma`):
-- Company and people: `Organisation`, `OrgPolicy`, `Holiday`, `User`, `AuthSession`, `OidcIdentity`, `Department`, `Employee`, `Attendance`, `LeaveType`, `LeaveRequest`, `ExitCase`, `ExitTask`, `WorkTask`, `Project`, `ProjectMember`, `WorkComment`, `Announcement`.
+- Company and people: `Organisation`, `OrgPolicy`, `Holiday`, `User`, `AuthSession`, `OidcIdentity`, `Department`, `Employee`, `Attendance`, `LeaveType`, `LeaveRequest`, `ExitCase`, `ExitTask`, `WorkTask`, `Project`, `ProjectMember`, `WorkComment`, `SalaryRevision`, `PaymentAccount`, `PayrollRun`, `Payslip`, `SalaryAdvance`, `Announcement`.
 - Hiring: `Job`, `Candidate`, `CandidateSession`, `Application`, `Document`, `DocumentChunk`, `ConsentRecord`, `AiEvaluation`, `AiInterview`, `AiInterviewTurn`, `Scorecard`, `Interview`, `Offer`, `OfferApproval`.
 - Agents and integrations: `AgentDefinition`, `AgentVersion`, `AgentRun`, `AgentProposal`, `AiCallLog`, `ApiKey`, `WebhookEndpoint`, `WebhookDelivery`.
 - Messages and files: `Mail`, `MailRecipient` (the messages), `SharedFile`, `SharedFileRecipient`, `StoredBlob` (files and settings when there is no disk, as on Vercel).

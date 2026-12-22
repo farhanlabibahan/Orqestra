@@ -8,6 +8,7 @@ export const ACTIVITY_CATEGORIES = {
   exit: "Exits",
   agents: "Agents",
   work: "Tasks",
+  pay: "Salary and payroll",
   company: "Company settings and data",
 } as const;
 export type ActivityCategory = keyof typeof ACTIVITY_CATEGORIES;
@@ -73,6 +74,15 @@ export const ACTIVITY: Record<string, { text: string; category: ActivityCategory
   "project.updated": { text: "changed a project", category: "work" },
   "project.member_removed": { text: "removed someone from a project", category: "work" },
   "comment.added": { text: "commented on a project or task", category: "work" },
+  "salary.proposed": { text: "proposed a salary change", category: "pay" },
+  "salary.decided": { text: "decided a salary change", category: "pay" },
+  "salary.account_saved": { text: "saved a payment account", category: "pay" },
+  "salary.account_verified": { text: "confirmed a payment account", category: "pay" },
+  "payroll.prepared": { text: "prepared a payroll run", category: "pay" },
+  "payroll.adjusted": { text: "adjusted a payslip", category: "pay" },
+  "payroll.decided": { text: "moved a payroll run forward", category: "pay" },
+  "advance.requested": { text: "asked for a salary advance", category: "pay" },
+  "advance.decided": { text: "decided a salary advance", category: "pay" },
   "announcement.published": { text: "published an announcement", category: "company" },
   "announcement.submitted": { text: "submitted an announcement for approval", category: "company" },
   "announcement.decided": { text: "decided on an announcement", category: "company" },

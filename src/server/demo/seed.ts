@@ -2,6 +2,7 @@
 // Deterministic (seeded generator), dated relative to today in Dhaka, so the
 // dashboard is always populated. Writes only through the client it is given,
 // which must point at the demo database.
+import { seedPay } from "@/server/demo/seed-pay";
 import { seedWork } from "@/server/demo/seed-work";
 import type { PrismaClient } from "@prisma/client";
 import { DateTime } from "luxon";
@@ -247,6 +248,7 @@ export async function seedDemo(client: PrismaClient): Promise<void> {
   }
 
   await seedWork(client, new Map(emp.map((e) => [e.p.name, e.userId])), today);
+  await seedPay(client, emp.map((e) => ({ id: e.id, userId: e.userId, name: e.p.name, title: e.p.title, role: e.p.role, start: e.p.start })), today);
 
   // Recent activity.
   const act: [string, string, string, number, Record<string, unknown>?][] = [
