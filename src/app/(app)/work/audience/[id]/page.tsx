@@ -1,3 +1,5 @@
+import { siteBase } from "@/lib/site-hosts";
+import { audienceSetupUrl } from "@/server/hiring/audience-policy";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -18,12 +20,14 @@ export default async function Member({ params, searchParams }: {
   const person = await getAudienceMember((await params).id);
   if (!person) notFound();
   const { edit, error } = await searchParams;
+  const setupUrl = person.needsPassword && edit !== "1" ? audienceSetupUrl(siteBase("public")) : null;
   const path = `/work/audience/${person.id}`;
   return <div className="space-y-5">
     <Link href="/work/audience" className="text-brand-strong">← Website Audience</Link>
     <PageHeader title={person.name} />
     <Card>
       <p className="mb-3 text-muted">{person.email}</p>
+      {setupUrl && <p className="mb-3 break-all text-sm text-ink">Password setup: <a className="text-brand-strong underline" href={setupUrl} target="_blank" rel="noopener noreferrer">{setupUrl}</a></p>}
       {edit === "1" ? <form action={saveContact.bind(null, person.id)} className="grid max-w-md gap-4">
         <label>Name<input className="mt-1 block h-11 w-full border border-line bg-surface px-3" name="name" required minLength={2} maxLength={120} defaultValue={person.name} /></label>
         <label>Phone<input className="mt-1 block h-11 w-full border border-line bg-surface px-3" type="tel" name="phone" maxLength={32} defaultValue={person.phone ?? ""} /></label>
