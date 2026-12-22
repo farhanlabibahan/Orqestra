@@ -131,6 +131,7 @@ Measured on the same machine: about 320 MB and pages in 5 to 70 ms, against 0.9 
 | Mail | `/inbox`, `/inbox/compose` (internal mail between people; agent proposals are under `/inbox/proposals`) | All signed-in |
 | Files | `/files` (share a file with colleagues; stored on the FTP server or the database) | All signed-in |
 | Announcements | `/announcements`, `/announcements/new` | Admin+ to post; all to read |
+| Orqi (assistant) | `/assistant` | Everyone signed in; each person only gets answers from what they may see |
 | Agents | `/agents`, `/agents/studio` (describe an agent in plain words), `/agents/import`, `/agents/integrations` (API keys, webhooks), `/agents/review/<versionId>` | Admin+ |
 | Reports | `/reports`, `/reports/impact` | Admin+ |
 | Audit | `/audit`, `/logbook`, `/logbook/accounts`, `/logbook/system` | Super Admin |

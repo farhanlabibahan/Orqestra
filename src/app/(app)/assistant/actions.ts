@@ -31,7 +31,8 @@ function tooFast(userId: string, role: keyof typeof PER_DAY, now = Date.now()): 
 export async function askAssistant(raw: { question: string; history: Turn[] }): Promise<AskState> {
   const user = await getSignedInUser();
   if (!user) return { ok: false, error: "Please sign in again." };
-  const parsed = Input.safeParse(raw);
+  // A long conversation keeps working: only the latest turns are sent on to the model.
+  const parsed = Input.safeParse({ question: raw?.question, history: Array.isArray(raw?.history) ? raw.history.slice(-10) : raw?.history });
   if (!parsed.success) return { ok: false, error: "Type a question of up to 800 characters." };
   const fast = tooFast(user.id, user.role);
   if (fast === "minute") return { ok: false, error: "You are asking very fast. Wait a moment." };

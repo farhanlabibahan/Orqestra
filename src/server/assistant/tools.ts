@@ -14,6 +14,7 @@ import { listJobs } from "@/server/hiring/jobs";
 import { getPipelineOverview } from "@/server/hiring/pipeline";
 import { listAllTasks, listMyTasks } from "@/server/work-tasks";
 import type { RoleName } from "@/lib/roles";
+import { Forbidden } from "@/server/guard";
 
 export type Actor = { id: string; role: RoleName; name: string };
 export type ToolOut = { summary: string; data?: unknown };
@@ -195,6 +196,15 @@ const tools: Tool[] = [
 ];
 
 export const ALL_TOOLS = tools;
+
+/**
+ * The only way tools are run. An admin-only tool refuses anyone else here, in addition to the filtered tool list the model is
+ * shown and to the permission check inside every server function it calls: three separate walls.
+ */
+export async function runTool(tool: Tool, args: Record<string, unknown>, actor: Actor): Promise<ToolOut> {
+  if (tool.admin && actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") throw new Forbidden("role");
+  return tool.run(args, actor);
+}
 
 /** The tools this person may use. */
 export const toolsFor = (role: RoleName): Tool[] => tools.filter((t) => !t.admin || role === "ADMIN" || role === "SUPER_ADMIN");
