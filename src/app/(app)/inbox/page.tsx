@@ -67,11 +67,11 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
             const Icon = ICON[f];
             const active = f === folder;
             return (
-              <Link key={f} href={`/inbox?f=${f}`} aria-current={active ? "page" : undefined}
-                className={`flex h-10 items-center gap-3 px-3 text-[15px] ${active ? "bg-sidebar-selected font-medium text-ink" : "text-sidebar-text hover:bg-sidebar-hover"}`}>
-                <Icon size={17} strokeWidth={1.5} aria-hidden className={active ? "text-brand-strong" : "text-sidebar-muted"} />
+              <Link key={f} href={`/inbox?f=${f}`} aria-current={active ? "page" : undefined} data-nav-swap
+                className={`flex h-10 items-center gap-3 px-3 text-[15px] ${active ? "bg-brand-strong text-white" : "text-sidebar-text"}`}>
+                <Icon size={17} strokeWidth={1.5} aria-hidden className="text-current" />
                 <span className="flex-1">{TITLE[f]}</span>
-                {counts[f] > 0 ? <span className={`text-[12px] tabular-nums ${f === "inbox" ? "bg-brand-strong px-1.5 font-medium text-white" : "text-muted"}`}>{counts[f]}</span> : null}
+                {counts[f] > 0 ? <span className={`text-[12px] tabular-nums ${f === "inbox" ? (active ? "bg-white px-1.5 font-medium text-brand-strong" : "bg-brand-strong px-1.5 font-medium text-white") : active ? "text-white" : "text-muted"}`}>{counts[f]}</span> : null}
               </Link>
             );
           })}

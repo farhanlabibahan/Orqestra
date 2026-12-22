@@ -57,7 +57,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <nav aria-label="Settings sections" className="-mt-2 flex gap-1 overflow-x-auto border-b border-line">
         {tabs.map(([key, name]) => (
           <Link key={key} href={`/settings?tab=${key}`} aria-current={tab === key ? "page" : undefined}
-            className={`shrink-0 border-b-2 px-4 py-3 text-[15px] transition-colors duration-base ${tab === key ? "border-brand-strong font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>{name}</Link>
+            className={`shrink-0 border-b-2 px-4 py-3 text-[15px] transition-colors duration-base ${tab === key ? "border-brand-strong text-ink" : "border-transparent text-muted hover:text-ink"}`}>{name}</Link>
         ))}
       </nav>
 
