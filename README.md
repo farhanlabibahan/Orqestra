@@ -29,7 +29,7 @@ Set by environment variable (see section 9):
 | Mode | How | Result |
 | --- | --- | --- |
 | **Paths** (recommended, one address) | `NEXT_PUBLIC_SITE_MODE=paths` | `/` is the public jobs site. `/work` is the office sign-in. `/work/<page>` is an alias of `/<page>` (for example `/work/setup`). |
-| **Two hosts** | `WORK_HOST=work.company.com` and `PUBLIC_HOST=company.com` | Staff on the work host, everyone else on the public host (which only serves `/jobs`). |
+| **Two hosts** | `WORK_HOST=work.company.com` and `PUBLIC_HOST=company.com` | Staff on the work host, everyone else on the public host (which only serves `/jobs`, `/careers` and the candidate's `/interview`). |
 | **Single** (default) | neither set | One site; `/` is the office sign-in. |
 | **Public demo** | `DEMO_SITE=1` | The whole deployment is the seeded sample company, with one-click demo logins, locked outbound settings, a banner, and a daily reset. |
 
@@ -105,7 +105,7 @@ Measured on the same machine: about 320 MB and pages in 5 to 70 ms, against 0.9 
 | `/jobs/<jobId>` | One role: description, requirements, apply panel. |
 | `/jobs/sign-up`, `/jobs/sign-in`, `/jobs/verify`, `/jobs/forgot` | Candidate account: create, sign in, confirm email / set password, reset password. |
 | `/jobs/me` | The candidate's applications and their status. |
-| `/jobs/me/interview/<applicationId>` | **The AI interview room.** One question at a time, answer by voice or text. |
+| `/interview/<applicationId>` | **The AI interview room**, full screen with no site header. A ring of dust moves with the voice. One question at a time, answer by voice or text. The old `/jobs/me/interview/<applicationId>` redirects here. |
 | `/jobs/closed` | "Not available yet" page (site switched off or office not set up). |
 | `/careers`, `/careers/<jobId>` | The older, account-free application form. Same intake rules as `/jobs`. |
 | `/portal/<token>` | A candidate's private status page, reached through an emailed link. Includes "request a copy of my data". |
@@ -221,7 +221,7 @@ Paging: `?limit=1..100` (default 50) and `?cursor=<id from the previous reply>`.
 ## 6. The AI interview, step by step
 
 1. A candidate applies on `/jobs/<jobId>`. If the job has "AI interview" on, they are invited: they get a "Received" email and an "Your interview is ready" email with the link (in the demo these appear in Settings → Email, the Demo mailbox).
-2. `/jobs/me/interview/<applicationId>`: they pick **Talk it through** (voice) or **Type my answers**.
+2. `/interview/<applicationId>`: they pick **Talk it through** (voice) or **Type my answers**.
 3. The interviewer asks one question at a time. The questions come from the configured AI (Settings → AI; `mock` by default for demos).
 4. **Voice runs on the candidate's own device**, so no audio is ever uploaded:
    - **Piper** (voice `en_US-hfc_female-medium`) reads each question aloud. If Piper cannot run, the browser's own voice is used.

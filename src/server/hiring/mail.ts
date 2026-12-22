@@ -67,7 +67,7 @@ export async function sendAiInterviewEmail(applicationId: string): Promise<MailR
     });
     if (!a?.aiInterview) return { sent: false, reason: "No interview." };
     const org = await db.organisation.findFirst({ select: { name: true } });
-    const mail = aiInterviewEmail({ candidateName: a.candidate.name, jobTitle: a.job.title, organisation: org?.name ?? "Orqestra", questions: a.aiInterview.questionCount, link: `${siteBase("public")}/jobs/me/interview/${applicationId}` });
+    const mail = aiInterviewEmail({ candidateName: a.candidate.name, jobTitle: a.job.title, organisation: org?.name ?? "Orqestra", questions: a.aiInterview.questionCount, link: `${siteBase("public")}/interview/${applicationId}` });
     return await sendMail(a.candidate.email, mail.subject, mail.text);
   } catch {
     return { sent: false, reason: "The email could not be prepared." };

@@ -17,7 +17,7 @@ describe("host config", () => {
 describe("public host", () => {
   it("opens on the jobs page", () => expect(routeByHost("acme.com", "/", "", cfg)).toEqual({ action: "redirect", host: "acme.com", path: "/jobs" }));
   it("serves jobs, careers, candidate links and branding", () => {
-    for (const p of ["/jobs", "/jobs/sign-in", "/jobs/me/interview/abc", "/careers/x", "/api/jobs/apply", "/api/branding/logo", `/portal/${tok}`]) expect(routeByHost("acme.com", p, "", cfg), p).toEqual({ action: "next" });
+    for (const p of ["/jobs", "/jobs/sign-in", "/jobs/me/interview/abc", "/interview/abc", "/careers/x", "/api/jobs/apply", "/api/branding/logo", `/portal/${tok}`]) expect(routeByHost("acme.com", p, "", cfg), p).toEqual({ action: "next" });
   });
   it("sends every staff page to the work host, keeping the query", () => {
     expect(routeByHost("acme.com", "/dashboard", "?a=1", cfg)).toEqual({ action: "redirect", host: "work.acme.com", path: "/dashboard?a=1" });
@@ -32,6 +32,8 @@ describe("public host", () => {
     expect(isPublicPath("/jobsearch")).toBe(false);
     expect(isPublicPath("/careers-admin")).toBe(false);
     expect(isPublicPath("/portal/tasks")).toBe(false);
+    expect(isPublicPath("/interview")).toBe(false);
+    expect(isPublicPath("/interviewer/x")).toBe(false);
   });
 });
 
@@ -42,6 +44,7 @@ describe("work host", () => {
   it("sends visitors' pages to the public host", () => {
     expect(routeByHost("work.acme.com", "/jobs/x", "?q=1", cfg)).toEqual({ action: "redirect", host: "acme.com", path: "/jobs/x?q=1" });
     expect(routeByHost("work.acme.com", `/portal/${tok}`, "", cfg)).toMatchObject({ host: "acme.com" });
+    expect(routeByHost("work.acme.com", "/interview/app1", "", cfg)).toEqual({ action: "redirect", host: "acme.com", path: "/interview/app1" });
   });
   it("is a no-op without configuration or for unknown hosts", () => {
     expect(routeByHost("acme.com", "/dashboard", "", null)).toEqual({ action: "next" });
