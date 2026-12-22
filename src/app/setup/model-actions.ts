@@ -5,6 +5,7 @@ import { modelBase } from "@/lib/model-discovery";
 import { trustedModelService } from "@/lib/trusted-model-service";
 import { AiSettingsSchema, type AiSettings } from "@/server/ai-settings";
 import { listModels, testChat, type ToolResult } from "@/server/ai-tools";
+import { setupGate } from "@/server/setup-gate";
 import { isLocalSetup, isLoopback } from "@/server/office-bootstrap";
 import { isSetupComplete } from "@/server/org/setup";
 import { actionIp, heavyActionThrottle, ipKey } from "@/server/throttle";
@@ -19,7 +20,7 @@ export type SetupAiResult = { ok?: string; error?: string; models?: string[] };
  * typing is the operator). A server open to anyone may only use the AI service it was configured with.
  */
 export async function mayUseAnyAiAddress(): Promise<boolean> {
-  return (await isLocalSetup()) || Boolean(process.env.SETUP_KEY || process.env.VERCEL);
+  return (await isLocalSetup()) || (Boolean(process.env.SETUP_KEY || process.env.VERCEL) && (await setupGate()) === "open");
 }
 
 /** The settings these inputs describe, or the reason they cannot be used. Shared with the final setup step. */
@@ -38,6 +39,7 @@ export async function setupAiSettings(input: SetupAiInput): Promise<{ settings: 
 
 async function guarded(input: SetupAiInput, run: (s: AiSettings) => Promise<ToolResult>): Promise<SetupAiResult> {
   if (await isSetupComplete()) return { error: "Setup is already complete. Change the AI connection in Settings → AI." };
+  if ((await setupGate()) !== "open") return { error: "Setup is locked. Enter the setup key first." }; // no outbound request for someone who has not unlocked setup
   if (!heavyActionThrottle.hit(`models:${ipKey(await actionIp())}`).allowed) return { error: "Too many checks. Wait a moment and try again." };
   const s = await setupAiSettings(input);
   if ("error" in s) return { error: s.error };
