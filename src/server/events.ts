@@ -60,6 +60,7 @@ export const EVENT_VERBS = [
   "announcement.submitted",
   "announcement.decided",
   "candidate.registered",
+  "candidate.updated",
   "ai_interview.started",
   "ai_interview.completed",
 ] as const;

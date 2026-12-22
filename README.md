@@ -123,6 +123,7 @@ Measured on the same machine: about 320 MB and pages in 5 to 70 ms, against 0.9 
 | People | `/employees`, `/employees/new`, `/employees/<id>`, `/departments` | Admin+ |
 | Time | `/attendance`, `/leave`, `/leave/team` | Own for Employee; team views for Admin+ |
 | Employee portal | `/portal` (home), `/portal/attendance`, `/portal/leave`, `/portal/tasks`, `/portal/interviews` | Employee |
+| Audience | `/audience`, `/audience/<candidateId>` | Admin, Super Admin; public Jobs visitors who signed in, public login URL, application stages and basic contact edits |
 | Hiring | `/hiring` (jobs), `/hiring/jobs/new`, `/hiring/jobs/<id>`, `/hiring/applications/<id>`, `/pipeline` | Admin+ |
 | Exit handover | `/exit`, `/exit/new`, `/exit/<id>` | Admin+ |
 | Tasks | `/tasks`, `/tasks/new`, `/tasks/<id>` | All signed-in |
