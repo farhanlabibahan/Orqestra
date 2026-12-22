@@ -174,11 +174,11 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
                 const text = t(`nav.${item.key}`);
                 const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMail ?? 0) : item.key === "files" ? (account.unseenFiles ?? 0) : item.key === "tasks" || item.key === "task_monitor" ? (account.tasksWaiting ?? 0) : 0;
                 return <li key={item.key}>
-                  <Link href={item.href} onClick={() => { setDrawerOpen(false); if (!active) setClicked({ key: item.key, from: pathname }); }} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} data-active={active ? "true" : undefined} title={collapsed ? text : undefined}
-                    className={`relative flex min-h-9 w-full py-1.5 pointer-coarse:min-h-11 items-center z-10 text-[14px] font-medium transition-[color,padding] duration-[260ms] ease-out-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-3 px-3"} ${active ? "bg-sidebar-selected text-brand-strong" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>
-                    <Icon size={17} strokeWidth={1.5} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
+                  <Link href={item.href} onClick={() => { setDrawerOpen(false); if (!active) setClicked({ key: item.key, from: pathname }); }} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} data-active={active ? "true" : undefined} data-nav-swap title={collapsed ? text : undefined}
+                    className={`relative flex min-h-9 w-full py-1.5 pointer-coarse:min-h-11 items-center z-10 text-[14px] font-medium transition-[color,padding] duration-[260ms] ease-out-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-3 px-3"} ${active ? "bg-brand-strong text-white" : "text-sidebar-text"}`}>
+                    <Icon size={17} strokeWidth={1.5} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-white" : "text-current"}`} />
                     <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{text}</span>
-                    {badge > 0 ? <span className={collapsed ? "sr-only" : "ml-auto bg-brand-strong px-1.5 text-[11px] font-medium leading-5 text-white"} aria-label={`${badge} unread`}>{badge}</span> : null}
+                    {badge > 0 ? <span className={collapsed ? "sr-only" : "ml-auto bg-brand-strong px-1.5 text-[11px] font-medium leading-5 text-white [[data-active=true]_&]:bg-white [[data-active=true]_&]:text-brand-strong"} aria-label={`${badge} unread`}>{badge}</span> : null}
                   </Link>
                 </li>;
               })}
