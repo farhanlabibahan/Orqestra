@@ -9,6 +9,8 @@ import { seedDemo } from "@/server/demo/seed";
 export async function ensureDemoSite(client: PrismaClient): Promise<"seeded" | "kept"> {
   const fresh = (await client.organisation.count()) === 0;
   if (fresh) { await seedDemo(client); await seedDemoCandidate(client); }
+  const { seedAgents } = await import("../../../prisma/seed/agents");
+  await seedAgents(client);
   await brandAsOrqestra(client);
   return fresh ? "seeded" : "kept";
 }

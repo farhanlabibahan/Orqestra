@@ -139,6 +139,15 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     await expect(recipient.page.getByRole("heading", { name: employee.name, level: 1, exact: true })).toBeVisible();
 
     await approver.page.goto(`${base}/agents`);
+    const map = approver.page.getByRole("region", { name: "Workflow map" });
+    await map.getByRole("combobox").selectOption(versionId);
+    await expect(map).toContainText("Matched: 2");
+    await map.getByRole("button", { name: /Conditions/ }).click();
+    await expect(map).toContainText("successor accepted at has no value");
+    await map.getByRole("button", { name: "Zoom in" }).click();
+    await expect(map).toContainText("115%");
+    await map.getByRole("button", { name: "Fit workflow" }).click();
+    await expect(map.getByRole("link", { name: "View version" })).toHaveAttribute("href", `/agents/review/${versionId}`);
     const card = approver.page.getByRole("list", { name: "Agents" }).getByRole("listitem")
       .filter({ has: approver.page.locator(`a[href="/agents/review/${versionId}"]`) });
     await expect(card).toContainText("Published");
