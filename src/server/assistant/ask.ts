@@ -2,7 +2,7 @@
 // as the signed-in person, so what comes back is exactly what that person may see in the app, never more.
 import { runTask } from "@/server/ai/client";
 import type { AssistantIn, AssistantOut } from "@/server/ai/schemas";
-import { ALL_TOOLS, toolCatalog, toolsFor, type Actor } from "./tools";
+import { ALL_TOOLS, runTool, toolCatalog, toolsFor, type Actor } from "./tools";
 
 export const MAX_STEPS = 4;
 const MAX_DATA_CHARS = 5000;
@@ -35,7 +35,7 @@ export async function ask(actor: Actor, question: string, history: Turn[], run: 
     }
     const args = (out.args ?? {}) as Record<string, unknown>;
     try {
-      const r = await tool.run(args, actor);
+      const r = await runTool(tool, args, actor);
       used.push(tool.name);
       results.push({ tool: tool.name, args, summary: r.summary.slice(0, 3000), ...(r.data === undefined ? {} : { data: JSON.stringify(r.data).length <= MAX_DATA_CHARS ? r.data : undefined }) });
     } catch (e) {
