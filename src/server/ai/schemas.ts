@@ -68,11 +68,15 @@ export const InterviewTurnIn = z.object({
   transcript: z.array(Turn).max(40),
   asked: z.number().int().min(0).max(20),
   total: z.number().int().min(1).max(20),
+  instructions: z.string().max(1500).optional(),
+  language: z.enum(["en", "bn", "candidate"]).optional(),
+  style: z.enum(["friendly", "standard", "challenging"]).optional(),
 });
 export const InterviewTurnOut = z.object({ question: z.string().min(5).max(400) });
 
 export const InterviewAssessIn = z.object({
   jobTitle: z.string().max(200),
+  instructions: z.string().max(1500).optional(),
   criteria: z.array(CriterionIn).max(20),
   transcript: z.array(Turn).max(40),
 });

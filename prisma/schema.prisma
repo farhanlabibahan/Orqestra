@@ -301,6 +301,10 @@ model Job {
   /// Candidates who apply through /jobs are invited to a written AI interview.
   aiInterview          Boolean       @default(true)
   aiInterviewQuestions Int           @default(5)
+  /// What HR wants the AI interviewer to focus on or avoid. Treated as guidance, never as a way around the fairness rules.
+  aiInterviewInstructions String?    @db.Text
+  aiInterviewLanguage  String        @default("en") // en | bn | candidate (the language the candidate writes in)
+  aiInterviewStyle     String        @default("standard") // friendly | standard | challenging
   applications         Application[]
 }
 

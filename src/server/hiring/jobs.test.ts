@@ -9,7 +9,7 @@ vi.mock("@/server/guard", () => ({ requireRole: async () => m.role() }));
 vi.mock("@/server/db", () => ({ db: { job: m.job } }));
 vi.mock("@/server/events", () => ({ emit: m.emit }));
 
-import { createJob, setJobOnWebsite } from "./jobs";
+import { createJob, setJobOnWebsite, updateJob } from "./jobs";
 
 const criteria = [{ id: "a", label: "Writes clear reports", must: true, kind: "other" }];
 const input = { title: "Analyst", workMode: "onsite", description: "Analyse things and report them clearly.", criteria };
@@ -29,6 +29,32 @@ describe("a new job", () => {
     const r = await createJob({ ...input, criteria: [] });
     expect(r.ok).toBe(false);
     expect(m.job.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("AI interview settings on a job", () => {
+  it("saves instructions, language and style", async () => {
+    await createJob({ ...input, aiInterviewInstructions: "  Focus on written English.  ", aiInterviewLanguage: "candidate", aiInterviewStyle: "friendly" });
+    expect(m.job.create.mock.calls[0][0].data).toMatchObject({ aiInterviewInstructions: "Focus on written English.", aiInterviewLanguage: "candidate", aiInterviewStyle: "friendly" });
+  });
+  it("defaults to English and a standard style, and treats empty instructions as none", async () => {
+    await createJob({ ...input, aiInterviewInstructions: "" });
+    expect(m.job.create.mock.calls[0][0].data).toMatchObject({ aiInterviewLanguage: "en", aiInterviewStyle: "standard" });
+    expect(m.job.create.mock.calls[0][0].data.aiInterviewInstructions).toBeUndefined();
+  });
+  it("refuses instructions that ask about people instead of the work, unknown options and very long text", async () => {
+    expect((await createJob({ ...input, aiInterviewInstructions: "Ask about their religion and age." })).ok).toBe(false);
+    expect((await createJob({ ...input, aiInterviewLanguage: "fr" })).ok).toBe(false);
+    expect((await createJob({ ...input, aiInterviewInstructions: "x".repeat(1501) })).ok).toBe(false);
+    expect(m.job.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("editing the AI interview settings", () => {
+  it("clears the instructions when they are emptied", async () => {
+    m.job.findUnique.mockResolvedValue({ id: "j1", status: "OPEN" });
+    await updateJob("j1", { ...input, aiInterviewInstructions: "" });
+    expect(m.job.update.mock.calls[0][0].data).toMatchObject({ aiInterviewInstructions: null });
   });
 });
 
