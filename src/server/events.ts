@@ -1,5 +1,6 @@
 // Plan 5.3. One Event per change (Plan 3.4 rule 4). Owner: Person A.
 import { db } from "@/server/db";
+import { notifyFromEvent } from "@/server/notify-rules";
 import { deliverWebhooks } from "@/server/webhooks";
 
 export const EVENT_VERBS = [
@@ -96,5 +97,7 @@ export async function emit(
   });
   // Never blocks or fails the request. A no-op until M18.
   void deliverWebhooks(event).catch(() => {});
+  // Tell the people concerned. A failure here must never undo or fail the change itself.
+  await notifyFromEvent({ actorId, verb, subjectType, subjectId, meta }).catch(() => {});
   return event;
 }
