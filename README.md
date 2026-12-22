@@ -224,7 +224,7 @@ Paging: `?limit=1..100` (default 50) and `?cursor=<id from the previous reply>`.
 2. `/interview/<applicationId>`: they pick **Talk it through** (voice) or **Type my answers**.
 3. The interviewer asks one question at a time. The questions come from the configured AI (Settings → AI; `mock` by default for demos).
 4. **Voice runs on the candidate's own device**, so no audio is ever uploaded:
-   - **Piper** (voice `en_US-hfc_female-medium`) reads each question aloud. If Piper cannot run, the browser's own voice is used.
+   - **Piper** (voice `en_US-hfc_female-medium`) reads each question aloud. If Piper cannot run, the browser's own voice is used. Piper's speech runtime is loaded from jsDelivr at the exact `onnxruntime-web` version installed (`src/lib/voice/runtime.ts`; a test fails if they drift), and the voice and Whisper models from Hugging Face. None of it carries candidate data.
    - **Whisper** (`whisper-base.en`) turns the spoken answer into text, which the candidate can edit before sending.
    - Models are about 150 MB, downloaded once on first use and cached by the browser. Code: `src/lib/voice/` and `src/components/jobs/InterviewRoom.tsx`.
 5. Only text is sent to the server (`src/server/hiring/ai-interview.ts`, tables `AiInterview` and `AiInterviewTurn`). The AI never scores or rejects anyone; staff read the answers on the application page.

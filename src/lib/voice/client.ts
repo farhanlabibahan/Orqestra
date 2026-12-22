@@ -112,8 +112,9 @@ export async function speak(text: string, opts: { onStart?: () => void; onLevel?
     });
     meter?.stop();
     if (playerUrl === url) { URL.revokeObjectURL(url); playerUrl = null; player = null; }
-  } catch {
+  } catch (error) {
     if (cancelled || !("speechSynthesis" in window)) return;
+    console.warn("Piper could not speak; using the browser's own voice instead.", error);
     await new Promise<void>((resolve) => {
       const u = new SpeechSynthesisUtterance(text);
       u.onstart = () => opts.onStart?.(); u.onend = () => resolve(); u.onerror = () => resolve();
