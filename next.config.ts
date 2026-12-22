@@ -7,7 +7,11 @@ const nextConfig: NextConfig = {
   // Keep the dev-only badge away from the sidebar's collapse control.
   devIndicators: { position: "bottom-right" },
   async redirects() {
-    return [{ source: "/audience/:path*", destination: "/work/audience/:path*", permanent: true }];
+    return [
+      { source: "/audience/:path*", destination: "/work/audience/:path*", permanent: true },
+      // The interview used to live inside the jobs site; links already sent to candidates keep working.
+      { source: "/jobs/me/interview/:applicationId", destination: "/interview/:applicationId", permanent: true },
+    ];
   },
   // Branding logos may be up to 2 MB (setup-schema LOGO_MAX_BYTES); the default 1 MB would reject them.
   // The privacy notice and the model card results are read from disk at run time. Vercel only ships files it can trace, so name them or applying fails there.
