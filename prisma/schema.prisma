@@ -3,7 +3,8 @@
 // Additive changes only after skeleton-v1 (Plan 3.4 rule 6).
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {

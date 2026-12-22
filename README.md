@@ -74,7 +74,7 @@ npm run local          # builds once (about a minute, peaks near 1.4 GB), then s
 npm run local:start    # next time, skip the build unless the code changed
 ```
 
-Measured on the same machine: about 320 MB and pages in 5 to 70 ms, against 0.9 GB and up to 11 s per new page in `npm run dev`. Stop any running `npm run dev` first (both use port 3000). Use `npm run dev` only when you are changing the code, and first company setup (choosing the database in the browser) needs it, because that step is limited to development mode. After setup, the chosen database is remembered.
+Measured on the same machine: about 320 MB and pages in 5 to 70 ms, against 0.9 GB and up to 11 s per new page in `npm run dev`. Stop any running `npm run dev` first (both use port 3000). **Online database (Neon, Supabase...) far from you?** Every question to it costs one round trip (about 0.25 s from Dhaka to a US region). Orqestra asks for the signed-in person, the sidebar numbers and the page data at the same time and keeps the policy, holidays, company name and session check in memory for a few seconds, so a page costs about one or two round trips (about 0.3 to 0.5 s) instead of six or more. Pick the database region closest to the server. Use `npm run dev` only when you are changing the code, and first company setup (choosing the database in the browser) needs it, because that step is limited to development mode. After setup, the chosen database is remembered.
 
 ### Commands
 

@@ -38,9 +38,22 @@ export async function isSetupComplete(): Promise<boolean> {
   }
 }
 
+// The company name and logo are read on every page for the sidebar and almost never change, so keep them for a few
+// seconds instead of asking the database each time (a far-away database makes every question cost a quarter second).
+const ORG_TTL_MS = 15_000;
+const orgCache = (): Map<string, { at: number; value: { name: string; logoPath: string | null; legalName: string | null } }> => ((globalThis as { __orqOrg?: ReturnType<typeof orgCache> }).__orqOrg ??= new Map());
+/** Call after changing the company name or logo so the sidebar shows it at once. */
+export function forgetOrganisation(): void { orgCache().clear(); }
+
 export async function getOrganisation(workspace: Workspace = getWorkspace()) {
   if (!databaseUrl()) return null;
-  try { return await dbForWorkspace(workspace).organisation.findFirst({ select: { name: true, logoPath: true, legalName: true } }); }
+  const hit = orgCache().get(workspace);
+  if (hit && Date.now() - hit.at < ORG_TTL_MS) return hit.value;
+  try {
+    const value = await dbForWorkspace(workspace).organisation.findFirst({ select: { name: true, logoPath: true, legalName: true } });
+    if (value) orgCache().set(workspace, { at: Date.now(), value });
+    return value;
+  }
   catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2021") return null;
     unreachable(err);
