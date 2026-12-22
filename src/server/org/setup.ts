@@ -119,7 +119,7 @@ export async function completeSetup(input: SetupInput, logo: { bytes: Uint8Array
     if (adminUserId) await tx.event.create({ data: { actorId: owner.id, verb: "user.invited", subjectType: "User", subjectId: adminUserId, meta: { role: "ADMIN", at: "setup" } } });
     await tx.event.create({ data: { actorId: owner.id, verb: "organisation.setup", subjectType: "Organisation", subjectId: org.id, meta: { hasLogo: Boolean(logoPath) } } });
     return { orgId: org.id, ownerId: owner.id, adminEmployeeId, adminUserId, hasLogo: Boolean(logoPath) };
-  });
+  }, { timeout: 120_000, maxWait: 30_000 }); // the default 5 s is too short when the database is far away
 
   return result;
 }

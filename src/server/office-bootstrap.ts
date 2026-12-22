@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { headers } from "next/headers";
@@ -68,11 +70,49 @@ export async function migrateOfficeDatabase(url: string) {
   await deployMigrations(url);
 }
 
-async function deployMigrations(url: string) {
+const MIGRATIONS = () => path.join(/* turbopackIgnore: true */ process.cwd(), "prisma", "migrations");
+const PRISMA_LOCK = 72707369; // the advisory lock Prisma itself takes, so two appliers never overlap
+
+/**
+ * Applies pending migrations in one round trip each. `prisma migrate deploy` talks to the database statement by
+ * statement, which takes minutes when the database is on another continent (Neon from Dhaka is about 0.3 s per round
+ * trip). The result is what Prisma would write: same SQL, same _prisma_migrations rows and checksums, so Prisma can
+ * carry on from here (for example `prisma migrate deploy` during a Vercel build).
+ */
+async function applyMigrationsFast(url: string): Promise<void> {
+  const dirs = (await readdir(MIGRATIONS(), { withFileTypes: true })).filter((d) => d.isDirectory() && /^[\w-]+$/.test(d.name)).map((d) => d.name).sort();
+  const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: timeoutFor(url) });
+  await client.connect();
   try {
-    const cli = path.join(/* turbopackIgnore: true */ process.cwd(), "node_modules/prisma/build/index.js");
-    await promisify(execFile)(process.execPath, [cli, "migrate", "deploy"], { cwd: process.cwd(), env: { ...process.env, DATABASE_URL: directDatabaseUrl(url) }, timeout: 75_000 });
-  } catch { throw new OfficeDatabaseError("Connected, but the tables could not be created. Check that the database user can create tables in the public schema, and that no other tool is using the database right now."); }
+    await client.query("SELECT pg_advisory_lock($1)", [PRISMA_LOCK]);
+    await client.query(`CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
+      id VARCHAR(36) PRIMARY KEY NOT NULL, checksum VARCHAR(64) NOT NULL, finished_at TIMESTAMPTZ, migration_name VARCHAR(255) NOT NULL,
+      logs TEXT, rolled_back_at TIMESTAMPTZ, started_at TIMESTAMPTZ NOT NULL DEFAULT now(), applied_steps_count INTEGER NOT NULL DEFAULT 0)`);
+    const { rows } = await client.query<{ migration_name: string; finished_at: Date | null; rolled_back_at: Date | null }>('SELECT migration_name, finished_at, rolled_back_at FROM "_prisma_migrations"');
+    if (rows.some((r) => !r.finished_at && !r.rolled_back_at)) throw new Error("a migration is half applied"); // let Prisma report and recover
+    const done = new Set(rows.filter((r) => r.finished_at && !r.rolled_back_at).map((r) => r.migration_name));
+    for (const name of dirs.filter((d) => !done.has(d))) {
+      const sql = await readFile(path.join(MIGRATIONS(), name, "migration.sql"));
+      const checksum = createHash("sha256").update(sql).digest("hex");
+      // The migration and its bookkeeping row travel together, so it is recorded only if it worked.
+      await client.query(`${sql.toString("utf8")}\n;\nINSERT INTO "_prisma_migrations" (id, checksum, finished_at, migration_name, started_at, applied_steps_count) VALUES ('${randomUUID()}', '${checksum}', now(), '${name}', now(), 1);`);
+    }
+  } finally {
+    await client.query("SELECT pg_advisory_unlock($1)", [PRISMA_LOCK]).catch(() => {});
+    await client.end().catch(() => {});
+  }
+}
+
+async function applyMigrationsWithPrisma(url: string) {
+  const cli = path.join(/* turbopackIgnore: true */ process.cwd(), "node_modules/prisma/build/index.js");
+  await promisify(execFile)(process.execPath, [cli, "migrate", "deploy"], { cwd: process.cwd(), env: { ...process.env, DATABASE_URL: url }, timeout: 600_000 });
+}
+
+async function deployMigrations(url: string) {
+  const direct = directDatabaseUrl(url);
+  try { return await applyMigrationsFast(direct); } catch { /* fall back to Prisma's own tool, slower but the reference */ }
+  try { await applyMigrationsWithPrisma(direct); }
+  catch { throw new OfficeDatabaseError("Connected, but the tables could not be created. Check that the database user can create tables in the public schema, and that no other tool is using the database right now."); }
 }
 
 /**
