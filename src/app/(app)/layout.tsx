@@ -57,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </Suspense>
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <DemoBanner />
-        <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pb-12 md:pt-12">
+        <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pb-24 md:pt-12">
           <PageTransition>
             <div data-page-width className="mx-auto w-full max-w-[1120px]">{children}</div>
           </PageTransition>
