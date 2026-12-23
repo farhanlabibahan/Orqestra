@@ -81,6 +81,9 @@ export const EVENT_VERBS = [
   "candidate.updated",
   "ai_interview.started",
   "ai_interview.completed",
+  "interview.slots_offered",
+  "interview.slot_chosen",
+  "offer.signed",
 ] as const;
 
 export type EventVerb = (typeof EVENT_VERBS)[number];
