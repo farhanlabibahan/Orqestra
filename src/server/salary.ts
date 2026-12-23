@@ -91,7 +91,7 @@ const headerOf = (e: Prisma.EmployeeGetPayload<{ select: typeof headerSelect }>)
 // ---------- one month of attendance and leave, for payslips and the "so far" preview ----------
 
 type MonthEmployee = { id: string; startDate: Date; endDate: Date | null };
-async function monthFacts(month: string, employees: MonthEmployee[]) {
+export async function monthFacts(month: string, employees: MonthEmployee[]) {
   const [policy, holidays] = await Promise.all([getPolicy(), getHolidaySet()]);
   const first = new Date(`${month}-01T00:00:00Z`);
   const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0));

@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -28,7 +28,7 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
       <style>{`@media print { nav[aria-label="Main"], [data-print-hide] { display: none !important; } main { padding: 0 !important; overflow: visible !important; } }`}</style>
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden" data-print-hide>
         <Link href="/salary" className="inline-flex min-h-9 items-center gap-2 text-sm text-brand-strong hover:underline"><ArrowLeft size={14} aria-hidden />Salary</Link>
-        <PrintButton />
+        <div className="flex flex-wrap gap-2"><a href={`/api/salary/payslips/${s.id}`} className="inline-flex h-10 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover"><Download size={16} aria-hidden />Download PDF</a><PrintButton /></div>
       </div>
       <article aria-label={`Payslip for ${s.monthLabel}`} className="max-w-[720px] rounded-card border border-line bg-surface p-8 print:border-0 print:p-0" data-testid="payslip">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">

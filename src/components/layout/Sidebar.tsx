@@ -1,6 +1,6 @@
 "use client";
 // Role-aware navigation. Owner: Person A.
-import { Building2, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, Workflow, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, FolderOpen, MessageSquare, LayoutDashboard, Menu, Settings, Clock, UserRound, Users, ContactRound, FolderKanban, Sparkles, Wallet } from "lucide-react";
+import { Building2, FileBarChart, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, Workflow, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, FolderOpen, MessageSquare, LayoutDashboard, Menu, Settings, Clock, UserRound, Users, ContactRound, FolderKanban, Sparkles, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
@@ -30,6 +30,7 @@ const GROUPS: Group[] = [
       { key: "task_monitor", href: "/tasks", section: "task_monitor", icon: ClipboardList },
       { key: "projects", href: "/projects", section: "projects", icon: FolderKanban },
       { key: "salary", href: "/salary", section: "salary", icon: Wallet },
+      { key: "reports", href: "/reports", section: "reports", icon: FileBarChart },
     ],
   },
   {
