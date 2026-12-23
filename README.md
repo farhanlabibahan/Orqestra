@@ -173,7 +173,7 @@ Routing lives in `src/proxy.ts` and `src/lib/site-hosts.ts`. Until the office is
 
 ### Office sign-in and setup
 
-`/work` (role chooser), `/super-admin`, `/admin`, `/employee`, `/forgot-password`, `/set-password`, `/setup` (first-run company setup; on a production server it needs `SETUP_KEY`), `/dev-login` (development only).
+`/work` (shared staff sign-in), `/super-admin`, `/admin`, `/employee` (legacy role-specific sign-in links), `/forgot-password`, `/set-password`, `/setup` (first-run company setup; on a production server it needs `SETUP_KEY`), `/dev-login` (development only). Staff accounts are invited by an administrator; candidate self-registration is separate at `/jobs/sign-up`.
 
 ### Office (signed in)
 
