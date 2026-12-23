@@ -80,6 +80,16 @@ export async function notifyFromEvent(e: Ev): Promise<void> {
       await notify(not(await admins(), e.actorId), { kind: "hiring", title: done ? `${a.candidate.name} finished the AI interview for ${a.job.title}` : `New application: ${a.candidate.name} for ${a.job.title}`, href: `/hiring/applications/${a.id}`, dedupe: `${e.verb}:${a.id}` });
       return;
     }
+    case "interview.slot_chosen": {
+      const a = await db.application.findUnique({ where: { id: e.subjectId }, select: { id: true, candidate: { select: { name: true } }, job: { select: { title: true } } } });
+      if (a) await notify([String(m(e).requestedById)], { kind: "interview", title: `${a.candidate.name} chose an interview time for ${a.job.title}`, body: String(m(e).at ?? "").replace("T", " ").slice(0, 16) + " UTC", href: `/hiring/applications/${a.id}`, dedupe: `slot:${String(m(e).requestId)}`, email: true });
+      return;
+    }
+    case "offer.signed": {
+      const a = await db.application.findUnique({ where: { id: String(m(e).applicationId) }, select: { id: true, candidate: { select: { name: true } }, job: { select: { title: true } } } });
+      if (a) await notify(await admins(), { kind: "offer", title: `${a.candidate.name} ${m(e).decision === "ACCEPTED" ? "accepted" : "declined"} the offer for ${a.job.title}`, href: `/hiring/applications/${a.id}`, dedupe: `offer-signed:${e.subjectId}`, email: true });
+      return;
+    }
     case "salary.decided": {
       const r = await db.salaryRevision.findUnique({ where: { id: e.subjectId }, select: { state: true, employee: { select: { userId: true } } } });
       if (r?.state === "APPROVED") await notify(not([r.employee.userId], e.actorId), { kind: "salary", title: "Your pay was updated", body: "See the new package under Salary.", href: "/salary", dedupe: `salary:${e.subjectId}` });
