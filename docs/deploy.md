@@ -102,7 +102,7 @@ An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration
 | Variable | Required | Default | What it does |
 | --- | --- | --- | --- |
 | `DATABASE_URL` | yes | none | PostgreSQL connection string. Compose sets it for the bundled database. |
-| `AUTH_SECRET` | no | made on first start | Signs session cookies, at least 32 random characters. Left empty, Orqestra makes one and keeps it in `storage/.secrets.json` (owner-only). Set it yourself on Vercel or with `STORAGE_DRIVER=db`, where the disk does not last. |
+| `AUTH_SECRET` | no | made on first start | Signs session cookies and is the key that seals the saved AI, FTP and email secrets, so changing it means entering those again. At least 32 random characters. Left empty, Orqestra makes one and keeps it in `storage/.secrets.json` (owner-only). Set it yourself on Vercel or with `STORAGE_DRIVER=db`, where the disk does not last. |
 | `CRON_SECRET` | no | made on first start | Shared secret for scheduled calls to `/api/cron/*`, at least 24 random characters. Same rule as `AUTH_SECRET`. |
 | `APP_URL` | yes | `http://localhost:3000` in Compose | Public address of the app, used in links and emails. |
 | `WORK_HOST` | no | none | Where staff (Super Admin, Admin, Employee) work, for example `work.company.com` (add `:port` locally). Set it together with `PUBLIC_HOST`; set `APP_URL` to this address so invite and reset links point here. |

@@ -29,10 +29,11 @@ Built with Next.js 16 (App Router), React 19, Prisma 7 on PostgreSQL, and Tailwi
 | **Messages** | Plain chat-style messaging. The list shows who and which department; write to people or a whole department, reply to everyone, per-person delete. |
 | **Files** | Share a file with colleagues (stored on the FTP server or in the database). |
 | **Announcements** | Post to everyone, with an approval step for non-admins. Unread counts. |
-| **Hiring** | Jobs (new jobs go on the website at once, with an On website / Hidden switch), applications, interviews, scorecards, offers with approval, a stage pipeline board, evidence-checked AI review, per-job AI interview settings. |
+| **Hiring** | Jobs (new jobs go on the website at once, with an On website / Hidden switch), applications, interviews, scorecards, offers with approval, a stage pipeline board, evidence-checked AI review, per-job AI interview settings. **Best evidence first**: applicants ordered on each job with the reasons (no score). **Let the candidate choose**: offer 2 to 5 interview times and the candidate books one. **Offer letters**: start date, reply-by date and terms, a PDF letter, emailed to the candidate, who accepts by typing their full name or declines. |
 | **Website Audience** | Everyone who signed up on the jobs site, with their applications and contact details. |
 | **Agents** | Describe a watcher in plain words ("tell me when someone is late three days in a row"). It compiles to a checked workflow, runs on a schedule, and proposes actions that a person approves. Includes API keys and webhooks. |
-| **Reports** | Impact report and CSV export. |
+| **Notifications** | A bell on every page and a `/notifications` list: leave decisions, tasks, project invites, offer approvals, interviews, new applications, advances and payslips. Daily reminders for work that is due or overdue and for leave that has waited two days. Important ones are also emailed (each person can turn that off). |
+| **Reports** | Attendance, leave, hiring funnel, payroll and headcount, shown on screen and downloadable as CSV or PDF (every download is logged). Plus the agent impact report. |
 | **Logbook** | Every important action (who, what, when), including company-wide questions asked to Orqi. Super Admin only. |
 | **Orqi** | The assistant. See [How the AI works](#8-how-the-ai-works). |
 | **Settings** | Work policy and holidays, company name and logo, AI connection (endpoint, key, model, limits; no drop-downs), AI interview switches (on/off, voice, typing, read aloud), database, email, FTP, website, data rights. See [Settings](#9-settings). |
@@ -41,6 +42,7 @@ Built with Next.js 16 (App Router), React 19, Prisma 7 on PostgreSQL, and Tailwi
 
 - Landing page with search and filters, one page per role, candidate sign-up with email confirmation, password reset, "my applications".
 - **AI interview room**: full screen, one question at a time, answer by voice (runs on the candidate's own device) or by typing.
+- **My applications**: pick an interview time from the ones offered, see the booked interview, read the offer letter (PDF) and accept or decline it.
 - A private status page per application, reached by an emailed link, with "request a copy of my data" and withdraw.
 - An older account-free application form at `/careers`.
 - Can be switched off by the Super Admin.
@@ -192,7 +194,8 @@ Routing lives in `src/proxy.ts` and `src/lib/site-hosts.ts`. Until the office is
 | Announcements | `/announcements`, `/announcements/new` | HR Admin+ to post, all to read |
 | Orqi | `/assistant` (also a floating button on every page) | All signed in |
 | Agents | `/agents`, `/agents/studio`, `/agents/import`, `/agents/integrations`, `/agents/review/<versionId>` | HR Admin+ |
-| Reports | `/reports`, `/reports/impact` | HR Admin+ |
+| Reports | `/reports` (pick a report, CSV or PDF), `/reports/impact` | HR Admin+ |
+| Notifications | `/notifications` (and the bell) | All signed in |
 | Logbook | `/logbook`, `/logbook/accounts`, `/logbook/system`, `/audit` | Super Admin |
 | Settings | `/settings` (tabs), `/settings/data`, `/settings/database` | General: HR Admin+; other tabs: Super Admin |
 
@@ -206,6 +209,14 @@ Routing lives in `src/proxy.ts` and `src/lib/site-hosts.ts`. Until the office is
 
 Server Actions (form buttons) are not listed; these are the real routes in `src/app/**/route.ts`.
 
+### Downloads and the bell
+
+| Method and path | Who | What it does |
+| --- | --- | --- |
+| `GET /api/reports/<kind>?format=csv\|pdf&month=&year=` | HR Admin+ | `attendance`, `leave`, `hiring`, `payroll` or `headcount`. Logged as `data.exported`. |
+| `GET /api/salary/payslips/<id>` | The owner once paid; HR Admin+ always | A payslip as a PDF. |
+| `GET` / `POST /api/notifications` | Signed in | The person's own latest notifications and unread count; mark one or all as read. |
+
 ### Health and public intake
 
 | Method and path | Who | What it does |
@@ -215,6 +226,7 @@ Server Actions (form buttons) are not listed; these are the real routes in `src/
 | `POST /api/careers/apply` | Anyone | The account-free form. Consent required; same checks and limits. |
 | `POST /api/applications` | HR Admin+ | Add an application by hand. |
 | `GET /portal/<token>/data` | Holder of the emailed link | JSON copy of everything held about that application. |
+| `GET /api/offers/<applicationId>/letter` | HR Admin+, or the candidate once the offer is sent | The offer letter as a PDF. |
 
 Uploads must declare their size (chunked uploads get 411) and are refused above the limit (413).
 
@@ -252,7 +264,7 @@ Send `Authorization: Bearer <CRON_SECRET>` (or `x-cron-secret`). A wrong or miss
 
 | Path | Schedule in `vercel.json` | What it does |
 | --- | --- | --- |
-| `/api/cron/agents` | daily 03:00 | Runs due agents, sends the weekly briefing, runs retention. Self-hosted: every 5 minutes is better. |
+| `/api/cron/agents` | daily 03:00 | Runs due agents, sends the weekly briefing, runs retention, and sends the daily reminders (due and overdue work, leave waiting two days). Self-hosted: every 5 minutes is better. |
 | `/api/cron/retention` | run by the job above | Anonymises candidate data past its retention period. |
 | `/api/cron/demo-reset` | daily 02:30 | Only with `DEMO_SITE=1`: wipes and reseeds the sample company. 404 elsewhere. |
 
@@ -288,6 +300,10 @@ The AI never scores, ranks or rejects anyone, and nothing it says changes a reco
 ### Evidence-checked review
 
 For an application, the AI lists strengths, concerns and questions, and for each job criterion quotes the exact line of the résumé that supports it. Orqestra checks every quote against the document and flags any it cannot find. Personal details are removed from résumés before the model sees them (`src/server/ai/redact.ts`). It needs the candidate's consent.
+
+### Best evidence first
+
+On a job page, open applicants are put in order using only the evidence against that job's own criteria: how many must-haves the CV check found (and how many a person confirmed), then the AI interview, then interviewers' ratings. Every row says why in plain words and names the gaps. There is no score or percentage, nothing about the person is used (name, age, gender, school, address), real ties are marked "too close to call", and it only orders: a person decides who moves on.
 
 ### Orqi, the assistant
 
@@ -326,12 +342,13 @@ In the public demo the AI, Database, Email, FTP, Website, Company, API key, webh
 ## 10. Security
 
 - **Sessions:** signed, httpOnly, same-site cookies; sessions are stored hashed and revoked on sign-out, password change, role change or deactivation. Sign-in is throttled per address and per account.
+- **Secrets at rest:** the AI, FTP and email settings are sealed with AES-256-GCM before they are stored (in files or in the database), and older plain ones are sealed the first time they are read.
 - **Setup lock:** first-time setup on any production server stays locked until `SETUP_KEY` is set.
 - **Headers:** every response carries `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, a referrer policy, a permissions policy, and HSTS in production.
 - **Uploads:** size declared and capped before reading, type sniffed from the file's own bytes, résumés checked for zip bombs.
 - **Outbound requests:** webhooks go only to public HTTPS addresses (resolved and pinned); AI calls do not follow redirects and replies are size-capped.
 - **Privacy:** consent records, data export, anonymisation and retention; logs never carry résumé or interview text.
-- **Known gaps:** the script content-security-policy is not set yet; rate-limit counters are per server instance; AI and FTP keys are stored unencrypted (never sent to the browser); FTP over TLS does not verify certificates.
+- **Known gaps:** the script content-security-policy is not set yet; rate-limit counters are per server instance; AI, FTP and email secrets are encrypted at rest with a key derived from `AUTH_SECRET` (changing `AUTH_SECRET` makes them read as unset, so they are asked for again); FTP over TLS does not verify certificates.
 
 ---
 
