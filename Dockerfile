@@ -49,6 +49,8 @@ COPY --from=build --chown=orqestra:orqestra /app/next.config.ts ./next.config.ts
 COPY --from=build --chown=orqestra:orqestra /app/prisma ./prisma
 COPY --from=build --chown=orqestra:orqestra /app/prisma.config.ts ./prisma.config.ts
 COPY --from=build --chown=orqestra:orqestra /app/tsconfig.json ./tsconfig.json
+# The documented mail-outbox and password-reset commands run scripts from this directory.
+COPY --from=build --chown=orqestra:orqestra /app/scripts ./scripts
 # Prisma configuration and the documented optional seed command import application source.
 COPY --from=build --chown=orqestra:orqestra /app/src ./src
 # The model card reads the newest evaluation results at request time.

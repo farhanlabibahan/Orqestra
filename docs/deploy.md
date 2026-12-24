@@ -8,12 +8,12 @@ Needs Docker with Compose v2 and `openssl`.
 
 ```bash
 git clone <repository> orqestra && cd orqestra
-printf 'AUTH_SECRET=%s\nCRON_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > .env
+printf 'AUTH_SECRET=%s\nCRON_SECRET=%s\nPOSTGRES_PASSWORD=%s\nSETUP_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > .env
 docker compose up -d --build                          # db, migrate (runs once), app, scheduler
 docker compose run --rm app npx tsx prisma/seed.ts    # optional: base data
 ```
 
-Open http://localhost:3000 and finish the setup screens. Check the stack with `docker compose ps`: `migrate` shows *exited (0)*, and the others show *running*. `curl localhost:3000/api/health` reports the database and AI status.
+Open http://localhost:3000 and finish the setup screens, using the `SETUP_KEY` from `.env` when prompted. Check the stack with `docker compose ps`: `migrate` shows *exited (0)*, and the others show *running*. `curl localhost:3000/api/health` reports the database and AI status.
 
 What runs:
 - **`db`** runs PostgreSQL 18, with its data in the `dbdata` volume.
@@ -35,7 +35,7 @@ gunzip -c /var/backups/orqestra/orqestra-<stamp>.sql.gz | docker compose exec -T
 
 The backup script requires Bash, fails if `pg_dump` or compression fails, and removes a partial output file on exit. The dump uses `--clean --if-exists`, so it restores over an existing database; restore only to the intended database.
 
-The restore line was tested on 11 Dec 2026 with PostgreSQL 16 outside Docker. Row counts matched for users, employees, attendance, applications, evaluations and events, and a second restore over the same database gave no errors. Repeat the test once through `docker compose exec` on the deploy machine.
+The restore line was tested on 11 Dec 2026 with PostgreSQL 16 outside Docker. On 24 Dec, `deploy/backup.sh` and a Compose restore were also exercised on a disposable PostgreSQL 18 stack: a synthetic record and all 24 migration records appeared in a separate restored database. This does not replace a restore drill on the actual deploy machine or a backup of the storage volume.
 
 Uploaded files are not in the dump. Back up the `storage` volume with your usual volume backup.
 
@@ -96,6 +96,8 @@ Before deploying `20261215040000_pending_file_deletion`, pause scheduled and man
 | not done yet | | | | |
 
 An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration, health, cron, local storage persistence, MailHog delivery, and a backup restored into a separate disposable database. It used the existing development machine and a test OIDC provider, so it is not the independent clean-machine trial above or validation of a commercial identity provider. The outbound webhook receiver test used an injected loopback transport; public HTTPS delivery remains unverified. See `docs/implementation-progress.md` for results and limits.
+
+Another isolated Compose rehearsal on 24 Dec 2026 built and started the current stack on the development machine, verified health and migration, checked an authenticated cron request from the scheduler container, exercised the local outbox across an app restart, and restored a backup into a separate database. The current mail implementation uses the Brevo API or local outbox; it does not deliver through MailHog. Neither a real mail provider nor an independent clean-machine deployment was tested. The setup required repairing the Compose file, passing `SETUP_KEY` into the app, and including CLI scripts in the runtime image.
 
 ## Environment variables
 
