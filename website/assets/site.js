@@ -124,9 +124,12 @@
     ["key","Single sign on","Optional sign in through any OpenID Connect provider.","trust"],
     ["monitor","Desktop app","An optional Tauri window that runs Orqestra on your computer in fast mode.","trust"],
   ];
+  const MAIN = ["Hiring pipeline","AI interview","Dashboard","Leave","Best evidence first","Salary and payslips","Orqi assistant","Agents","Reports","Candidates pick the time","Offer letters","Notifications"];
+  F.sort((a, b) => { const x = MAIN.indexOf(a[1]), y = MAIN.indexOf(b[1]); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
+  const PH = ["office","pavilion","marsh","river","confluence","stones","bay","pond"];
   const label = {people:"People",work:"Work",hiring:"Hiring",money:"Money",ai:"AI",trust:"Trust"};
   const grid = $("#fgrid");
-  grid.innerHTML = F.map(([i,t,d,g]) => `<article class="fc" data-g="${g}"><div class="ic">${ic(i)}</div><h3>${t}</h3><p>${d}</p><span class="tg">${label[g]}</span></article>`).join("");
+  grid.innerHTML = F.map(([i,t,d,g]) => `<article class="fc" data-g="${g}" style="--img:url(/assets/img/${PH[F.findIndex(f=>f[1]===t) % PH.length]}.jpg)"><div class="ic">${ic(i)}</div><h3>${t}</h3><p>${d}</p><span class="tg">${label[g]}</span></article>`).join("");
   const cards = $$(".fc", grid);
   const show = (f) => { let k = 0; cards.forEach(c => { const ok = f === "all" || c.dataset.g === f; c.classList.remove("in"); c.classList.toggle("out", !ok); if (ok) setTimeout(() => c.classList.add("in"), reduce ? 0 : 40 * k++); }); };
   const fio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { show("all"); fio.disconnect(); } }), { threshold: .1 });
@@ -186,4 +189,34 @@
   if (tw) { const T = [["cal","Leave approved","Annual leave, 3 days"],["wallet","Payslip is ready","November, download as PDF"],["list","A teammate gave you a task","Due Thursday"],["mic","AI interview finished","Evidence ready to review"],["brief","New application","Product Designer"],["flow","Project invite","Accept or decline"]]; let n = 0;
     const add = () => { const [i, t, d] = T[n++ % T.length]; const el = document.createElement("div"); el.className = "toast"; el.innerHTML = `<i>${ic(i)}</i><div><b>${t}</b><span>${d}</span></div>`; tw.prepend(el); while (tw.children.length > 4) tw.lastChild.remove(); };
     add(); add(); if (!reduce) setInterval(add, 2200); }
+})();
+
+(() => {
+  const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // hero slideshow
+  const sl = $$("#slides .sl"); let si = 0;
+  if (sl.length > 1 && !reduce) setInterval(() => { sl[si].classList.remove("on"); si = (si + 1) % sl.length; sl[si].classList.add("on"); }, 6500);
+  // carousel
+  const tr = $("#fgrid"), prev = $(".cb.prev"), next = $(".cb.next"), dots = $("#cdots");
+  const vis = () => $$(".fc", tr).filter(c => !c.classList.contains("out"));
+  const step = () => { const c = vis()[0]; return c ? c.offsetWidth + 16 : 300; };
+  const ND = 8;
+  const buildDots = () => { dots.innerHTML = Array.from({ length: ND }, (_, i) => `<button aria-label="Go to part ${i + 1} of ${ND}"></button>`).join(""); $$("button", dots).forEach((b, i) => b.addEventListener("click", () => { const max = tr.scrollWidth - tr.clientWidth; tr.scrollTo({ left: max * i / (ND - 1), behavior: "smooth" }); })); upd(); };
+  const upd = () => { const max = Math.max(1, tr.scrollWidth - tr.clientWidth), k = Math.round(tr.scrollLeft / max * (ND - 1)); $$("button", dots).forEach((b, i) => b.classList.toggle("on", i === k)); prev.disabled = tr.scrollLeft < 8; next.disabled = tr.scrollLeft + tr.clientWidth >= tr.scrollWidth - 8; };
+  prev.addEventListener("click", () => tr.scrollBy({ left: -step() * 2, behavior: "smooth" }));
+  next.addEventListener("click", () => tr.scrollBy({ left: step() * 2, behavior: "smooth" }));
+  tr.addEventListener("scroll", () => requestAnimationFrame(upd), { passive: true });
+  tr.addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); next.click(); } if (e.key === "ArrowLeft") { e.preventDefault(); prev.click(); } });
+  // drag with mouse
+  let down = false, sx = 0, sl0 = 0, moved = 0;
+  tr.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; down = true; sx = e.clientX; sl0 = tr.scrollLeft; moved = 0; tr.classList.add("drag"); });
+  addEventListener("pointermove", e => { if (!down) return; moved = e.clientX - sx; tr.scrollLeft = sl0 - moved; });
+  addEventListener("pointerup", () => { down = false; tr.classList.remove("drag"); });
+  // autoplay until touched
+  let auto = null, touched = false; const go = () => { if (tr.scrollLeft + tr.clientWidth >= tr.scrollWidth - 8) tr.scrollTo({ left: 0, behavior: "smooth" }); else tr.scrollBy({ left: step(), behavior: "smooth" }); };
+  ["pointerdown", "keydown", "wheel", "touchstart"].forEach(ev => $(".car").addEventListener(ev, () => { touched = true; clearInterval(auto); }, { passive: true }));
+  new IntersectionObserver(es => es.forEach(e => { clearInterval(auto); if (e.isIntersecting && !touched && !reduce) auto = setInterval(go, 3600); }), { threshold: .5 }).observe(tr);
+  $$(".fchips button").forEach(b => b.addEventListener("click", () => { tr.scrollTo({ left: 0 }); setTimeout(buildDots, 700); }));
+  addEventListener("resize", buildDots); setTimeout(buildDots, 300);
 })();
