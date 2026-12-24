@@ -18,6 +18,8 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Orqestra","applicationCategory":"BusinessApplication","description":"HR and hiring software for small companies.","operatingSystem":"Web, macOS, Windows, Linux"}</script>
 </head>
 <body>
+<div class="progress" id="progress"></div>
+<canvas id="bg" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -43,6 +45,19 @@
     <symbol id="i-apple" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
     <symbol id="i-flow" viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></symbol>
+
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-door" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M9.94 14.06 3 12l6.94-2.06L12 3l2.06 6.94L21 12l-6.94 2.06L12 21z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
   </defs>
 </svg>
 
@@ -64,7 +79,7 @@
 
   <div class="wrap hero" id="main">
     <div class="pill"><b>New</b> Candidates pick interview times and answer offers online</div>
-    <h1 class="hero-h">Run your people.<br><span class="hl">Hire on evidence.</span></h1>
+    <h1 class="hero-h"><span class="ln"><span>Run your people.</span></span><span class="ln"><span class="hl">Hire on evidence.</span></span></h1>
     <p class="sub">Orqestra is HR and hiring for small companies in one app. Attendance, leave, pay, projects and a voice or text AI interview, where a person, never the AI, makes every decision.</p>
     <div class="cta">
       <button class="btn btn-dark btn-lg" data-download><svg class="i"><use href="#i-download"/></svg>Download Orqestra</button>
@@ -142,9 +157,50 @@
   </div>
 </section>
 
+
+<div class="marq" aria-hidden="true"><div class="track" id="marq"></div></div>
+
+<section class="sec" id="live" style="background:var(--navy);color:#fff">
+  <div class="wrap">
+    <div class="center rv"><span class="eyebrow" style="color:#7fd0ff">Watch it work</span><h2 class="sec-h" style="color:#fff">Four things that happen while you do something else</h2><p class="sec-p" style="color:#b9d6ec">Small animated previews of real Orqestra moments.</p></div>
+    <div class="live rv">
+      <article class="lv"><div class="lv-h"><svg class="i"><use href="#i-brief"/></svg><b>Hiring pipeline</b></div>
+        <div class="board" id="board"><div class="col"><h4>Applied</h4></div><div class="col"><h4>Screen</h4></div><div class="col"><h4>Interview</h4></div><div class="col"><h4>Offer</h4></div></div>
+        <p>People move stage by stage. A person drags every card, the AI never does.</p></article>
+      <article class="lv"><div class="lv-h"><svg class="i"><use href="#i-mic"/></svg><b>AI interview</b></div>
+        <div class="orb-wrap"><canvas id="orb" width="320" height="320" aria-hidden="true"></canvas></div>
+        <div class="q" id="iq">Tell me about a time a plan changed late.</div>
+        <p>One question at a time, by voice or by typing.</p></article>
+      <article class="lv"><div class="lv-h"><svg class="i"><use href="#i-bell"/></svg><b>Notifications</b></div>
+        <div class="toasts" id="toasts"></div>
+        <p>Leave, tasks, interviews and payslips arrive in the bell, and by email if you want.</p></article>
+      <article class="lv"><div class="lv-h"><svg class="i"><use href="#i-flow"/></svg><b>Agents</b></div>
+        <div class="flow"><svg viewBox="0 0 320 190" width="100%" aria-hidden="true"><path class="wire" d="M60 40 C 130 40, 110 95, 160 95 S 230 150, 262 150"/><path class="wire w2" d="M60 150 C 120 150, 110 95, 160 95"/></svg>
+          <div class="node n1"><svg class="i"><use href="#i-clock"/></svg>Every day 9:00</div><div class="node n2"><svg class="i"><use href="#i-users"/></svg>Late 3 days?</div><div class="node n3"><svg class="i"><use href="#i-check"/></svg>Ask HR to approve</div></div>
+        <p>Describe a watcher in words. It asks a person before it acts.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="sec white" id="all">
+  <div class="wrap">
+    <div class="center rv"><span class="eyebrow">Every feature</span><h2 class="sec-h">If a small company needs it, it is in here</h2><p class="sec-p">Filter by what you care about. Move your mouse over a card.</p></div>
+    <div class="fchips rv" role="group" aria-label="Filter features"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="people">People</button><button aria-pressed="false" data-f="work">Work</button><button aria-pressed="false" data-f="hiring">Hiring</button><button aria-pressed="false" data-f="money">Money and reports</button><button aria-pressed="false" data-f="ai">AI</button><button aria-pressed="false" data-f="trust">Trust and setup</button></div>
+    <div class="fgrid" id="fgrid"></div>
+  </div>
+</section>
+
 <section class="tag" aria-label="Our idea">
   <div class="wrap"><p id="tagline">Every hiring decision should be made by a person, with the evidence in front of them. Orqestra gathers the evidence, keeps the paperwork tidy, and then gets out of the way.</p></div>
 </section>
+
+
+<section class="stats"><div class="wrap sgrid">
+  <div class="rv"><b data-n="4">0</b><span>roles, checked on every action</span></div>
+  <div class="rv"><b data-n="5">0</b><span>reports as CSV or PDF</span></div>
+  <div class="rv"><b data-n="5" data-pre="2 to ">0</b><span>interview times a candidate can choose from</span></div>
+  <div class="rv"><b data-n="0" data-text="0">0</b><span>scores or auto rejections from the AI</span></div>
+</div></section>
 
 <section class="sec light">
   <div class="wrap">
