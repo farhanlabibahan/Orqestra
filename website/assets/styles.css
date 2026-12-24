@@ -51,7 +51,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .nav-in{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:24px;width:min(1180px,100%);padding:12px 12px 12px 24px;border-radius:var(--r-xl);background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);color:#fff;transition:background-color .5s var(--ease),color .5s var(--ease),box-shadow .5s var(--ease)}
 .nav.solid .nav-in{background:rgba(255,255,255,.86);color:var(--ink);box-shadow:0 12px 40px -16px rgba(11,42,74,.45)}
 .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;line-height:28px;letter-spacing:-.02em}
-.brand img{width:36px;height:36px;border-radius:50%;background:#fff;padding:2px}
+.brand img{width:36px;height:36px}.brand .lg-w{display:none}
 .links{display:flex;gap:4px}
 .links a{padding:8px 16px;border-radius:var(--r-sm);font-weight:600;font-size:16px;transition:background-color .3s var(--ease),color .3s var(--ease)}
 .links a:hover,.links a.on{background:rgba(255,255,255,.22)}
@@ -436,3 +436,5 @@ h1.hero-h{font-weight:600;letter-spacing:-.035em;text-shadow:0 2px 30px rgba(0,0
 .fc .tg{margin-top:auto;background:var(--sky-50);border-color:var(--line);color:var(--sky-700)}
 .fc p+.tg{margin-top:20px}
 @media (max-width:640px){.fc{min-height:280px}}
+
+.hl{background:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0 0 8px;margin-top:0;color:#a9c9f0}
