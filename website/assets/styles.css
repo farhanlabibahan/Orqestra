@@ -396,9 +396,6 @@ h1.hero-h{font-weight:600;letter-spacing:-.035em;text-shadow:0 2px 30px rgba(0,0
 .dl.ph::after{background:linear-gradient(120deg,rgba(2,8,16,.85),rgba(14,40,72,.62))}
 .final.ph::after{background:linear-gradient(180deg,rgba(2,8,16,.66),rgba(2,8,16,.82))}
 .final.ph{background:#0d1b2d}
-#security .card{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
-#security .card p{color:#d3e3f5}#security .card .ic{background:rgba(255,255,255,.18);color:#fff}
-#security .card:hover .ic{background:#fff;color:var(--sky-700)}
 #live .lv{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(8,20,36,.55)}
 
 /* carousel with photo cards */
@@ -426,3 +423,16 @@ h1.hero-h{font-weight:600;letter-spacing:-.035em;text-shadow:0 2px 30px rgba(0,0
 @media (max-width:1240px){.cb.prev{left:4px}.cb.next{right:4px}}
 @media (max-width:640px){.cb{display:none}.fc{height:380px}}
 .lv,.board{overflow:hidden}html{overflow-x:clip}
+
+/* carousel cards: icons, no photos */
+.fc{height:auto;min-height:300px;justify-content:flex-start;color:var(--ink);background:#fff;border:1px solid var(--line);isolation:auto}
+.fc::after{display:none}
+.fc::before{background:radial-gradient(260px circle at var(--mx) var(--my),rgba(54,105,166,.16),transparent 70%)}
+.fc .ic{position:static;width:64px;height:64px;border-radius:var(--r-lg);margin-bottom:24px;background:var(--navy);color:#fff;border:0;backdrop-filter:none}
+.fc .ic svg{width:30px;height:30px}
+.fc:hover .ic{background:var(--sky-600);color:#fff}
+.fc h3{color:var(--ink);font-size:22px;line-height:28px}
+.fc p{color:var(--muted);font-size:16px;line-height:24px;margin-top:8px}
+.fc .tg{margin-top:auto;background:var(--sky-50);border-color:var(--line);color:var(--sky-700)}
+.fc p+.tg{margin-top:20px}
+@media (max-width:640px){.fc{min-height:280px}}

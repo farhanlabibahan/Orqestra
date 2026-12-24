@@ -129,7 +129,7 @@
   const PH = ["office","pavilion","marsh","river","confluence","stones","bay","pond"];
   const label = {people:"People",work:"Work",hiring:"Hiring",money:"Money",ai:"AI",trust:"Trust"};
   const grid = $("#fgrid");
-  grid.innerHTML = F.map(([i,t,d,g]) => `<article class="fc" data-g="${g}" style="--img:url(/assets/img/${PH[F.findIndex(f=>f[1]===t) % PH.length]}.jpg)"><div class="ic">${ic(i)}</div><h3>${t}</h3><p>${d}</p><span class="tg">${label[g]}</span></article>`).join("");
+  grid.innerHTML = F.map(([i,t,d,g]) => `<article class="fc" data-g="${g}"><div class="ic">${ic(i)}</div><h3>${t}</h3><p>${d}</p><span class="tg">${label[g]}</span></article>`).join("");
   const cards = $$(".fc", grid);
   const show = (f) => { let k = 0; cards.forEach(c => { const ok = f === "all" || c.dataset.g === f; c.classList.remove("in"); c.classList.toggle("out", !ok); if (ok) setTimeout(() => c.classList.add("in"), reduce ? 0 : 40 * k++); }); };
   const fio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { show("all"); fio.disconnect(); } }), { threshold: .1 });
