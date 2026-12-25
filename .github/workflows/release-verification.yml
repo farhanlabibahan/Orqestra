@@ -36,7 +36,7 @@ jobs:
       AUD011_TEST_DATABASE_URL: postgresql://orqestra:test-only-password@127.0.0.1:5432/orqestra_aud011_ci
       AUD012_TEST_DATABASE_URL: postgresql://orqestra:test-only-password@127.0.0.1:5432/orqestra_aud012_ci
       AUD014_TEST_DATABASE_URL: postgresql://orqestra:test-only-password@127.0.0.1:5432/orqestra_aud014_ci
-      AUD005_TEST_DATABASE_URL: postgresql://orqestra:test-only-password@127.0.0.1:5432/orqestra_aud005_ci
+      AUD005_TEST_DATABASE_URL: postgresql://orqestra:test-only-password@127.0.0.1:5432/aud005
       AUD010_SEED_DATABASE_URL: postgresql://orqestra:test-only-password@127.0.0.1:5432/orqestra_aud010_seed_ci_base
       AUD010_SEED_DEMO_DATABASE_URL: postgresql://orqestra:test-only-password@127.0.0.1:5432/orqestra_aud010_seed_ci_demo
       AUTH_SECRET: ci-only-auth-secret-0123456789abcdef
@@ -59,7 +59,7 @@ jobs:
           const databases = [
             'orqestra_ci_agents', 'orqestra_eval_ci_regression', 'orqestra_aud010_ci',
             'orqestra_aud011_ci', 'orqestra_aud012_ci', 'orqestra_aud014_ci',
-            'orqestra_aud005_ci', 'orqestra_aud010_seed_ci_base', 'orqestra_aud010_seed_ci_demo',
+            'aud005', 'orqestra_aud010_seed_ci_base', 'orqestra_aud010_seed_ci_demo',
           ];
           (async () => {
             const client = new Client({ connectionString: process.env.DATABASE_URL });
@@ -73,13 +73,17 @@ jobs:
         run: |
           for db in orqestra_ci_main orqestra_ci_agents orqestra_eval_ci_regression \
             orqestra_aud010_ci orqestra_aud011_ci orqestra_aud012_ci orqestra_aud014_ci \
-            orqestra_aud005_ci orqestra_aud010_seed_ci_base orqestra_aud010_seed_ci_demo; do
+            aud005 orqestra_aud010_seed_ci_base orqestra_aud010_seed_ci_demo; do
             DATABASE_URL="postgresql://orqestra:test-only-password@127.0.0.1:5432/$db" npx prisma migrate deploy
           done
       - run: npm run lint
       - run: npm run typecheck
       - name: Unit and database integration tests
         run: npm test -- --maxWorkers=1
+      - name: Ensure interview integration tests ran
+        run: |
+          npx vitest run src/server/hiring/interview-handoff.integration.test.ts src/server/hiring/interview-mail.integration.test.ts --maxWorkers=1 --reporter=json --outputFile=/tmp/orqestra-aud005-results.json
+          node -e 'const r = require("/tmp/orqestra-aud005-results.json"); if (r.numPassedTests < 4 || r.numPendingTests !== 0 || r.numFailedTests !== 0) { console.error("Interview integration coverage missing:", r.numPassedTests, "passed,", r.numPendingTests, "skipped,", r.numFailedTests, "failed"); process.exit(1); }'
       - run: npm run build
       - run: git diff --check
       - run: npm audit
@@ -118,6 +122,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      # Each empty-installation journey needs a fresh database: setup creates the company.
+      - name: Verify first-company setup
+        run: E2E_EMPTY=1 npm run e2e -- e2e/first-company.spec.ts
+      - name: Verify empty-installation redirects
+        run: E2E_EMPTY=1 npm run e2e -- e2e/role-entrances.spec.ts
       - name: Preserve browser server logs
         if: always()
         uses: actions/upload-artifact@v4
