@@ -31,6 +31,7 @@ describe.skipIf(!enabled || process.env.OLLAMA_HIRING_CHAT_CHECK !== "1")("real-
     const session = await signedIn(browser, USERS.owner);
     try {
       await session.page.goto(`${BASE}/assistant`);
+      const started = Date.now();
       await session.page.getByRole("button", { name: "Give me a company overview" }).click();
       const live = session.page.locator('[aria-live="polite"]');
       await expect.poll(() => live.locator("p.whitespace-pre-wrap").count(), { timeout: 300_000, interval: 1000 }).toBe(2);
@@ -38,10 +39,11 @@ describe.skipIf(!enabled || process.env.OLLAMA_HIRING_CHAT_CHECK !== "1")("real-
       console.log(`Orqi response: ${text.slice(0, 800)}`);
       expect(text).toContain("Give me a company overview");
       expect(text).not.toMatch(/unavailable right now|Something went wrong|could not work that out/);
+      expect(text).toContain("Looked at: the company overview");
       const call = await db.aiCallLog.findFirstOrThrow({ where: { task: "assistant" }, orderBy: { createdAt: "desc" } });
       expect(call.model).toBe("qwen3.5:9b");
       expect(call.schemaOk, call.error ?? "").toBe(true);
-      console.log(`Orqi: model=${call.model}, schemaOk=${call.schemaOk}, latencyMs=${call.latencyMs}; response=${text.slice(0, 800)}`);
+      console.log(`Orqi: model=${call.model}, schemaOk=${call.schemaOk}, lastCallMs=${call.latencyMs}, totalMs=${Date.now() - started}; response=${text.slice(0, 800)}`);
     } finally { await session.ctx.close(); }
   }, 420_000);
 });

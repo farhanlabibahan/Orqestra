@@ -164,6 +164,8 @@ Showcase recheck (26 Dec): the local app health endpoint reported PostgreSQL hea
 
 Ollama hiring follow-up (26 Dec): a synthetic real-model evidence check timed out twice with a 180-second per-attempt limit. A targeted change requests reduced reasoning for Ollama evidence checks and gives them a 60-second default per attempt when no timeout is configured. With `qwen3.5:9b` and disposable PostgreSQL, the corrected browser journey passed with a valid model response in about 36 seconds. The change does not establish evidence quality or fairness, and results and timing may vary. Existing saved timeouts remain authoritative. A separate Orqi real-model browser check passed but its action took about four minutes under the test load; keep the mock or a prepared example as a clearly identified fallback.
 
+Orqi latency follow-up (26 Dec): the Ollama provider now also requests reduced reasoning for assistant calls. A real `qwen3.5:9b` company-overview browser test on disposable PostgreSQL passed in about 33 seconds and showed that it used the company overview lookup. The earlier roughly four-minute run used different test conditions, so this is not a controlled benchmark. Permission checks and read-only tool execution remain in place; one synthetic question does not establish answer quality or performance for other questions or models.
+
 ## Explicitly defer beyond two days
 
 These should not block the two-day finish unless they are required for a specific live launch:
