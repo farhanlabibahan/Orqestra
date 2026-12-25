@@ -54,7 +54,7 @@ After that regression, the Prisma/mysql2 advisory was addressed by overriding on
 ## Remaining limitations and unverified claims
 
 - **AI quality:** the 15 December mock compiler scored 80%; later mock and local-model compiler artifacts are noted above. Evidence agreement was 62.8% against designed labels (not human marks), against an 85% target; bias results hold by construction for the mock. Real-model evidence and bias evaluations and independent human marks for the 180 evidence rows remain outstanding. Describe each result by its actual provider and date.
-- **External services:** only local test services were used for OIDC, webhooks and SMTP (MailHog); no commercial OIDC provider, real public-HTTPS webhook receiver or real mail provider. The hosted mock compiler workflow passed on the integrated release branch; broader hosted verification remains pending. S3 storage is unimplemented; local disk was tested.
+- **External services:** only local test services were used for OIDC, webhooks and SMTP (MailHog); no commercial OIDC provider, real public-HTTPS webhook receiver or real mail provider. The hosted mock compiler and [broader release verification](https://github.com/farhanlabibahan/Orqestra/actions/runs/51794611282) passed on the integrated release branch. S3 storage is unimplemented; local disk was tested.
 - **Deployment:** the Compose stack was exercised on the development machine, not by an independent person on a clean machine (FR-M12-05). The local default Turbopack build hits `EPERM` in the sandbox; Docker builds were used for build evidence. The demo workspace is single-operator and process-wide, not multi-user isolation (AUD-008 decision).
 - **Scale:** the final Node 24 image met the local k6 thresholds on a one-CPU/2-GiB app container. PostgreSQL was not separately limited to the reference size; an independent run with a separate generator remains outstanding. See [scale test](scale.md).
 - **Interviews and communication:** rescheduling, cancellation, automatic reminders and per-round scorecards are unsupported; an SMTP acceptance is not delivery proof and a retry after a lost response can duplicate mail (AUD-005).
@@ -86,7 +86,7 @@ After that regression, the Prisma/mysql2 advisory was addressed by overriding on
 | FR-M8-04 | Implemented but unverified | Email delivery and timezone behavior need an external-service test. |
 | FR-M8-05 | Implemented but unverified | Cron invocation was not exercised against a deployment. |
 | FR-M11-01 | Needs improvement | Mock valid-spec rate is 80% vs 90%; real-model result is below target. |
-| FR-M11-02 | Needs configuration | CI/package workflow does not expose a verified eval:compile command. |
+| FR-M11-02 | Verified with mock provider | The CI/package command passed on synthetic fixtures; real-model quality remains unverified. |
 | FR-M11-03 | Needs improvement | Evidence agreement is mock-only and 62.8%; human markers/production run remain. |
 | FR-M11-04 | Needs improvement | 120/120 bias result is mock-only; production-model run remains. |
 | FR-M11-05 | Implemented but unverified | Published table must be updated when real results exist. |
