@@ -1,10 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { demoSite } from "@/lib/demo-site";
 import { hostConfig, pathMode, routeByHost, routeByPath } from "@/lib/site-hosts";
 
 // Sends staff pages to the work host and visitor pages to the public host (see src/lib/site-hosts.ts).
 export function proxy(request: NextRequest) {
-  // Marketing is served by the separate website, never by a company app installation.
-  if (request.nextUrl.pathname === "/welcome" || request.nextUrl.pathname.startsWith("/welcome/")) return new NextResponse("Not found", { status: 404 });
+  // The advertisement page (public/welcome) belongs to the public demo only. A company's own installation never serves it.
+  const { pathname } = request.nextUrl;
+  const welcome = pathname === "/welcome" || pathname.startsWith("/welcome/");
+  if (!demoSite()) {
+    if (welcome) return new NextResponse("Not found", { status: 404 });
+  } else {
+    if (welcome) return NextResponse.next();
+    // /?demo=unavailable keeps reaching the app's own page so its error message still shows.
+    if (pathname === "/" && !request.nextUrl.searchParams.has("demo")) return NextResponse.rewrite(new URL("/welcome/index.html", request.url));
+  }
   const cfg = hostConfig();
   if (!cfg) {
     if (!pathMode()) return NextResponse.next();
@@ -18,7 +27,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(url, { request: { headers } });
   }
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  const { pathname, search } = request.nextUrl;
+  const { search } = request.nextUrl;
   const d = routeByHost(host?.split(",")[0].trim() ?? null, pathname, search, cfg);
   if (d.action === "notfound") return new NextResponse("Not found", { status: 404 });
   if (d.action === "redirect") {
