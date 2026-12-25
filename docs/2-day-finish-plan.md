@@ -104,6 +104,7 @@ Final verification (24 Dec): lint, typecheck before and after build, production 
 - [x] Verify the Reports and first-company test fixes in hosted CI.
 - [ ] Have an independent person follow the deployment guide on a clean machine and record the result.
 - [ ] Select a production model, obtain independent human evidence labels, and run real-model evidence and bias evaluations before claiming model quality or fairness.
+- [x] Prepare separate blind human-marking packets and validate their merge without creating or claiming human judgments.
 - [x] Implement and exercise a synthetic k6 workload with check-ins, browsing and 20 scheduled agents; verify setup on a second fresh database.
 - [x] Profile the failing workload, reduce duplicate sidebar rendering, paginate the agents page, and rerun the corrected full synthetic workload.
 - [x] Investigate shared sidebar cost, test alternatives, and repeat the full synthetic workload after removing an unnecessary employee salary-badge lookup.
@@ -140,6 +141,8 @@ Expanded hosted verification (25 Dec): [run 51796697553](https://github.com/farh
 Accessibility and CI follow-up (25 Dec): the current 56-view desktop/mobile axe matrix found one serious issue: the Reports table's mobile scroll region was not keyboard accessible. The Reports table now uses the shared named, focusable scroll region and localized scrolling hint. The repeated scan completed 56 visits with no recorded errors, axe violations or document overflow; focused keyboard/axe tests passed 3 tests, including reaching and scrolling Reports with the keyboard. Lint and typecheck passed. Screenshots and JSON are synthetic, temporary evidence under `/private/tmp/orqestra-aud013-release-fixed-20261225`. This does not replace screen-reader or native Bangla review. The later [hosted run 51797946878](https://github.com/farhanlabibahan/Orqestra/actions/runs/51797946878) failed its first-company test after the browser reached the expected activation URL but waited for a navigation lifecycle event; the test now checks the URL directly and verifies the usable sign-in field. The subsequent hosted result is recorded below.
 
 Hosted recheck (25 Dec): [release verification run 51808717943](https://github.com/farhanlabibahan/Orqestra/actions/runs/51808717943) and [compiler evaluation run 51808717840](https://github.com/farhanlabibahan/Orqestra/actions/runs/51808717840) passed on integrated revision `f5e49b4`, including the Reports keyboard regression and first-company setup journey. Independent accessibility, deployment and production-provider checks remain open.
+
+Independent marking preparation (25 Dec): the [evidence marking guide](../evals/evidence/README.md) now describes generating separate reviewer packets that omit designed answers, existing marks and model output. A merge utility checks the dataset and role, rejects incomplete or duplicate judgments and refuses to overwrite an existing output. Six focused tests, lint, typecheck and a synthetic CLI prepare/merge/overwrite rehearsal passed. No actual reviewer judgments were made; reviewers' identity and independence, all 180 paired marks, and real-model evaluations remain outstanding.
 
 ## Explicitly defer beyond two days
 
