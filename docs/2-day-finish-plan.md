@@ -147,6 +147,8 @@ Independent marking preparation (25 Dec): the [evidence marking guide](../evals/
 
 Later hosted follow-up (25 Dec): the documentation-only [run 51809939150](https://github.com/farhanlabibahan/Orqestra/actions/runs/51809939150) failed first-company setup: the intended admin activation reached the employee entrance. This is consistent with the test selecting a controlled role before hydration, but the cause is not confirmed. The test now selects the role after interacting with the form and verifies the persisted role before activation; a fresh local setup journey passed. The subsequent [run 51810541394](https://github.com/farhanlabibahan/Orqestra/actions/runs/51810541394) encountered an `onnxruntime-node` installation download timeout in the regression job; it did not reach project tests in that job. Hosted verification of these updates remains open.
 
+Further hosted follow-up (25 Dec): [run 51811290252](https://github.com/farhanlabibahan/Orqestra/actions/runs/51811290252) passed the database, build and audit job but failed the first-company journey before an invite link appeared. The test now waits for a controlled input's dependent email suggestion to update before selecting the role and filling the remaining fields; it also verifies the persisted role. The full setup journey passed locally on a fresh disposable database. Hosted confirmation remains open.
+
 ## Explicitly defer beyond two days
 
 These should not block the two-day finish unless they are required for a specific live launch:
