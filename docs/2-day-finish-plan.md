@@ -105,6 +105,7 @@ Final verification (24 Dec): lint, typecheck before and after build, production 
 - [x] Reverify the first-company role selection and independent-marking changes in hosted CI after the later failures below.
 - [ ] Have an independent person follow the deployment guide on a clean machine and record the result.
 - [ ] Select a production model, obtain independent human evidence labels, and run real-model evidence and bias evaluations before claiming model quality or fairness.
+- [ ] Resolve or choose a tested alternative for the local Ollama hiring-evidence timeout before relying on live AI hiring checks.
 - [x] Prepare separate blind human-marking packets and validate their merge without creating or claiming human judgments.
 - [x] Implement and exercise a synthetic k6 workload with check-ins, browsing and 20 scheduled agents; verify setup on a second fresh database.
 - [x] Profile the failing workload, reduce duplicate sidebar rendering, paginate the agents page, and rerun the corrected full synthetic workload.
@@ -152,6 +153,8 @@ Further hosted follow-up (25 Dec): [run 51811290252](https://github.com/farhanla
 Final hosted follow-up (25 Dec): [release verification run 51812905338](https://github.com/farhanlabibahan/Orqestra/actions/runs/51812905338) and [compiler evaluation run 51812905301](https://github.com/farhanlabibahan/Orqestra/actions/runs/51812905301) passed on integrated revision `85b2db0`, including the new independent-marking tests, database regression, audits, full browser suite and first-company setup. Passing this run does not establish that the earlier intermittent setup issue cannot recur. Independent human marking, real-provider evaluations and the other open release risks remain outstanding.
 
 Local Ollama agent follow-up (25 Dec): configured the running app to use local Ollama `qwen3.5:9b`; its health endpoint reported PostgreSQL healthy and `ollama` active. The opt-in real-model Agent Studio browser test passed against a separate disposable PostgreSQL database: the handover example compiled with the model rather than the built-in fallback, and the dry-run results screen opened. The test took about 1.5 minutes including model startup. This is one synthetic example, not a complete production-model evidence or fairness evaluation; independent human marking and broader real-model evaluation remain open. The separate test cluster was stopped after the run.
+
+Local hiring and chat follow-up (25 Dec): on isolated synthetic PostgreSQL data, the standard hiring browser suite passed all 3 checks with mock AI. A real Ollama `qwen3.5:9b` Orqi company-overview check passed when run alone (108 seconds for the entire browser test). The real-model hiring evidence check timed out after two 120-second attempts in two separate test runs, including a standalone retry; it is not ready to rely on for a live presentation. One concurrent mock hiring retest timed out under heavy load, but a subsequent isolated run passed. The opt-in `e2e/ollama-hiring-chat.spec.ts` captures real-model status and must be run only against a disposable database via the E2E harness. This evidence does not establish model quality or fairness. See the previous paragraph for the separate agent-compiler result.
 
 ## Explicitly defer beyond two days
 
