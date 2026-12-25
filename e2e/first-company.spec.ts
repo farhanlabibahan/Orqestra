@@ -67,7 +67,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
           await recipient.getByLabel("New password").fill("test-recipient-pass-123");
           await recipient.getByLabel("Confirm password").fill("test-recipient-pass-123");
           await recipient.getByRole("button", { name: "Save password" }).click();
-          await recipient.waitForURL(new RegExp(`${role === "ADMIN" ? "/admin" : "/employee"}\\?reset=done`), { waitUntil: "domcontentloaded" });
+          await expect.poll(() => recipient.url(), { timeout: 30_000 }).toBe(`${BASE}${role === "ADMIN" ? "/admin" : "/employee"}?reset=done`);
           await recipient.locator("#email").fill(companyEmail);
           await recipient.locator('input[autocomplete="current-password"]').fill("test-recipient-pass-123");
           await recipient.getByRole("button", { name: "Sign in", exact: true }).click();
