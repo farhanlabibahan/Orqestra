@@ -102,7 +102,7 @@ Final verification (24 Dec): lint, typecheck before and after build, production 
 - [x] Verify the expanded interview and empty-installation coverage in hosted CI.
 - [x] Repeat the automated desktop/mobile accessibility matrix and fix the Reports keyboard-scrolling finding.
 - [x] Verify the Reports and first-company test fixes in hosted CI.
-- [ ] Reverify the first-company role selection and independent-marking changes in hosted CI after the later failures below.
+- [x] Reverify the first-company role selection and independent-marking changes in hosted CI after the later failures below.
 - [ ] Have an independent person follow the deployment guide on a clean machine and record the result.
 - [ ] Select a production model, obtain independent human evidence labels, and run real-model evidence and bias evaluations before claiming model quality or fairness.
 - [x] Prepare separate blind human-marking packets and validate their merge without creating or claiming human judgments.
@@ -147,7 +147,9 @@ Independent marking preparation (25 Dec): the [evidence marking guide](../evals/
 
 Later hosted follow-up (25 Dec): the documentation-only [run 51809939150](https://github.com/farhanlabibahan/Orqestra/actions/runs/51809939150) failed first-company setup: the intended admin activation reached the employee entrance. This is consistent with the test selecting a controlled role before hydration, but the cause is not confirmed. The test now selects the role after interacting with the form and verifies the persisted role before activation; a fresh local setup journey passed. The subsequent [run 51810541394](https://github.com/farhanlabibahan/Orqestra/actions/runs/51810541394) encountered an `onnxruntime-node` installation download timeout in the regression job; it did not reach project tests in that job. Hosted verification of these updates remains open.
 
-Further hosted follow-up (25 Dec): [run 51811290252](https://github.com/farhanlabibahan/Orqestra/actions/runs/51811290252) passed the database, build and audit job but failed the first-company journey before an invite link appeared. The test now waits for a controlled input's dependent email suggestion to update before selecting the role and filling the remaining fields; it also verifies the persisted role. The full setup journey passed locally on a fresh disposable database. Hosted confirmation remains open.
+Further hosted follow-up (25 Dec): [run 51811290252](https://github.com/farhanlabibahan/Orqestra/actions/runs/51811290252) passed the database, build and audit job but failed the first-company journey before an invite link appeared. The test now waits for a controlled input's dependent email suggestion to update before selecting the role and filling the remaining fields; it also verifies the persisted role. The full setup journey passed locally on a fresh disposable database. The subsequent hosted result is recorded below.
+
+Final hosted follow-up (25 Dec): [release verification run 51812905338](https://github.com/farhanlabibahan/Orqestra/actions/runs/51812905338) and [compiler evaluation run 51812905301](https://github.com/farhanlabibahan/Orqestra/actions/runs/51812905301) passed on integrated revision `85b2db0`, including the new independent-marking tests, database regression, audits, full browser suite and first-company setup. Passing this run does not establish that the earlier intermittent setup issue cannot recur. Independent human marking, real-provider evaluations and the other open release risks remain outstanding.
 
 ## Explicitly defer beyond two days
 
