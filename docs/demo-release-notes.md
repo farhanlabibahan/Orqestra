@@ -2,6 +2,8 @@
 
 As of 23 December 2026, this is a showcase assessment, not a production-readiness claim. Run the showcase with the mock AI explicitly configured and confirm the active provider on the model card and Agent Studio. A recruiter makes hiring decisions; the optional Best evidence first view orders applicants using evidence checks, AI interview assessments and interviewer scorecards, so model output can affect that order.
 
+On 26 December, one synthetic Ollama `qwen3.5:9b` agent compile and one hiring-evidence browser journey passed on disposable PostgreSQL after a targeted evidence-latency change. The evidence action still took about 36 seconds; an Orqi response took about four minutes under test load. These examples do not establish model quality or fairness. For a live showcase, rehearse first and have a clearly labelled mock or prepared example available.
+
 - The 22 December mock compiler run (`compile-agent-v3`) measured 93.33% valid specs on its dataset. A separate historical local Ollama `qwen3.5:9b` run measured 100%. Neither number establishes current production performance or fairness.
 - The evidence and bias results are mock-only. The 15 December mock evidence agreement was 62.8% against designed labels, not independent human marks. All 180 evidence rows still need two independent human markers, and real-model evidence and bias runs remain outstanding. The mock bias result passes by construction.
 - The final Node 24 image met the k6 thresholds locally with a one-CPU/2-GiB app container: check-in p95 was 402.88 ms and browsing p95 329.07 ms. PostgreSQL was not limited to the reference small-instance size, and an independent run with a separate generator remains outstanding. See [scale test](scale.md).
