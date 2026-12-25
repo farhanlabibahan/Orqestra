@@ -48,10 +48,11 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
       for (const [role, home] of [["EMPLOYEE", "/portal"], ["ADMIN", "/dashboard"]]) {
         const companyEmail = `${role.toLowerCase()}@example.test`;
         await page.goto(`${BASE}/employees/new`, { waitUntil: "domcontentloaded" });
-        await page.getByLabel("Role", { exact: true }).selectOption(role);
         await page.getByLabel("Full name").fill(`New ${role}`);
         await page.getByLabel("Company email (sign-in)").fill(companyEmail);
         await page.getByRole("textbox", { name: "Onboarding contact email", exact: true }).fill(`${role.toLowerCase()}-contact@example.test`);
+        // Set the controlled role after the form has hydrated and its other controls are usable.
+        await page.getByLabel("Role", { exact: true }).selectOption(role);
         await page.getByLabel("I confirm the company mailbox already exists.").check();
         await page.getByLabel("I verified that the recipient can access the onboarding contact email.").check();
         await page.getByLabel("Job title").fill(`Designation ${role}`);
@@ -59,7 +60,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
         await page.getByRole("button", { name: "Issue account and send activation" }).click();
         const link = page.getByLabel("Invite link", { exact: true });
         await link.waitFor();
-        expect(await office.user.findUnique({ where: { email: companyEmail }, select: { active: true, onboardingPending: true } })).toEqual({ active: false, onboardingPending: true });
+        expect(await office.user.findUnique({ where: { email: companyEmail }, select: { role: true, active: true, onboardingPending: true } })).toEqual({ role, active: false, onboardingPending: true });
         const recipient = await browser.newPage();
         try {
           const activation = await link.inputValue();
