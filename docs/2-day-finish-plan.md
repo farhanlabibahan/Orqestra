@@ -92,13 +92,41 @@ The isolated project's containers are stopped, not deleted. Its volumes `orqestr
 
 Final verification (24 Dec): lint, typecheck before and after build, production build, environment-template validation and `git diff --check` passed. With fresh disposable PostgreSQL 17 databases, the database-enabled suite passed 1,139 tests with 4 skipped and 1 todo. The complete Vitest browser suite passed 79 with 4 skipped, and Agent Studio passed 2 with 1 real-model test skipped. No real mail, OIDC, AI model or public webhook was used; skipped tests are not passes. The PostgreSQL cluster was stopped and retains the `orqestra_final_*`, `orqestra_aud*_final*` and `orqestra_eval_final` synthetic databases under `/private/tmp/orqestra-day1-pg.7diAgZ`. Full npm audit remains open as documented above, and independent clean-machine and hosted CI runs remain outstanding.
 
+### Remaining release risks
+
+- [x] Resolve and verify GHSA-f763-mv98-7rv9 in Prisma's `mysql2` dependency; document any compatibility tradeoff.
+- [ ] Revisit the scoped `prisma > mysql2` override when Prisma publishes a compatible release with its own patched dependency; test before removing it.
+- [ ] Verify hosted CI for the release commit. The local GitHub credential currently reports invalid, and the compiler workflow is in local commits that have not been pushed.
+- [ ] Have an independent person follow the deployment guide on a clean machine and record the result.
+- [ ] Select a production model, obtain independent human evidence labels, and run real-model evidence and bias evaluations before claiming model quality or fairness.
+- [x] Implement and exercise a synthetic k6 workload with check-ins, browsing and 20 scheduled agents; verify setup on a second fresh database.
+- [x] Profile the failing workload, reduce duplicate sidebar rendering, paginate the agents page, and rerun the corrected full synthetic workload.
+- [x] Investigate shared sidebar cost, test alternatives, and repeat the full synthetic workload after removing an unnecessary employee salary-badge lookup.
+- [x] Compare Node 24 against Node 22, run database and browser compatibility regressions, and verify the mock compiler workflow locally.
+- [x] Fix the concurrent AI-interview invitation race exposed by the Node 24 regression and verify eight simultaneous requests create one interview and make one email attempt.
+- [x] Meet all load-test thresholds in two local Node 24 runs with a one-CPU/2-GiB app container.
+- [ ] Repeat the full test independently on representative reference hardware with a separately sized PostgreSQL instance and load generator; verify headroom and tail latency.
+- [ ] Decide and implement the candidate correction-request workflow (OQ-09), if required for release.
+- [ ] Complete native Bangla, screen-reader and broader accessibility review; validate commercial OIDC, production email and public HTTPS webhook delivery when test accounts and endpoints are available.
+- [ ] Decide whether the deployment requires S3/shared file storage, interview rescheduling/cancellation, reminders or per-round scorecards; these are not implemented or validated as full workflows.
+
+Prisma/mysql2 follow-up (24 Dec): Prisma 7.10.1 pins mysql2 3.24.4; the advisory lists versions through 3.24.6 as affected and 3.25.0 as patched. The application uses PostgreSQL, but its Docker image includes this dependency. A scoped `prisma > mysql2` override to 3.25.0 was tested in an isolated copy, then applied to the workspace. Full and production npm audits both reported 0 vulnerabilities. The clean install, Prisma generation/validation, 24 migrations, lint, typecheck, Node 22 image build and isolated PostgreSQL 18 container startup/health passed. The database suite passed 1,139 tests (4 skipped, 1 todo); the browser suite passed 79 (4 skipped) and Agent Studio passed 2 (1 real-model test skipped). Prisma remains 7.10.1. The override departs from Prisma's exact pin; PostgreSQL workflows were tested, but Prisma Studio's MySQL path and real external providers were not. The build still emitted the previously observed OpenSSL-detection warnings in the build stage. See [the advisory](https://github.com/advisories/GHSA-f763-mv98-7rv9).
+
+Load follow-up (24 Dec): an exploratory five-minute run with a one-CPU/2-GiB app container and synthetic PostgreSQL data measured check-in p95 2.75 s and browsing p95 3.13 s, both above target; 0 of 9,486 HTTP requests failed. The database contained 300 distinct check-ins and 20 successful agent runs, each matching 300 requests and producing 980 proposals in total. One extra check-in request was scheduled; the harness was corrected afterward. The database container was not limited to the reference small-instance size. Details and reproduction steps: [scale test](scale.md).
+
+Corrected load rerun (24 Dec): after reducing duplicate sidebar rendering and paginating agent cards, the full five-minute test sent exactly 300 newly created check-ins, with 0 dropped iterations and 0 HTTP failures among 11,140 requests. All 20 agents succeeded and created 980 proposals; the slowest run took 210 ms. Check-in p95 was 2.14 s (target <500 ms) and browsing p95 2.49 s (target <1.5 s), so the release risk remained open at that checkpoint. Both pages were similarly slow; a CPU profile and container sampling showed substantial rendering/garbage collection and a saturated app CPU. A temporary V8 young-generation adjustment still missed both targets and was not adopted. The production image built; focused lint and typecheck passed; five sidebar/accessibility browser tests and separate desktop/mobile and pagination checks passed. PostgreSQL was not separately limited to reference hardware. See [scale test](scale.md).
+
+Further load follow-up (24 Dec): a consolidated sidebar badge query and deferred client navigation did not show a reliable latency benefit in short comparisons and were reverted; navigation therefore remains server-rendered. The retained change skips the salary-badge query when the freshly verified role cannot manage salary. The rebuilt app passed focused lint, typecheck, seven permission tests and desktop/mobile navigation checks. In the subsequent corrected five-minute run, check-in p95 was 2.14 s and browsing p95 2.68 s; both targets failed. There were 0 HTTP failures among 10,905 requests and 0 dropped iterations. The database confirmed 300 distinct new check-ins and 20 successful agent runs (980 proposals; maximum 319 ms). The app container reported quota throttling during 2,106 of 3,100 CPU periods since startup. The database was not separately limited to the reference size. See [scale test](scale.md).
+
+Node 24 load follow-up (24 Dec): profiling showed substantial asynchronous-context overhead on Node 22. The final image uses Node 24.24.0; the five-minute run measured check-in p95 402.88 ms and browsing p95 329.07 ms, with 0 HTTP failures among 14,690 requests and no dropped iterations. PostgreSQL confirmed 300 distinct check-ins and 20 successful agents, each matching 300 records, producing 980 proposals in total; maximum agent duration was 170 ms. A prior Node 24 run also passed the thresholds. The app was capped at one CPU and 2 GiB, while PostgreSQL and k6 ran in separate containers on the same ARM64 host; the database was not restricted to a reference small-instance size. This is local synthetic evidence, not an independent reference-hardware result. A clean Node 24 database suite passed 1,139 tests (4 skipped, 1 todo); 21 focused browser tests and 2 Agent Studio tests passed (1 real-model test skipped), and the mock compiler workflow passed locally. The initial regression exposed a concurrent AI-interview invitation race; an atomic insert fixed it and an eight-request regression passed. Hosted CI and real providers remain unverified. See [scale test](scale.md).
+
 ## Explicitly defer beyond two days
 
 These should not block the two-day finish unless they are required for a specific live launch:
 
 - Human marking of all 180 evidence rows.
 - Real-provider AI evidence and bias evaluation.
-- Full k6 scale testing, including the agent workload.
+- Repeat the passing local load test independently with a reference-sized PostgreSQL instance and separate generator.
 - Candidate correction-request workflow (FR-M17-05 / OQ-09).
 - Full screen-reader, native Bangla-speaker, and comprehensive WCAG review.
 - Interview rescheduling, cancellation, reminders, and per-round scorecards.

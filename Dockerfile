@@ -6,7 +6,7 @@
 # The build needs placeholder values for the variables that src/env.ts validates; real values are
 # supplied at run time (see docs/deploy.md).
 
-ARG NODE_VERSION=22
+ARG NODE_VERSION=24
 
 FROM node:${NODE_VERSION}-bookworm-slim AS deps
 WORKDIR /app

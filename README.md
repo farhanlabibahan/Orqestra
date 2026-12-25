@@ -73,7 +73,7 @@ Roles and permissions live in `src/lib/roles.ts` (`NAV_ACCESS` for menu items, `
 
 ## 3. Quick start
 
-You need Node 20+ and a PostgreSQL database.
+Use Node 24 and a PostgreSQL database. Node 24 is used by the Docker image and the documented load test.
 
 ```bash
 npm install

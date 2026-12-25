@@ -39,7 +39,11 @@ not listed as verified below keep their status because no passing test or record
 
 ## Final regression — 24 December 2026
 
-Against fresh disposable PostgreSQL 17 databases, the database-enabled unit/integration suite passed 1,139 tests, with 4 skipped and 1 todo. The full Vitest browser suite passed 79 tests with 4 skipped; the separate Agent Studio Playwright suite passed 2 with the real-model test skipped. Synthetic data and the mock AI provider were used. Lint, typecheck before and after the production build, and the build passed. Skipped tests, hosted CI, real external services, independent clean-machine deployment and the full load test remain unverified. The full npm audit finding above remains open.
+Against fresh disposable PostgreSQL 17 databases, the database-enabled unit/integration suite passed 1,139 tests, with 4 skipped and 1 todo. The full Vitest browser suite passed 79 tests with 4 skipped; the separate Agent Studio Playwright suite passed 2 with the real-model test skipped. Synthetic data and the mock AI provider were used. Lint, typecheck before and after the production build, and the build passed. At that checkpoint, skipped tests, hosted CI, real external services, independent clean-machine deployment and the full load test remained unverified; see the later follow-ups below for updated findings.
+
+### Dependency follow-up
+
+After that regression, the Prisma/mysql2 advisory was addressed by overriding only Prisma's mysql2 to 3.25.0. Full and production npm audits returned zero vulnerabilities. A clean install, schema validation, migrations, full database and browser regressions, and a Node 22 Docker image with PostgreSQL 18 startup/health passed in an isolated copy. This override departs from Prisma 7.10.1's exact pin; its MySQL-specific Studio path was not tested. Reassess when Prisma updates its own dependency. The earlier audit finding above is historical, not a current audit result.
 
 ## Historical verification state — 15 December
 
@@ -52,7 +56,7 @@ Against fresh disposable PostgreSQL 17 databases, the database-enabled unit/inte
 - **AI quality:** the 15 December mock compiler scored 80%; later mock and local-model compiler artifacts are noted above. Evidence agreement was 62.8% against designed labels (not human marks), against an 85% target; bias results hold by construction for the mock. Real-model evidence and bias evaluations and independent human marks for the 180 evidence rows remain outstanding. Describe each result by its actual provider and date.
 - **External services:** only local test services were used for OIDC, webhooks and SMTP (MailHog); no commercial OIDC provider, real public-HTTPS webhook receiver or real mail provider. Hosted CI has never run. S3 storage is unimplemented; local disk was tested.
 - **Deployment:** the Compose stack was exercised on the development machine, not by an independent person on a clean machine (FR-M12-05). The local default Turbopack build hits `EPERM` in the sandbox; Docker builds were used for build evidence. The demo workspace is single-operator and process-wide, not multi-user isolation (AUD-008 decision).
-- **Scale:** the load test (FR-M12-06) was not run; the claim must stay "load test planned".
+- **Scale:** the final Node 24 image met the local k6 thresholds on a one-CPU/2-GiB app container. PostgreSQL was not separately limited to the reference size; an independent run with a separate generator remains outstanding. See [scale test](scale.md).
 - **Interviews and communication:** rescheduling, cancellation, automatic reminders and per-round scorecards are unsupported; an SMTP acceptance is not delivery proof and a retry after a lost response can duplicate mail (AUD-005).
 - **Data handling:** correction requests do not exist (OQ-09). Deletion retries depend on the scheduler and original storage mount (AUD-011).
 - **Accessibility and language:** axe passes on the audited routes and keyboard journeys were checked, but no screen-reader review, native Bangla-speaker review or full WCAG audit was done (AUD-013).

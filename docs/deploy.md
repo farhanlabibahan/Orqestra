@@ -79,7 +79,7 @@ Limits on Vercel: request bodies are at most 4.5 MB (large résumés and shared 
 
 ## Without Docker
 
-Use a managed PostgreSQL and any Node 22 host. Set the variables below, then run `npm ci && npx prisma migrate deploy && npm run build && npm start`. Schedule `curl -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/agents` every 5 minutes with the host's scheduler. For data that must stay in Bangladesh, use Docker on a local host.
+Use a managed PostgreSQL and a Node 24 host. Set the variables below, then run `npm ci && npx prisma migrate deploy && npm run build && npm start`. Schedule `curl -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/agents` every 5 minutes with the host's scheduler. For data that must stay in Bangladesh, use Docker on a local host. The documented load result used Node 24; Node 22 missed the latency targets in the same local setup.
 
 ### Exit retention migration
 
