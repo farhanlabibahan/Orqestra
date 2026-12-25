@@ -97,7 +97,7 @@ Final verification (24 Dec): lint, typecheck before and after build, production 
 - [x] Resolve and verify GHSA-f763-mv98-7rv9 in Prisma's `mysql2` dependency; document any compatibility tradeoff.
 - [ ] Revisit the scoped `prisma > mysql2` override when Prisma publishes a compatible release with its own patched dependency; test before removing it.
 - [x] Verify the hosted mock compiler workflow on an integrated release branch.
-- [ ] Confirm the hosted release-verification workflow passes lint, typecheck, database regression, build, audits, and browser journeys on the integrated revision.
+- [x] Confirm the hosted release-verification workflow passes lint, typecheck, database regression, build, audits, and browser journeys on the integrated revision.
 - [ ] Have an independent person follow the deployment guide on a clean machine and record the result.
 - [ ] Select a production model, obtain independent human evidence labels, and run real-model evidence and bias evaluations before claiming model quality or fairness.
 - [x] Implement and exercise a synthetic k6 workload with check-ins, browsing and 20 scheduled agents; verify setup on a second fresh database.
@@ -123,7 +123,11 @@ Node 24 load follow-up (24 Dec): profiling showed substantial asynchronous-conte
 
 Hosted compiler follow-up (25 Dec): [GitHub Actions run 51791353656](https://github.com/farhanlabibahan/Orqestra/actions/runs/51791353656) passed on integration commit `23cdbe29`, which contains the release commit and the then-current remote main. On hosted Node 24 and PostgreSQL 17, clean install, migrations, synthetic fixture seeding, all four mock compiler thresholds, and artifact upload passed: valid specifications 28/30, semantic matches 24/30, safe rejections 15/15, dry-run equivalence 25/25. This workflow does not run the other release checks. A separate release-verification workflow has been added; its hosted result must be checked independently. The original checkout's local `main` remains separate from the integrated CI branch.
 
-Hosted release verification follow-up (25 Dec): [run 51793071267](https://github.com/farhanlabibahan/Orqestra/actions/runs/51793071267) passed lint, typecheck, database regression, build and both npm audits; browser journeys had 78 passes, 4 skips and 1 failure in the concurrent check-in test. The test directly changed a cached calendar and did not reload the streamed page. It now prewarms the calendar, waits for the page to settle, and retries until the fixture change is visible before exercising both check-ins; the targeted regression passed locally against disposable PostgreSQL. A full hosted rerun is still required.
+Hosted release verification follow-up (25 Dec): [run 51793071267](https://github.com/farhanlabibahan/Orqestra/actions/runs/51793071267) passed lint, typecheck, database regression, build and both npm audits; browser journeys had 78 passes, 4 skips and 1 failure in the concurrent check-in test. The test directly changed a cached calendar and did not reload the streamed page. It now prewarms the calendar, waits for the page to settle, and retries until the fixture change is visible before exercising both check-ins; the targeted regression passed locally against disposable PostgreSQL. The subsequent full hosted rerun is recorded below.
+
+Hosted rerun (25 Dec): [release verification run 51794611282](https://github.com/farhanlabibahan/Orqestra/actions/runs/51794611282) passed on integrated revision `53ef2ef`. Lint, typecheck, build and both audits passed, with zero audit vulnerabilities; the database suite had 1,139 passes, 4 skips and 1 todo; browser journeys had 79 passes and 4 skips; Agent Studio had 2 passes and 1 real-model skip. The [compiler evaluation](https://github.com/farhanlabibahan/Orqestra/actions/runs/51794611320) also passed on that revision. A separate full local browser run on the same revision had the same pass and skip counts. These are synthetic/mock checks, and the integrated branch has not been merged into remote main.
+
+Prisma follow-up (25 Dec): the registry still lists 7.10.1 as the latest 7.x release. Prisma 8.0.1 declares mysql2 3.26.1, but is a major upgrade and has not been validated here; retain the tested scoped override until a suitable upgrade is evaluated.
 
 ## Explicitly defer beyond two days
 
