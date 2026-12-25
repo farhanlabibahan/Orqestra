@@ -359,7 +359,7 @@ In the public demo the AI, Database, Email, FTP, Website, Company, API key, webh
 - **Vercel**: `vercel.json` and the `vercel-build` script are ready. Connect a Neon (or any PostgreSQL) database, set `DATABASE_URL`, `AUTH_SECRET`, `CRON_SECRET`, `APP_URL`, `STORAGE_DRIVER=db`, `SETUP_KEY`, and optionally `NEXT_PUBLIC_SITE_MODE=paths`. Functions run in `iad1` (set in `vercel.json`): keep them in the same region as the database. Limits: request bodies over about 4.5 MB fail, the free plan allows daily cron jobs only. Step by step: [docs/deploy.md](docs/deploy.md#vercel).
 - **Docker**: `docker-compose.yml` runs the app with PostgreSQL. See [docs/deploy.md](docs/deploy.md).
 - **Backups**: `deploy/backup.sh`. **A second company** on its own database: `deploy/new-tenant.sh`.
-- **Desktop**: `npm run tauri:build` makes a window that loads the app (set `ORQESTRA_URL` to use a deployed one).
+- **Desktop**: `npm run tauri:build` makes a window that loads the app (set `ORQESTRA_URL` to use a deployed one, with `/work` on the end: `https://yoursite.com/work`). It opens on the staff entrance: "Hello" and company setup on a first run, then the normal login. `/` stays the public jobs site on the web. Inside the desktop window, candidate pages (`/`, `/jobs`, `/careers`, `/interview`, tracking links) are blocked and send you back to `/work`.
 - **The public demo** is a Vercel project with `DEMO_SITE=1`, a Neon database, and a daily reset at 02:30 UTC.
 
 ---

@@ -74,7 +74,7 @@ Project environment variables:
 | `AUTH_SECRET`, `CRON_SECRET` | Long random strings (`openssl rand -hex 32`). |
 | `APP_URL` | The deployment's address, for example `https://orqestra.vercel.app`. |
 | `STORAGE_DRIVER` | `db` |
-| `NEXT_PUBLIC_SITE_MODE` | `paths` (`/` is the public jobs site, `/work` is the office). |
+| `NEXT_PUBLIC_SITE_MODE` (or `SITE_MODE`) | `paths` (`/` is the public jobs site, `/work` is the office). A demo (`DEMO_SITE=1`) turns it on by itself. |
 | `DEMO_SITE` | Set to `1` only for a public product demo (see below). |
 | `SETUP_KEY` | A secret only the Super Admin knows. First-run setup at `/work/setup` asks for it, so a stranger cannot claim a public server. On Vercel setup stays locked until this is set. |
 

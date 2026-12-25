@@ -33,7 +33,7 @@ function newestSource() {
     if (st.isDirectory()) { for (const name of readdirSync(entry)) if (name !== "node_modules" && name !== ".next") walk(path.join(entry, name)); }
     else newest = Math.max(newest, st.mtimeMs);
   };
-  for (const e of ["src", "prisma", "public", "package.json", "next.config.ts", "postcss.config.mjs", "tsconfig.json"]) walk(e);
+  for (const e of ["src", "prisma", "public", "package.json", "next.config.ts", "postcss.config.mjs", "tsconfig.json", "scripts/dev-server.mjs"]) walk(e);
   return newest;
 }
 
