@@ -3,9 +3,11 @@ use tauri::{TitleBarStyle, WebviewUrl, WebviewWindowBuilder};
 /// The desktop app is a shell around the Next.js app (design.md 9.3, option A).
 /// Sign-in, database access and cron stay on the server. The window opens on a small
 /// local "Starting Orqestra" page, which waits for the server and then moves to the URL
-/// from ORQESTRA_URL (default: the local dev server). If the server is not running, the
+/// from ORQESTRA_URL (default: the staff entrance of the local server). If the server is not running, the
 /// page says so instead of leaving a blank window.
-const DEFAULT_URL: &str = "http://localhost:3000";
+// The window opens on the staff entrance (/work): "Hello" and company setup on a first run, then the normal login.
+// "/" belongs to the public jobs site when NEXT_PUBLIC_SITE_MODE=paths, so the desktop never opens it. /work also works in the other modes.
+const DEFAULT_URL: &str = "http://localhost:3000/work";
 
 pub fn run() {
     tauri::Builder::default()
