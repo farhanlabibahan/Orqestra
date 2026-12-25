@@ -49,7 +49,7 @@ An additional model-card regression verified a saved HTTP provider overrides the
 
 ### P1 — Day 1 evening: improve release automation
 
-- [x] Add a verified `eval:compile` package/CI command using the mock provider (`eval:compile:check` and `.github/workflows/compiler-evaluation.yml`; hosted run pending).
+- [x] Add a verified `eval:compile` package/CI command using the mock provider (`eval:compile:check` and `.github/workflows/compiler-evaluation.yml`; hosted run passed on the integrated release branch).
 - [x] Make the command fail when evaluation thresholds are missed or unmeasured, without weakening thresholds.
 - [x] Run the compiler evaluation and record the measured result honestly.
 - [x] Add a short CI/release checklist covering lint, typecheck, tests, build, audit, and E2E (`docs/release-checklist.md`).
@@ -96,7 +96,8 @@ Final verification (24 Dec): lint, typecheck before and after build, production 
 
 - [x] Resolve and verify GHSA-f763-mv98-7rv9 in Prisma's `mysql2` dependency; document any compatibility tradeoff.
 - [ ] Revisit the scoped `prisma > mysql2` override when Prisma publishes a compatible release with its own patched dependency; test before removing it.
-- [ ] Verify hosted CI for the release commit. The local GitHub credential currently reports invalid, and the compiler workflow is in local commits that have not been pushed.
+- [x] Verify the hosted mock compiler workflow on an integrated release branch.
+- [ ] Confirm the hosted release-verification workflow passes lint, typecheck, database regression, build, audits, and browser journeys on the integrated revision.
 - [ ] Have an independent person follow the deployment guide on a clean machine and record the result.
 - [ ] Select a production model, obtain independent human evidence labels, and run real-model evidence and bias evaluations before claiming model quality or fairness.
 - [x] Implement and exercise a synthetic k6 workload with check-ins, browsing and 20 scheduled agents; verify setup on a second fresh database.
@@ -119,6 +120,8 @@ Corrected load rerun (24 Dec): after reducing duplicate sidebar rendering and pa
 Further load follow-up (24 Dec): a consolidated sidebar badge query and deferred client navigation did not show a reliable latency benefit in short comparisons and were reverted; navigation therefore remains server-rendered. The retained change skips the salary-badge query when the freshly verified role cannot manage salary. The rebuilt app passed focused lint, typecheck, seven permission tests and desktop/mobile navigation checks. In the subsequent corrected five-minute run, check-in p95 was 2.14 s and browsing p95 2.68 s; both targets failed. There were 0 HTTP failures among 10,905 requests and 0 dropped iterations. The database confirmed 300 distinct new check-ins and 20 successful agent runs (980 proposals; maximum 319 ms). The app container reported quota throttling during 2,106 of 3,100 CPU periods since startup. The database was not separately limited to the reference size. See [scale test](scale.md).
 
 Node 24 load follow-up (24 Dec): profiling showed substantial asynchronous-context overhead on Node 22. The final image uses Node 24.24.0; the five-minute run measured check-in p95 402.88 ms and browsing p95 329.07 ms, with 0 HTTP failures among 14,690 requests and no dropped iterations. PostgreSQL confirmed 300 distinct check-ins and 20 successful agents, each matching 300 records, producing 980 proposals in total; maximum agent duration was 170 ms. A prior Node 24 run also passed the thresholds. The app was capped at one CPU and 2 GiB, while PostgreSQL and k6 ran in separate containers on the same ARM64 host; the database was not restricted to a reference small-instance size. This is local synthetic evidence, not an independent reference-hardware result. A clean Node 24 database suite passed 1,139 tests (4 skipped, 1 todo); 21 focused browser tests and 2 Agent Studio tests passed (1 real-model test skipped), and the mock compiler workflow passed locally. The initial regression exposed a concurrent AI-interview invitation race; an atomic insert fixed it and an eight-request regression passed. Hosted CI and real providers remain unverified. See [scale test](scale.md).
+
+Hosted compiler follow-up (25 Dec): [GitHub Actions run 51791353656](https://github.com/farhanlabibahan/Orqestra/actions/runs/51791353656) passed on integration commit `23cdbe29`, which contains the release commit and the then-current remote main. On hosted Node 24 and PostgreSQL 17, clean install, migrations, synthetic fixture seeding, all four mock compiler thresholds, and artifact upload passed: valid specifications 28/30, semantic matches 24/30, safe rejections 15/15, dry-run equivalence 25/25. This workflow does not run the other release checks. A separate release-verification workflow has been added; its hosted result must be checked independently. The original checkout's local `main` remains separate from the integrated CI branch.
 
 ## Explicitly defer beyond two days
 
