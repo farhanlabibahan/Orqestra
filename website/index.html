@@ -221,21 +221,16 @@
 
 <section class="sec white" id="how">
   <div class="wrap">
-    <div class="center rv"><span class="eyebrow">How to use</span><h2 class="sec-h">From download to your first hire in an afternoon</h2><p class="sec-p">You need Node 20 or newer and a PostgreSQL database. Online ones such as Neon or Supabase work too.</p></div>
+    <div class="center rv"><span class="eyebrow">How to use</span><h2 class="sec-h">Run Orqestra on your computer</h2><p class="sec-p">Download the source package and install Docker Desktop. Docker runs Orqestra and PostgreSQL together.</p></div>
     <div class="steps rv">
-      <div class="step"><h3>Get Orqestra</h3><p>Download the app, or clone the code. The installer link is coming; the code route works today.</p></div>
-      <div class="step"><h3>Start it</h3><p>Install, copy the settings file and run. It opens at 127.0.0.1:3000.</p></div>
-      <div class="step"><h3>Set up your company</h3><p>Paste your database address and press Test. Add company details and the first Super Admin.</p></div>
+      <div class="step"><h3>Get Orqestra</h3><p>Download and extract the source package, then install and start Docker Desktop.</p></div>
+      <div class="step"><h3>Start it</h3><p>In a terminal inside the extracted folder, run <code>sh start-local.sh</code>. The first build may take several minutes.</p></div>
+      <div class="step"><h3>Set up your company</h3><p>Open the printed setup address and enter the setup key from the local configuration file. Add your company and first Super Admin.</p></div>
       <div class="step"><h3>Invite and hire</h3><p>Add people, connect an AI endpoint, post a job. It appears on your jobs site at once.</p></div>
     </div>
-    <div class="term rv"><div class="th"><span>Terminal</span><button class="copy" data-copy="npm install&#10;cp .env.example .env&#10;npm run dev"><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
-<pre><span class="c"># 1. install and copy the settings file (the defaults are enough to start)</span>
-<span class="p">$</span> npm install
-<span class="p">$</span> cp .env.example .env
-<span class="c"># 2. run it, then open http://127.0.0.1:3000 for company setup</span>
-<span class="p">$</span> npm run dev
-<span class="c"># Slow on an older computer? Build once and run in fast mode</span>
-<span class="p">$</span> npm run local</pre></div>
+    <div class="term rv"><div class="th"><span>Terminal · macOS / Linux</span><button class="copy" data-copy="sh start-local.sh"><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+<pre><span class="c"># In the extracted folder, with Docker Desktop running:</span>
+<span class="p">$</span> sh start-local.sh</pre></div>
 
     <div class="roles rv">
       <div class="rtabs" role="tablist" aria-label="Roles">
@@ -256,8 +251,8 @@
 
 <section class="dl ph" id="download" style="--img:url(/assets/img/window.jpg);--pos:center 40%">
   <div class="wrap grid">
-    <div class="rv"><span class="eyebrow" style="color:#7fd0ff">Download</span><h2>Take Orqestra home</h2><p class="s">Run it on your own computer or server, with your own database. The installers are being prepared, and this page will link them the day they are ready.</p>
-      <div class="cta"><button class="btn btn-light btn-lg" data-download><svg class="i"><use href="#i-download"/></svg>Download Orqestra <span class="soon" data-soon>Soon</span></button><a class="btn btn-line btn-lg" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Try the demo first</a></div></div>
+    <div class="rv"><span class="eyebrow" style="color:#7fd0ff">Download</span><h2>Take Orqestra home</h2><p class="s">Download the source package for macOS or Linux. You will need Docker Desktop (or Docker Engine with Compose) and a terminal; this is not a one-click native installer. Windows users can use WSL with Docker Desktop integration. Localhost is suitable for a demo; public candidate links need a server and HTTPS.</p>
+      <div class="cta"><a class="btn btn-light btn-lg" href="https://github.com/farhanlabibahan/Orqestra/archive/refs/heads/main.zip"><svg class="i"><use href="#i-download"/></svg>Download source package</a><a class="btn btn-line btn-lg" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Try the demo first</a></div></div>
     <div class="os rv">
       <div><i><svg class="i"><use href="#i-apple"/></svg></i><b>macOS<small>Apple silicon and Intel</small></b><span class="soon" data-soon>Soon</span></div>
       <div><i><svg class="i"><use href="#i-apple"/></svg></i><b>Windows<small>Windows 10 and 11</small></b><span class="soon" data-soon>Soon</span></div>
@@ -290,7 +285,7 @@
       <details><summary>Which AI do I connect?<svg class="i"><use href="#i-plus"/></svg></summary><p>Any endpoint you choose. Enter its address, key and model name in settings and press Test. The same connection powers Orqi and the interview.</p></details>
       <details><summary>Where is my data kept?<svg class="i"><use href="#i-plus"/></svg></summary><p>In your own PostgreSQL database. Files can sit on your FTP server or in the database.</p></details>
       <details><summary>Is the offer letter signature legally binding?<svg class="i"><use href="#i-plus"/></svg></summary><p>The candidate types their full name, and the date is recorded. That is a clear record of agreement. For legal weight in your country, ask your lawyer.</p></details>
-      <details><summary>When can I download it?<svg class="i"><use href="#i-plus"/></svg></summary><p>The installers are being prepared. Until then you can run it from source in a few minutes, as shown in How to use.</p></details>
+      <details><summary>How do I download it?<svg class="i"><use href="#i-plus"/></svg></summary><p>Download the source package and follow How to use. You need Docker and a terminal. A native one-click installer is not available yet.</p></details>
       <details><summary>Does it work in other languages?<svg class="i"><use href="#i-plus"/></svg></summary><p>The interface has English and Bangla text. PDF documents currently print Latin characters only.</p></details>
     </div>
   </div>

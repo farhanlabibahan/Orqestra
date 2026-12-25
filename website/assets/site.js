@@ -7,7 +7,7 @@
   $$("[data-demo]").forEach(a => { if (cfg.DEMO_URL) a.href = cfg.DEMO_URL; });
   const dlg = $("#dlg");
   $$("[data-download]").forEach(b => {
-    if (cfg.DOWNLOAD_URL) { const a = document.createElement("a"); a.className = b.className; a.href = cfg.DOWNLOAD_URL; a.innerHTML = b.innerHTML; a.setAttribute("download", ""); b.replaceWith(a); }
+    if (cfg.DOWNLOAD_URL) { const a = document.createElement("a"); a.className = b.className; a.href = "#download"; a.innerHTML = b.innerHTML; b.replaceWith(a); }
     else b.addEventListener("click", () => { closeDrawer(); dlg.showModal(); });
   });
   if (cfg.DOWNLOAD_URL) $$("[data-soon]").forEach(s => s.remove());
