@@ -45,9 +45,18 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
       expect(await office.user.findUnique({ where: { email }, select: { role: true } })).toEqual({ role: "SUPER_ADMIN" });
       expect(await office.organisation.findFirst({ select: { name: true, aiConnection: true } })).toEqual({ name: company, aiConnection: { aiProvider: "http", aiUrl: endpoint, aiModel: "setup-fixture-model" } });
 
+      const noJs = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        await noJs.addCookies(await page.context().cookies());
+        const unhydrated = await noJs.newPage();
+        await unhydrated.goto(`${BASE}/employees/new`, { waitUntil: "domcontentloaded" });
+        expect(await unhydrated.getByLabel("Full name").isDisabled()).toBe(true);
+      } finally { await noJs.close(); }
+
       for (const [role, home] of [["EMPLOYEE", "/portal"], ["ADMIN", "/dashboard"]]) {
         const companyEmail = `${role.toLowerCase()}@example.test`;
         await page.goto(`${BASE}/employees/new`, { waitUntil: "domcontentloaded" });
+        await expect.poll(() => page.getByLabel("Full name").isEnabled()).toBe(true);
         await page.getByLabel("Full name").fill(`New ${role}`);
         // Wait for the controlled name input's React update before choosing the role.
         await expect.poll(() => page.getByLabel("Company email (sign-in)").inputValue()).toContain(role === "ADMIN" ? "new.admin" : "new.employee");

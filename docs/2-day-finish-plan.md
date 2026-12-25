@@ -166,6 +166,8 @@ Ollama hiring follow-up (26 Dec): a synthetic real-model evidence check timed ou
 
 Orqi latency follow-up (26 Dec): the Ollama provider now also requests reduced reasoning for assistant calls. A real `qwen3.5:9b` company-overview browser test on disposable PostgreSQL passed in about 33 seconds and showed that it used the company overview lookup. The earlier roughly four-minute run used different test conditions, so this is not a controlled benchmark. Permission checks and read-only tool execution remain in place; one synthetic question does not establish answer quality or performance for other questions or models.
 
+First-company CI follow-up (26 Dec): [v0.1.3 verification](https://github.com/farhanlabibahan/Orqestra/actions/runs/51835260393) passed lint, database regression, build and the main browser suite, but failed first-company employee creation when the name change did not update the suggested email. This is consistent with input arriving before client hydration; the exact cause was not proven. The account form now stays disabled until its controlled inputs are ready. A fresh disposable-database browser journey passed, including a check that the unhydrated form is disabled, followed by employee and admin account creation. A hosted rerun is needed to confirm the fix under CI conditions.
+
 ## Explicitly defer beyond two days
 
 These should not block the two-day finish unless they are required for a specific live launch:
