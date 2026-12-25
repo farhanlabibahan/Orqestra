@@ -41,11 +41,26 @@ Uploaded files are not in the dump. Back up the `storage` volume with your usual
 
 ## A stack per customer
 
+For a guided setup, run:
+
 ```bash
-deploy/new-tenant.sh acme 3001 --start     # tenants/acme/.env with fresh secrets; app on port 3001
+./deploy/setup-company.sh
 ```
 
-Each tenant has its own compose project, database volume and storage volume. `tenants/` is git-ignored because it holds secrets.
+Enter a short company name, a local port, and either a public HTTPS origin such as `https://hr.example.com` or leave the address blank for a localhost-only demonstration. The helper can prepare the files or start the Docker stack. It creates a separate database and storage volume for each company and generates a private `SETUP_KEY` in that company's `.env` file. Open the printed `/setup` address and use that key to claim the company setup. Keep the `.env` file private.
+
+After signing in as Super Admin, open **Settings → Website → Candidate portal address**. The address can be changed there, and the displayed `/jobs` link is the one to share. A blank address restores the server's `APP_URL` or configured public host. Candidate sign-up, interview, application, offer and interview-slot links use this address. A local address such as `http://localhost:3001` is useful for a demo on the server itself; it is not reachable from another person's device.
+
+For a public site, arrange a domain, DNS pointing to the server and an HTTPS reverse proxy. Supplying a public address does not create any of those services. The helper writes a sample `Caddyfile` in the company directory for Caddy running on the same host; the app port is bound to loopback in this mode. Install and configure the proxy and ensure the domain is reachable before sharing links. If using the optional two-host routing, the address saved in settings must match `PUBLIC_HOST`. Configure and test email delivery separately.
+
+The non-interactive equivalent is:
+
+```bash
+deploy/new-tenant.sh acme 3001 --public-url https://hr.example.com --start
+# Local-only: deploy/new-tenant.sh acme 3001 --start
+```
+
+Each tenant has its own compose project, database volume and storage volume. `tenants/` is git-ignored because it holds secrets. This is an operator-run self-hosting helper, not automatic public-domain provisioning or multi-company signup on one app instance.
 
 ## Vercel
 

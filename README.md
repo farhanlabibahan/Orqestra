@@ -83,6 +83,8 @@ npm run dev                     # http://127.0.0.1:3000
 
 The first visit opens **company setup**. It asks for the database URL (local, or online such as Neon, Supabase, Railway; press **Test** first), the company details and the first Super Admin, then an AI connection (a local one like Ollama, a cloud one like OpenAI, Claude, OpenRouter or Groq, or the built-in sample AI). Setup creates the tables itself. After setup the chosen database is remembered.
 
+For a company running its own Docker stack, `./deploy/setup-company.sh` guides the operator through a local-only installation or a public HTTPS address. After setup, a Super Admin can see or change the candidate portal address under **Settings → Website**. A public address requires separately configured DNS, hosting and HTTPS; localhost is only accessible from that computer. See [self-hosted company setup](docs/deploy.md#a-stack-per-customer).
+
 ### Slow, or the computer freezes? Use production mode
 
 `npm run dev` compiles every page the first time you open it (10 to 40 seconds, 1 GB or more of memory). Once company setup is done, run the built app instead:
