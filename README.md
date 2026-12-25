@@ -404,4 +404,4 @@ docs/               Deployment, architecture, per-area notes
 | `PRD.md`, `design.md` | Product requirements and the design system. |
 | `evals/README.md` | How AI quality and bias are tested. |
 
-**Known differences from the original plan:** sessions use the app's own signed cookie rather than Auth.js (OIDC is implemented directly); `npm run seed` adds nothing to a real database; real AI providers were tested against a fake endpoint and a local Ollama, not a paid cloud service; there is no continuous-integration workflow at the moment, so run `npm run typecheck`, `npm run lint` and `npm test` before merging.
+**Known differences from the original plan:** sessions use the app's own signed cookie rather than Auth.js (OIDC is implemented directly); `npm run seed` adds nothing to a real database; real AI providers were tested against a fake endpoint and a local Ollama, not a paid cloud service. GitHub Actions runs the project's verification workflows; run `npm run typecheck`, `npm run lint` and `npm test` locally as appropriate before merging.
