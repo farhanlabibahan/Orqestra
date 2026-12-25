@@ -98,6 +98,8 @@ Final verification (24 Dec): lint, typecheck before and after build, production 
 - [ ] Revisit the scoped `prisma > mysql2` override when Prisma publishes a compatible release with its own patched dependency; test before removing it.
 - [x] Verify the hosted mock compiler workflow on an integrated release branch.
 - [x] Confirm the hosted release-verification workflow passes lint, typecheck, database regression, build, audits, and browser journeys on the integrated revision.
+- [x] Restore the skipped interview-handoff integration coverage and exercise the empty-installation setup journeys locally with disposable databases.
+- [ ] Verify the expanded interview and empty-installation coverage in hosted CI.
 - [ ] Have an independent person follow the deployment guide on a clean machine and record the result.
 - [ ] Select a production model, obtain independent human evidence labels, and run real-model evidence and bias evaluations before claiming model quality or fairness.
 - [x] Implement and exercise a synthetic k6 workload with check-ins, browsing and 20 scheduled agents; verify setup on a second fresh database.
@@ -128,6 +130,8 @@ Hosted release verification follow-up (25 Dec): [run 51793071267](https://github
 Hosted rerun (25 Dec): [release verification run 51794611282](https://github.com/farhanlabibahan/Orqestra/actions/runs/51794611282) passed on integrated revision `53ef2ef`. Lint, typecheck, build and both audits passed, with zero audit vulnerabilities; the database suite had 1,139 passes, 4 skips and 1 todo; browser journeys had 79 passes and 4 skips; Agent Studio had 2 passes and 1 real-model skip. The [compiler evaluation](https://github.com/farhanlabibahan/Orqestra/actions/runs/51794611320) also passed on that revision. A separate full local browser run on the same revision had the same pass and skip counts. These are synthetic/mock checks, and the integrated branch has not been merged into remote main.
 
 Prisma follow-up (25 Dec): the registry still lists 7.10.1 as the latest 7.x release. Prisma 8.0.1 declares mysql2 3.26.1, but is a major upgrade and has not been validated here; retain the tested scoped override until a suitable upgrade is evaluated.
+
+Final-branch CI follow-up (25 Dec): [release verification run 51795617034](https://github.com/farhanlabibahan/Orqestra/actions/runs/51795617034) and [compiler evaluation run 51795617007](https://github.com/farhanlabibahan/Orqestra/actions/runs/51795617007) passed on `e58da7b`, the documentation-only follow-up to the previously verified code. Inspection revealed that four AUD-005 interview handoff and synthetic-mail tests were skipped because CI's disposable database name did not satisfy their safety guard. CI now creates the required `aud005` database and verifies those tests are not skipped; all four passed locally against a freshly migrated disposable database. The empty-installation entrance and first-company setup tests also passed separately on fresh disposable databases after updating the setup test for the current form; CI now runs them separately to avoid their shared-state ordering dependency. The expanded workflow still needs a hosted run. The setup checks do not replace an independent clean-machine deployment, and the email test stubs the external API.
 
 ## Explicitly defer beyond two days
 
