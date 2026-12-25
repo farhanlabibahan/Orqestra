@@ -123,6 +123,8 @@ Node 24 load follow-up (24 Dec): profiling showed substantial asynchronous-conte
 
 Hosted compiler follow-up (25 Dec): [GitHub Actions run 51791353656](https://github.com/farhanlabibahan/Orqestra/actions/runs/51791353656) passed on integration commit `23cdbe29`, which contains the release commit and the then-current remote main. On hosted Node 24 and PostgreSQL 17, clean install, migrations, synthetic fixture seeding, all four mock compiler thresholds, and artifact upload passed: valid specifications 28/30, semantic matches 24/30, safe rejections 15/15, dry-run equivalence 25/25. This workflow does not run the other release checks. A separate release-verification workflow has been added; its hosted result must be checked independently. The original checkout's local `main` remains separate from the integrated CI branch.
 
+Hosted release verification follow-up (25 Dec): [run 51793071267](https://github.com/farhanlabibahan/Orqestra/actions/runs/51793071267) passed lint, typecheck, database regression, build and both npm audits; browser journeys had 78 passes, 4 skips and 1 failure in the concurrent check-in test. The test directly changed a cached calendar and did not reload the streamed page. It now prewarms the calendar, waits for the page to settle, and retries until the fixture change is visible before exercising both check-ins; the targeted regression passed locally against disposable PostgreSQL. A full hosted rerun is still required.
+
 ## Explicitly defer beyond two days
 
 These should not block the two-day finish unless they are required for a specific live launch:
